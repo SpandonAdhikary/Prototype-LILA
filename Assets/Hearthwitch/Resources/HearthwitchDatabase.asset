@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cef54b97f7b5ad946ac84ef2eaa94b8b, type: 3}
+  m_Name: HearthwitchDatabase
+  m_EditorClassIdentifier: Hearthwitch::Hearthwitch.GameDatabase
+  balance: {fileID: 11400000, guid: 5bcce2c3143a3ab4090d579d675b8cc1, type: 2}
+  startingWeapon: {fileID: 11400000, guid: 4ad4255b6bc4e7d4fa78cfc956a2243e, type: 2}
+  weapons:
+  - {fileID: 11400000, guid: 4ad4255b6bc4e7d4fa78cfc956a2243e, type: 2}
+  - {fileID: 11400000, guid: 4ff8137ac1374ba4fa4569b72f768ffe, type: 2}
+  passives:
+  - {fileID: 11400000, guid: f7d8645ef25d3624389227c7e4b8da6d, type: 2}
+  - {fileID: 11400000, guid: 05f1756a1b470b24da13c9eed54c254b, type: 2}
+  - {fileID: 11400000, guid: 11b23b8ce262cb44db4b0171ffdd55a8, type: 2}
+  - {fileID: 11400000, guid: 5dc60e0bae556a349a606384a9b7f167, type: 2}
+  - {fileID: 11400000, guid: e7f0b94fee007494ba5ce310522ab8d4, type: 2}
+  - {fileID: 11400000, guid: 3db30ddf26954a945b116ebfaa9e782b, type: 2}
+  - {fileID: 11400000, guid: 936c5c8ca0a3a3341af86a204dffa59b, type: 2}
+  - {fileID: 11400000, guid: 74ba551022286184baa2a4b2f261e84e, type: 2}
+  enemies:
+  - {fileID: 11400000, guid: bd9a095a8807a714d88607a8b1b068fe, type: 2}
+  - {fileID: 11400000, guid: 103a94d4ae75d0946a2e9770ffcd0107, type: 2}
+  - {fileID: 11400000, guid: 55e22f00f553f3b4cbc858addcc1d040, type: 2}
+  - {fileID: 11400000, guid: 94eeb08509aab35409196c8849e83c0d, type: 2}
+  spawnTable: {fileID: 11400000, guid: ef6f2543ff13ed9429c0272f548baa98, type: 2}
+  buildings:
+  - {fileID: 11400000, guid: f12b1993d01fa9d4795e3494b67e5398, type: 2}
+  - {fileID: 11400000, guid: 33137f0ee6138c948b88fa1828f338e5, type: 2}
+  - {fileID: 11400000, guid: e50d62905ff968848b9a8892a1700ae8, type: 2}
+  - {fileID: 11400000, guid: 6afddba1976578a42ad9cb01e714b7e8, type: 2}
+  - {fileID: 11400000, guid: c265cbd045cd4f047ada872d3f68ed5e, type: 2}
+  disease: {fileID: 11400000, guid: 4004e1c96f44f3c468f1d55c234585d8, type: 2}
