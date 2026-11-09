@@ -1,0 +1,192 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Hearthwitch
+{
+    /// <summary>
+    /// Owns every pooled bolt, flask and area cloud and updates them in one loop.
+    /// Hits are distance checks against EnemyManager's grid. Each enemy is hit once per bolt.
+    /// </summary>
+    public class CombatManager : MonoBehaviour
+    {
+        class Bolt
+        {
+            public SpriteRenderer Sr;
+            public Vector2 Pos, Dir;
+            public float Damage, Speed, Life, Radius;
+            public int PierceLeft;
+            public readonly List<Enemy> Hit = new List<Enemy>(4);
+        }
+
+        class Flask
+        {
+            public SpriteRenderer Sr;
+            public Vector2 From, To;
+            public float T, Duration, BaseSize;
+            public float CloudRadius, CloudLife, CloudTick, CloudDamage;
+            public Color CloudColor;
+        }
+
+        class Cloud
+        {
+            public SpriteRenderer Sr;
+            public Vector2 Pos;
+            public float Radius, Life, MaxLife, TickInterval, TickTimer, Damage;
+            public Color Color;
+        }
+
+        readonly List<Bolt> bolts = new List<Bolt>(64);
+        readonly List<Flask> flasks = new List<Flask>(16);
+        readonly List<Cloud> clouds = new List<Cloud>(32);
+        readonly List<Enemy> hits = new List<Enemy>(64);
+        Pool<Bolt> boltPool;
+        Pool<Flask> flaskPool;
+        Pool<Cloud> cloudPool;
+        Transform root;
+
+        void Awake()
+        {
+            root = new GameObject("Combat").transform;
+            boltPool = new Pool<Bolt>(
+                () => new Bolt { Sr = ShapeLibrary.MakeSprite("Bolt", ShapeType.Diamond, Color.white, 0.3f, Sorting.Projectiles, root) },
+                b => b.Sr.gameObject.SetActive(true), b => b.Sr.gameObject.SetActive(false));
+            flaskPool = new Pool<Flask>(
+                () => new Flask { Sr = ShapeLibrary.MakeSprite("Flask", ShapeType.Circle, Color.white, 0.3f, Sorting.Projectiles, root) },
+                f => f.Sr.gameObject.SetActive(true), f => f.Sr.gameObject.SetActive(false));
+            cloudPool = new Pool<Cloud>(
+                () => new Cloud { Sr = ShapeLibrary.MakeSprite("Cloud", ShapeType.Circle, Color.white, 1f, Sorting.Ground, root) },
+                c => c.Sr.gameObject.SetActive(true), c => c.Sr.gameObject.SetActive(false));
+        }
+
+        public void Prewarm(int boltCount, int cloudCount)
+        {
+            boltPool.Prewarm(boltCount);
+            cloudPool.Prewarm(cloudCount);
+            flaskPool.Prewarm(8);
+        }
+
+        public void FireBolt(WeaponDef def, Vector2 from, Vector2 dir, float damage, float speed, float life, int pierce, float size)
+        {
+            var b = boltPool.Get();
+            b.Pos = from; b.Dir = dir; b.Damage = damage; b.Speed = speed; b.Life = life;
+            b.PierceLeft = pierce; b.Radius = size * 0.5f;
+            b.Hit.Clear();
+            b.Sr.sprite = ShapeLibrary.Get(def.projectileShape);
+            b.Sr.color = def.projectileColor;
+            var t = b.Sr.transform;
+            t.position = from;
+            t.localScale = new Vector3(size * 0.7f, size * 1.3f, 1f); // a slim thorn
+            t.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f);
+            bolts.Add(b);
+        }
+
+        public void ThrowFlask(WeaponDef def, Vector2 from, Vector2 to, float travel, float radius, float life, float tick, float damage)
+        {
+            var f = flaskPool.Get();
+            f.From = from; f.To = to; f.T = 0f; f.Duration = Mathf.Max(0.05f, travel);
+            f.BaseSize = def.projectileSize;
+            f.CloudRadius = radius; f.CloudLife = life; f.CloudTick = tick; f.CloudDamage = damage;
+            f.CloudColor = def.areaColor;
+            f.Sr.sprite = ShapeLibrary.Get(def.projectileShape);
+            f.Sr.color = def.projectileColor;
+            f.Sr.transform.position = from;
+            flasks.Add(f);
+        }
+
+        public void SpawnCloud(Vector2 pos, float radius, float life, float tick, float damage, Color color)
+        {
+            var c = cloudPool.Get();
+            c.Pos = pos; c.Radius = radius; c.Life = c.MaxLife = life; c.TickInterval = Mathf.Max(0.05f, tick);
+            c.TickTimer = 0f; c.Damage = damage; c.Color = color;
+            c.Sr.color = color;
+            c.Sr.transform.position = pos;
+            c.Sr.transform.localScale = new Vector3(radius * 2f, radius * 2f, 1f);
+            clouds.Add(c);
+        }
+
+        void Update()
+        {
+            float dt = Time.deltaTime;
+            if (dt <= 0f || RunContext.Enemies == null) return;
+            UpdateBolts(dt);
+            UpdateFlasks(dt);
+            UpdateClouds(dt);
+        }
+
+        void UpdateBolts(float dt)
+        {
+            var enemies = RunContext.Enemies;
+            for (int i = bolts.Count - 1; i >= 0; i--)
+            {
+                var b = bolts[i];
+                b.Life -= dt;
+                b.Pos += b.Dir * (b.Speed * dt);
+                b.Sr.transform.position = b.Pos;
+                bool done = b.Life <= 0f;
+                if (!done)
+                {
+                    enemies.Query(b.Pos, b.Radius, hits);
+                    foreach (var e in hits)
+                    {
+                        if (b.Hit.Contains(e)) continue;
+                        b.Hit.Add(e);
+                        e.TakeDamage(new DamageInfo { amount = b.Damage, knockbackDir = b.Dir });
+                        if (--b.PierceLeft < 0) { done = true; break; }
+                    }
+                }
+                if (done) { RemoveAt(bolts, i); boltPool.Release(b); }
+            }
+        }
+
+        void UpdateFlasks(float dt)
+        {
+            for (int i = flasks.Count - 1; i >= 0; i--)
+            {
+                var f = flasks[i];
+                f.T += dt / f.Duration;
+                float t = Mathf.Clamp01(f.T);
+                Vector2 p = Vector2.Lerp(f.From, f.To, t);
+                float arc = Mathf.Sin(t * Mathf.PI);
+                f.Sr.transform.position = p + Vector2.up * (arc * 0.6f);
+                float s = f.BaseSize * (1f + arc * 0.5f);
+                f.Sr.transform.localScale = new Vector3(s, s, 1f);
+                if (f.T >= 1f)
+                {
+                    SpawnCloud(f.To, f.CloudRadius, f.CloudLife, f.CloudTick, f.CloudDamage, f.CloudColor);
+                    RemoveAt(flasks, i);
+                    flaskPool.Release(f);
+                }
+            }
+        }
+
+        void UpdateClouds(float dt)
+        {
+            var enemies = RunContext.Enemies;
+            for (int i = clouds.Count - 1; i >= 0; i--)
+            {
+                var c = clouds[i];
+                c.Life -= dt;
+                c.TickTimer -= dt;
+                if (c.TickTimer <= 0f)
+                {
+                    c.TickTimer += c.TickInterval;
+                    enemies.Query(c.Pos, c.Radius, hits);
+                    // Copy first: a kill removes the enemy from the grid list we are reading.
+                    for (int k = 0; k < hits.Count; k++) hits[k].TakeDamage(new DamageInfo { amount = c.Damage });
+                }
+                // Fade in over 0.15 s and out over the last 0.4 s.
+                float age = c.MaxLife - c.Life;
+                float a = c.Color.a * Mathf.Clamp01(age / 0.15f) * Mathf.Clamp01(c.Life / 0.4f);
+                var col = c.Color; col.a = a; c.Sr.color = col;
+                if (c.Life <= 0f) { RemoveAt(clouds, i); cloudPool.Release(c); }
+            }
+        }
+
+        static void RemoveAt<T>(List<T> list, int i)
+        {
+            int last = list.Count - 1;
+            list[i] = list[last];
+            list.RemoveAt(last);
+        }
+    }
+}

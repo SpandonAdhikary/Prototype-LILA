@@ -15,10 +15,13 @@ namespace Hearthwitch
         public RunState State { get; private set; } = RunState.Starting;
         public float Clock { get; private set; }
         public int Kills { get; private set; }
+        public int Herbs { get; private set; }
+        public int Mushrooms { get; private set; }
+        public int Crystals { get; private set; }
         public RectTransform HudColumn { get; private set; }
+        public HUDController Hud { get; private set; }
 
         EnemySpawner spawner;
-        Text timerText, killText;
 
         void Awake()
         {
@@ -51,9 +54,34 @@ namespace Hearthwitch
             RunContext.Health.OnRevived += p => RunContext.Enemies.PushAway(p, cfg.revivePushDistance);
             spawner = new EnemySpawner(db.spawnTable) { BossEnabled = false }; // the boss arrives in M5
 
+            RunContext.Combat = new GameObject("CombatManager").AddComponent<CombatManager>();
+            RunContext.Combat.Prewarm(60, 40);
+            RunContext.Pickups = new GameObject("PickupManager").AddComponent<PickupManager>();
+            RunContext.Pickups.Prewarm(cfg.maxGems);
+            RunContext.XP = new XPSystem(cfg);
+
+            var inv = new WeaponInventory(cfg);
+            RunContext.Inventory = inv;
+            inv.Changed += OnInventoryChanged;
+
             GameEvents.OnEnemyKilled += OnEnemyKilled;
             BuildHud();
+            inv.AddWeapon(RunConfig.startingWeapon != null ? RunConfig.startingWeapon : db.startingWeapon);
             State = RunState.Playing;
+        }
+
+        void OnInventoryChanged()
+        {
+            RunContext.Stats.Recompute(GameServices.Instance.Meta.GetVillageStatBonuses(), RunContext.Inventory.Passives);
+            RunContext.Health.RefreshMax();
+            Hud?.RefreshSlots(RunContext.Inventory);
+        }
+
+        public void AddIngredient(PickupType type, int amount)
+        {
+            if (type == PickupType.Herb) Herbs += amount;
+            else if (type == PickupType.Mushroom) Mushrooms += amount;
+            else if (type == PickupType.Crystal) Crystals += amount;
         }
 
         void OnDestroy()
@@ -73,10 +101,10 @@ namespace Hearthwitch
         void Update()
         {
             if (State != RunState.Playing) return;
-            Clock += Time.deltaTime;
+            float dt = Time.deltaTime;
+            Clock += dt;
             spawner.Tick(Clock);
-            timerText.text = UIKit.Clock(Clock);
-            killText.text = Kills.ToString();
+            RunContext.Inventory.Tick(dt);
         }
 
         /// <summary>A random point on the spawn ring around the witch, just outside the screen.</summary>
@@ -130,14 +158,9 @@ namespace Hearthwitch
             HudColumn = UIKit.CreateColumn("HUD", 10);
             VirtualJoystick.Create(HudColumn);
 
+            Hud = HUDController.Create(HudColumn);
             var back = UIKit.Button(HudColumn, "Menu", UIKit.Secondary, () => SceneManager.LoadScene(SceneNames.Menu), 40);
-            UIKit.Place((RectTransform)back.transform, 110, 110, 170, 96);
-            timerText = UIKit.Text(HudColumn, "0:00", 72, UIKit.TextColor, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UIKit.Place(timerText.rectTransform, 540, 110, 300, 100);
-            killText = UIKit.Text(HudColumn, "0", 56, UIKit.TextColor, TextAnchor.MiddleRight);
-            UIKit.Place(killText.rectTransform, 820, 110, 300, 100);
-            var killIcon = UIKit.Image(HudColumn, "KillIcon", new Color32(0x6F, 0xA0, 0x5A, 0xFF), ShapeLibrary.Get(ShapeType.Circle));
-            UIKit.Place(killIcon.rectTransform, 1010, 110, 48, 48);
+            UIKit.Place((RectTransform)back.transform, 110, 110, 170, 90);
         }
 
         /// <summary>M2 placeholder end screen. The full results screen arrives in M5.</summary>
