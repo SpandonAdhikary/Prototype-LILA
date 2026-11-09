@@ -29,7 +29,7 @@ namespace Hearthwitch
             baseValue[(int)StatType.Regen] = cfg.baseRegen;
             baseValue[(int)StatType.MoveSpeed] = cfg.baseMoveSpeed;
             baseValue[(int)StatType.Might] = 1f;
-            baseValue[(int)StatType.Cooldown] = 1f;
+            baseValue[(int)StatType.Cooldown] = cfg.baseCooldown;
             baseValue[(int)StatType.Area] = 1f;
             baseValue[(int)StatType.Magnet] = cfg.baseMagnet;
             baseValue[(int)StatType.Foraging] = 1f;

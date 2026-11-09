@@ -10,6 +10,7 @@ namespace Hearthwitch
 
         public BalanceConfig balance;
         public WeaponDef startingWeapon;
+        public WeaponDef[] extraStartingWeapons;   // equipped at the start of every run, after the starting weapon
         public WeaponDef[] weapons;
         public PassiveDef[] passives;
         public EnemyDef[] enemies;

@@ -28,8 +28,28 @@ namespace Hearthwitch
         public bool Alive;
         public bool CustomMovement; // the boss moves itself
         public int Index;           // slot in EnemyManager.Active
+        public float SlowFactor = 1f, SlowTimer, FreezeTimer;
 
         public bool IsAlive => Alive;
+
+        /// <summary>Movement multiplier from slows and freezes.</summary>
+        public float MoveFactor => FreezeTimer > 0f ? 0f : (SlowTimer > 0f ? SlowFactor : 1f);
+
+        /// <summary>Refreshes a slow; the strongest active slow wins. The boss takes half strength.</summary>
+        public void ApplySlow(float percent, float seconds)
+        {
+            if (percent <= 0f) return;
+            if (Def.behavior == EnemyBehavior.Boss) percent *= 0.5f;
+            float f = 1f - Mathf.Clamp01(percent);
+            if (SlowTimer <= 0f || f <= SlowFactor) SlowFactor = f;
+            SlowTimer = Mathf.Max(SlowTimer, seconds);
+        }
+
+        public void Freeze(float seconds)
+        {
+            if (Def.behavior == EnemyBehavior.Boss) seconds *= 0.5f;
+            FreezeTimer = Mathf.Max(FreezeTimer, seconds);
+        }
 
         public Vector2 Pos
         {

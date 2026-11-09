@@ -19,7 +19,17 @@ namespace Hearthwitch
         public float projectileSize = 0.3f;
         public Color areaColor = new Color(0.44f, 0.81f, 0.31f, 0.35f);
         public bool startsUnlocked = true;
+        [Tooltip("Multiplies this weapon's level-up card weight (new weapon and upgrade). 1 = normal.")]
+        public float cardWeightMultiplier = 1f;
         public WeaponLevel[] levels = new WeaponLevel[5]; // index 0 = level 1
+
+        [Header("Evolution")]
+        public WeaponDef evolvesInto;        // null if none
+        public PassiveDef evolutionPassive;  // passive required (level 1+)
+        [Tooltip("Weapon level needed to evolve. 0 = max level.")]
+        public int evolveAtLevel;
+        public int EvolveLevel => evolveAtLevel > 0 ? Mathf.Min(evolveAtLevel, MaxLevel) : MaxLevel;
+        public bool isEvolution;             // evolved weapons are never offered as new weapons
 
         public int MaxLevel => levels.Length;
         public WeaponLevel Level(int level) => levels[Mathf.Clamp(level, 1, levels.Length) - 1];
@@ -36,6 +46,11 @@ namespace Hearthwitch
         public float duration;        // projectile life or cloud lifetime
         public float tickInterval;    // damage-over-time tick, seconds
         public float travelTime;      // flask flight time, seconds
+        public float restTime;        // wisps: rest after `duration` active
+        public float slowPercent;     // 0.4 = 40% slower
+        public float freezeTime;      // freeze on landing, seconds
+        public float knockback;       // u
+        public float spreadAngle;     // fan width in degrees
         public string cardText;       // one line shown on the level-up card
     }
 }

@@ -14,9 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Hearthwitch::Hearthwitch.GameDatabase
   balance: {fileID: 11400000, guid: 5bcce2c3143a3ab4090d579d675b8cc1, type: 2}
   startingWeapon: {fileID: 11400000, guid: 4ad4255b6bc4e7d4fa78cfc956a2243e, type: 2}
+  extraStartingWeapons:
+  - {fileID: 11400000, guid: 40ef42936a768b6459625713d2502f66, type: 2}
   weapons:
   - {fileID: 11400000, guid: 4ad4255b6bc4e7d4fa78cfc956a2243e, type: 2}
   - {fileID: 11400000, guid: 4ff8137ac1374ba4fa4569b72f768ffe, type: 2}
+  - {fileID: 11400000, guid: e900cbe0b2a74ed49bd70e52b88d9068, type: 2}
+  - {fileID: 11400000, guid: ae8251854f1b4cb4395f16dd255d96e7, type: 2}
+  - {fileID: 11400000, guid: dd4336db8d526494ca2d4e5993b5f3d6, type: 2}
+  - {fileID: 11400000, guid: 40ef42936a768b6459625713d2502f66, type: 2}
+  - {fileID: 11400000, guid: 5d902e9519f8222439ab68add9e6504d, type: 2}
+  - {fileID: 11400000, guid: 73b54702e85c06f4a9c2582ab8f2e74f, type: 2}
   passives:
   - {fileID: 11400000, guid: f7d8645ef25d3624389227c7e4b8da6d, type: 2}
   - {fileID: 11400000, guid: 05f1756a1b470b24da13c9eed54c254b, type: 2}

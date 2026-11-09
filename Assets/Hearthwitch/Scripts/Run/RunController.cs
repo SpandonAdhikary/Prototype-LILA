@@ -1,10 +1,11 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace Hearthwitch
 {
-    public enum RunState { Starting, Playing, LevelUp, Victory, Defeat }
+    public enum RunState { Starting, Playing, LevelUp, Paused, Victory, Defeat }
 
     /// <summary>
     /// Run state machine. Owns the clock and kill count, builds the run scene, and ends the run.
@@ -22,6 +23,11 @@ namespace Hearthwitch
         public HUDController Hud { get; private set; }
 
         EnemySpawner spawner;
+        LevelUpManager levelUps;
+        LevelUpUI levelUpUI;
+        List<Card> currentCards;
+        int rerollsLeft;
+        PauseUI pauseUI;
 
         void Awake()
         {
@@ -49,7 +55,7 @@ namespace Hearthwitch
             foreach (var e in db.enemies)
             {
                 if (e == null || e.behavior == EnemyBehavior.Boss) continue;
-                RunContext.Enemies.Prewarm(e, e.id == "shambler" ? 60 : e.id == "sporeling" ? 40 : 20);
+                RunContext.Enemies.Prewarm(e, e.id == "shambler" ? 250 : e.id == "sporeling" ? 60 : 20);
             }
             RunContext.Health.OnRevived += p => RunContext.Enemies.PushAway(p, cfg.revivePushDistance);
             spawner = new EnemySpawner(db.spawnTable) { BossEnabled = false }; // the boss arrives in M5
@@ -63,10 +69,14 @@ namespace Hearthwitch
             var inv = new WeaponInventory(cfg);
             RunContext.Inventory = inv;
             inv.Changed += OnInventoryChanged;
+            levelUps = new LevelUpManager(inv, db.weapons, db.passives, cfg, Random.Range(int.MinValue, int.MaxValue));
+            rerollsLeft = Mathf.RoundToInt(RunContext.Stats.Get(StatType.Rerolls));
 
             GameEvents.OnEnemyKilled += OnEnemyKilled;
             BuildHud();
             inv.AddWeapon(RunConfig.startingWeapon != null ? RunConfig.startingWeapon : db.startingWeapon);
+            if (db.extraStartingWeapons != null)
+                foreach (var w in db.extraStartingWeapons) inv.AddWeapon(w);
             State = RunState.Playing;
         }
 
@@ -101,10 +111,49 @@ namespace Hearthwitch
         void Update()
         {
             if (State != RunState.Playing) return;
+            if (RunContext.XP.PendingLevelUps > 0) { OpenLevelUp(); return; }
             float dt = Time.deltaTime;
             Clock += dt;
             spawner.Tick(Clock);
             RunContext.Inventory.Tick(dt);
+        }
+
+        // ------------------------------------------------------------------ level-ups
+
+        void OpenLevelUp()
+        {
+            State = RunState.LevelUp;
+            Time.timeScale = 0f;
+            VirtualJoystick.Instance?.Release();
+            ShowNextCards();
+        }
+
+        void ShowNextCards(List<Card> avoid = null)
+        {
+            var xp = RunContext.XP;
+            int reaching = xp.Level - xp.PendingLevelUps + 1;
+            currentCards = levelUps.Draw(3, avoid);
+            levelUpUI.Show(currentCards, reaching, OnCardPicked, rerollsLeft, OnReroll);
+        }
+
+        void OnReroll()
+        {
+            if (State != RunState.LevelUp || rerollsLeft <= 0) return;
+            rerollsLeft--;
+            ShowNextCards(currentCards);
+        }
+
+        void OnCardPicked(Card card)
+        {
+            if (State != RunState.LevelUp) return;
+            levelUps.Apply(card);
+            var xp = RunContext.XP;
+            xp.PendingLevelUps = Mathf.Max(0, xp.PendingLevelUps - 1);
+            if (xp.PendingLevelUps > 0) { ShowNextCards(); return; }
+            levelUpUI.Hide();
+            Time.timeScale = 1f;
+            State = RunState.Playing;
+            RunContext.Health.GrantInvulnerability(RunContext.Cfg.postCardInvuln);
         }
 
         /// <summary>A random point on the spawn ring around the witch, just outside the screen.</summary>
@@ -159,9 +208,35 @@ namespace Hearthwitch
             VirtualJoystick.Create(HudColumn);
 
             Hud = HUDController.Create(HudColumn);
-            var back = UIKit.Button(HudColumn, "Menu", UIKit.Secondary, () => SceneManager.LoadScene(SceneNames.Menu), 40);
-            UIKit.Place((RectTransform)back.transform, 110, 110, 170, 90);
+            // Pause button, top-left, 96 px. It sits above the joystick so it takes touches first.
+            var pause = UIKit.Button(HudColumn, "II", UIKit.Secondary, Pause, 48);
+            UIKit.Place((RectTransform)pause.transform, 70, 110, 96, 96);
+            levelUpUI = LevelUpUI.Create(HudColumn);
+            pauseUI = PauseUI.Create(HudColumn, Resume, () => SceneManager.LoadScene(SceneNames.Menu));
         }
+
+        // ------------------------------------------------------------------ pause
+
+        public void Pause()
+        {
+            if (State != RunState.Playing) return;
+            State = RunState.Paused;
+            Time.timeScale = 0f;
+            VirtualJoystick.Instance?.Release();
+            pauseUI.Show();
+        }
+
+        public void Resume()
+        {
+            if (State != RunState.Paused) return;
+            pauseUI.Hide();
+            Time.timeScale = 1f;
+            State = RunState.Playing;
+        }
+
+        // The run pauses when the browser tab or window loses focus or is hidden.
+        void OnApplicationFocus(bool focus) { if (!focus) Pause(); }
+        void OnApplicationPause(bool paused) { if (paused) Pause(); }
 
         /// <summary>M2 placeholder end screen. The full results screen arrives in M5.</summary>
         void ShowEndOverlay(bool victory)

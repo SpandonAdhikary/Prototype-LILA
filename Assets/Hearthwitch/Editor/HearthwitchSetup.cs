@@ -130,13 +130,19 @@ namespace Hearthwitch.EditorTools
                 thorn.projectileShape = ShapeType.Diamond; thorn.projectileColor = Hex("E8F5C8"); thorn.projectileSize = 0.3f;
                 thorn.levels = new[]
                 {
-                    // Faster than the GDD (1.2 s / 0.96 s) per the Nov 9 tuning request.
-                    Bolt(10, 0.8f, 1, 0, "Fires a thorn at the nearest enemy"),
-                    Bolt(10, 0.8f, 2, 0, "2 bolts per volley"),
-                    Bolt(15, 0.8f, 2, 0, "Damage 10 to 15"),
-                    Bolt(15, 0.64f, 2, 0, "Cooldown 0.8 s to 0.64 s"),
-                    Bolt(15, 0.64f, 3, 1, "3 bolts, each pierces 1 enemy"),
+                    // Faster than the GDD (1.2 s / 0.96 s) and 15 damage so early enemies die in one hit
+                    // through the first two minutes of HP growth (Nov 9 tuning requests).
+                    Bolt(15, 0.8f, 1, 0, "Fires a thorn at the nearest enemy"),
+                    Bolt(15, 0.8f, 2, 0, "2 bolts per volley"),
+                    Bolt(22, 0.8f, 2, 0, "Damage 15 to 22"),
+                    Bolt(22, 0.64f, 2, 0, "Cooldown 0.8 s to 0.64 s"),
+                    Bolt(22, 0.64f, 3, 1, "3 bolts, each pierces 1 enemy"),
+                    // Extra fire-rate levels (Nov 9 request), about +15% each.
+                    Bolt(22, 0.56f, 3, 1, "Fire rate +15%"),
+                    Bolt(22, 0.48f, 3, 1, "Fire rate +15%"),
+                    Bolt(22, 0.42f, 3, 1, "Fire rate +15%"),
                 };
+                thorn.evolveAtLevel = 5; // Briar Tempest still unlocks at level 5
             }
             Dirty(thorn);
 
@@ -150,14 +156,118 @@ namespace Hearthwitch.EditorTools
                 flask.areaColor = Hex("6FCF4F", 0.35f);
                 flask.levels = new[]
                 {
-                    Cloud(4, 4f, 1, 1.2f, 3f, "Lobs a flask that leaves a spore cloud"),
-                    Cloud(4, 4f, 1, 1.5f, 3f, "Cloud radius 1.2 to 1.5"),
-                    Cloud(6, 4f, 1, 1.5f, 3f, "Tick damage 4 to 6"),
-                    Cloud(6, 4f, 1, 1.5f, 4f, "Cloud lasts 4 s"),
-                    Cloud(6, 3.2f, 2, 1.5f, 4f, "2 flasks per throw, cooldown 3.2 s"),
+                    // Cooldowns shortened from the GDD's 4 s / 3.2 s so it fires more often.
+                    Cloud(4, 2.5f, 1, 1.2f, 3f, "Lobs a flask that leaves a spore cloud"),
+                    Cloud(4, 2.5f, 1, 1.5f, 3f, "Cloud radius 1.2 to 1.5"),
+                    Cloud(6, 2.5f, 1, 1.5f, 3f, "Tick damage 4 to 6"),
+                    Cloud(6, 2.5f, 1, 1.5f, 4f, "Cloud lasts 4 s"),
+                    Cloud(6, 2f, 2, 1.5f, 4f, "2 flasks per throw, cooldown 2 s"),
                 };
             }
             Dirty(flask);
+
+            var wisps = Asset<WeaponDef>("Weapon_moonlight_wisps", overwrite, out fill);
+            if (fill)
+            {
+                wisps.id = "moonlight_wisps"; wisps.displayName = "Moonlight Wisps"; wisps.shortName = "MW";
+                wisps.color = Hex("7FE0F0"); wisps.kind = WeaponKind.Spell; wisps.behavior = WeaponBehavior.Orbit;
+                wisps.targeting = TargetRule.Self; wisps.startsUnlocked = true;
+                // Bigger (GDD 0.4 u) and stronger (GDD 6/9/12) per the Nov 9 request, so each wisp sweeps several enemies.
+                wisps.projectileShape = ShapeType.Circle; wisps.projectileColor = Hex("7FE0F0"); wisps.projectileSize = 1.0f;
+                wisps.levels = new[]
+                {
+                    Orbit(12, 1, 3, "A large wisp circles you, hitting everything it touches"),
+                    Orbit(12, 2, 3, "2 wisps"),
+                    Orbit(18, 2, 3, "Damage 12 to 18"),
+                    Orbit(18, 3, 4, "3 wisps, active 4 s"),
+                    Orbit(24, 4, 4, "4 wisps, damage 24"),
+                };
+            }
+            Dirty(wisps);
+
+            var nova = Asset<WeaponDef>("Weapon_dawn_nova", overwrite, out fill);
+            if (fill)
+            {
+                nova.id = "dawn_nova"; nova.displayName = "Dawn Nova"; nova.shortName = "DN";
+                nova.color = Hex("FFD966"); nova.kind = WeaponKind.Spell; nova.behavior = WeaponBehavior.Pulse;
+                nova.targeting = TargetRule.Self; nova.startsUnlocked = true;
+                nova.projectileShape = ShapeType.Ring; nova.projectileColor = Hex("FFD966", 0.4f);
+                nova.areaColor = Hex("FFD966", 0.4f);
+                // Persistent aura (Nov 9 request): `cooldown` is the tick interval.
+                nova.levels = new[]
+                {
+                    Pulse(3, 0.5f, 2.5f, 0.3f, "A dawn aura that burns and pushes back nearby enemies"),
+                    Pulse(3, 0.5f, 3.0f, 0.3f, "Aura radius 2.5 to 3.0"),
+                    Pulse(4, 0.5f, 3.0f, 0.3f, "Damage per tick 3 to 4"),
+                    Pulse(4, 0.4f, 3.0f, 0.3f, "Ticks every 0.4 s"),
+                    Pulse(6, 0.4f, 3.75f, 0.5f, "Radius 3.75, damage 6, stronger knockback"),
+                };
+            }
+            Dirty(nova);
+
+            var frost = Asset<WeaponDef>("Weapon_frostdew_vial", overwrite, out fill);
+            if (fill)
+            {
+                frost.id = "frostdew_vial"; frost.displayName = "Frostdew Vial"; frost.shortName = "FV";
+                frost.color = Hex("6FB6FF"); frost.kind = WeaponKind.Potion; frost.behavior = WeaponBehavior.Potion;
+                frost.targeting = TargetRule.Random; frost.targetRange = 6f; frost.startsUnlocked = true;
+                frost.projectileShape = ShapeType.Circle; frost.projectileColor = Hex("6FB6FF"); frost.projectileSize = 0.3f;
+                frost.areaColor = Hex("6FB6FF", 0.35f);
+                frost.levels = new[]
+                {
+                    Puddle(2, 1.4f, 4f, 0.4f, 0f, "Leaves a dew puddle that slows enemies 40%"),
+                    Puddle(2, 1.4f, 4f, 0.5f, 0f, "Slow 40% to 50%"),
+                    Puddle(2, 1.8f, 4f, 0.5f, 0f, "Puddle radius 1.4 to 1.8"),
+                    Puddle(4, 1.8f, 5f, 0.5f, 0f, "Lasts 5 s, tick damage 4"),
+                    Puddle(4, 1.8f, 5f, 0.6f, 0.5f, "Slow 60%, freezes enemies 0.5 s on landing"),
+                };
+            }
+            Dirty(frost);
+
+            var cat = Asset<WeaponDef>("Weapon_ember_cat", overwrite, out fill);
+            if (fill)
+            {
+                cat.id = "ember_cat"; cat.displayName = "Ember the Cat"; cat.shortName = "EC";
+                cat.color = Hex("F28C28"); cat.kind = WeaponKind.Familiar; cat.behavior = WeaponBehavior.Familiar;
+                cat.targeting = TargetRule.Nearest; cat.targetRange = 4f; cat.startsUnlocked = true;
+                cat.projectileShape = ShapeType.Triangle; cat.projectileColor = Hex("F28C28"); cat.projectileSize = 0.5f;
+                cat.levels = new[]
+                {
+                    Pounce(12, 2f, 1, "A cat that pounces through enemies"),
+                    Pounce(18, 2f, 1, "Damage 12 to 18"),
+                    Pounce(18, 1.6f, 1, "Cooldown 2 s to 1.6 s"),
+                    Pounce(24, 1.6f, 2, "Damage 24, 2 pounces per attack"),
+                    Pounce(30, 1.2f, 3, "Damage 30, 3 pounces, cooldown 1.2 s"),
+                };
+            }
+            Dirty(cat);
+
+            // ---------------- Evolutions (one level each; they replace the original in its slot)
+            var tempest = Asset<WeaponDef>("Weapon_briar_tempest", overwrite, out fill);
+            if (fill)
+            {
+                tempest.id = "briar_tempest"; tempest.displayName = "Briar Tempest"; tempest.shortName = "BT";
+                tempest.color = Hex("F2C14E"); tempest.kind = WeaponKind.Spell; tempest.behavior = WeaponBehavior.Projectile;
+                tempest.targeting = TargetRule.Nearest; tempest.targetRange = 8f; tempest.startsUnlocked = false; tempest.isEvolution = true;
+                tempest.projectileShape = ShapeType.Diamond; tempest.projectileColor = Hex("F2E08A"); tempest.projectileSize = 0.35f;
+                // GDD cooldown 0.9 s, scaled by the same 2/3 as the faster Thorn Bolt.
+                var l = Bolt(30, 0.6f, 5, 3, "Evolved: a fan of 5 piercing thorns"); // GDD 20, scaled with Thorn Bolt
+                l.spreadAngle = 40f;
+                tempest.levels = new[] { l };
+            }
+            Dirty(tempest);
+
+            var bloom = Asset<WeaponDef>("Weapon_blightbane_bloom", overwrite, out fill);
+            if (fill)
+            {
+                bloom.id = "blightbane_bloom"; bloom.displayName = "Blightbane Bloom"; bloom.shortName = "BB";
+                bloom.color = Hex("A6F06F"); bloom.kind = WeaponKind.Potion; bloom.behavior = WeaponBehavior.Potion;
+                bloom.targeting = TargetRule.Random; bloom.targetRange = 6f; bloom.startsUnlocked = false; bloom.isEvolution = true;
+                bloom.projectileShape = ShapeType.Circle; bloom.projectileColor = Hex("A6F06F"); bloom.projectileSize = 0.35f;
+                bloom.areaColor = Hex("A6F06F", 0.38f);
+                bloom.levels = new[] { Cloud(10, 2f, 2, 2.2f, 6f, "Evolved: 2 huge, long-lasting spore clouds") };
+            }
+            Dirty(bloom);
 
             // ---------------- Passives
             var passives = new[]
@@ -209,7 +319,7 @@ namespace Hearthwitch.EditorTools
                     new RingEvent { time = 150, enemy = shambler, count = 24, radius = 7f, gapAngleDegrees = 60f },
                     new RingEvent { time = 210, enemy = shambler, count = 30, radius = 7f, gapAngleDegrees = 60f },
                 };
-                table.boss = boss; table.bossTime = 240f; table.victoryTime = 300f; table.maxAlive = 150;
+                table.boss = boss; table.bossTime = 240f; table.victoryTime = 300f; table.maxAlive = 500;
             }
             Dirty(table);
 
@@ -249,7 +359,31 @@ namespace Hearthwitch.EditorTools
             if (db == null) { db = ScriptableObject.CreateInstance<GameDatabase>(); AssetDatabase.CreateAsset(db, dbPath); }
             db.balance = balance;
             db.startingWeapon = thorn;
-            db.weapons = new[] { thorn, flask };
+            db.extraStartingWeapons = new[] { cat }; // Ember the Cat from the start (Nov 9 request)
+            // Evolution links are structure, not tuning, so they are always applied.
+            var mightPassive = passives[0];
+            var reachPassive = passives[2];
+            thorn.evolvesInto = tempest; thorn.evolutionPassive = mightPassive; Dirty(thorn);
+            flask.evolvesInto = bloom; flask.evolutionPassive = reachPassive; Dirty(flask);
+
+            // Frostdew and Spore Flask are offered more often on level-up cards (Nov 9 request).
+            flask.cardWeightMultiplier = 2.5f; Dirty(flask);
+            frost.cardWeightMultiplier = 2.5f; Dirty(frost);
+
+            // Minimum population settings (added after first setup; filled once).
+            if (table.fillerEnemy == null) { table.fillerEnemy = shambler; Dirty(table); }
+
+            // Rerolls are back in scope: Apothecary level 2 gets the GDD's +1 reroll on top of its Foraging bonus.
+            var apothecary = System.Array.Find(buildings, b => b.id == BuildingId.Apothecary);
+            if (apothecary != null && apothecary.levels.Length > 1 &&
+                System.Array.FindIndex(apothecary.levels[1].statBonuses ?? new StatBonus[0], s => s.stat == StatType.Rerolls) < 0)
+            {
+                apothecary.levels[1] = Lvl(50, 30, 0, "Foraging +20%, +1 reroll per run", B(StatType.Foraging, 0.20f, true), B(StatType.Rerolls, 1, false));
+                apothecary.levels[2] = Lvl(80, 50, 10, "Foraging +20%, +1 reroll, Area +10%", B(StatType.Foraging, 0.20f, true), B(StatType.Rerolls, 1, false), B(StatType.Area, 0.10f, true));
+                Dirty(apothecary);
+            }
+
+            db.weapons = new[] { thorn, flask, wisps, nova, frost, cat, tempest, bloom };
             db.passives = passives;
             db.enemies = new[] { shambler, sporeling, rotbrute, boss };
             db.spawnTable = table;
@@ -266,6 +400,27 @@ namespace Hearthwitch.EditorTools
         static WeaponLevel Cloud(float tick, float cd, int count, float radius, float life, string text) => new WeaponLevel
         {
             damage = tick, cooldown = cd, count = count, radius = radius, duration = life, tickInterval = 0.5f, travelTime = 0.5f, cardText = text
+        };
+
+        static WeaponLevel Orbit(float dmg, int wisps, float active, string text) => new WeaponLevel
+        {
+            damage = dmg, count = wisps, radius = 1.6f, speed = 180f, duration = active, restTime = 1.5f, tickInterval = 0.5f, cardText = text
+        };
+
+        static WeaponLevel Pulse(float dmg, float cd, float radius, float knockback, string text) => new WeaponLevel
+        {
+            damage = dmg, cooldown = cd, radius = radius, knockback = knockback, duration = 0.25f, cardText = text
+        };
+
+        static WeaponLevel Puddle(float tick, float radius, float life, float slow, float freeze, string text) => new WeaponLevel
+        {
+            damage = tick, cooldown = 3.5f, count = 1, radius = radius, duration = life, tickInterval = 0.5f, travelTime = 0.5f, // GDD 6 s
+            slowPercent = slow, freezeTime = freeze, cardText = text
+        };
+
+        static WeaponLevel Pounce(float dmg, float cd, int pounces, string text) => new WeaponLevel
+        {
+            damage = dmg, cooldown = cd, count = pounces, speed = 14f, cardText = text
         };
 
         static PassiveDef Passive(string id, string name, string shortName, StatType stat, float perLevel, bool percent, string text, string color, bool overwrite)

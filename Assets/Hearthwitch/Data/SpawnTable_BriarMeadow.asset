@@ -80,4 +80,12 @@ MonoBehaviour:
   boss: {fileID: 11400000, guid: 94eeb08509aab35409196c8849e83c0d, type: 2}
   bossTime: 240
   victoryTime: 300
-  maxAlive: 150
+  maxAlive: 500
+  fillerEnemy: {fileID: 11400000, guid: bd9a095a8807a714d88607a8b1b068fe, type: 2}
+  minAliveStart: 12
+  minAliveAtRampStart: 30
+  rampStartSeconds: 120
+  minAliveEnd: 500
+  rampEndSeconds: 240
+  minAliveDuringBoss: 200
+  maxFillPerSecond: 60

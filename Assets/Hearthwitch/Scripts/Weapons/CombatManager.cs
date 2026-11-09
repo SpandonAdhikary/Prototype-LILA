@@ -23,7 +23,7 @@ namespace Hearthwitch
             public SpriteRenderer Sr;
             public Vector2 From, To;
             public float T, Duration, BaseSize;
-            public float CloudRadius, CloudLife, CloudTick, CloudDamage;
+            public float CloudRadius, CloudLife, CloudTick, CloudDamage, CloudSlow, CloudFreeze;
             public Color CloudColor;
         }
 
@@ -31,9 +31,19 @@ namespace Hearthwitch
         {
             public SpriteRenderer Sr;
             public Vector2 Pos;
-            public float Radius, Life, MaxLife, TickInterval, TickTimer, Damage;
+            public float Radius, Life, MaxLife, TickInterval, TickTimer, Damage, Slow;
             public Color Color;
         }
+
+        class Ring
+        {
+            public SpriteRenderer Sr;
+            public float Radius, Age, Duration;
+            public Color Color;
+        }
+
+        readonly List<Ring> rings = new List<Ring>(8);
+        Pool<Ring> ringPool;
 
         readonly List<Bolt> bolts = new List<Bolt>(64);
         readonly List<Flask> flasks = new List<Flask>(16);
@@ -56,6 +66,36 @@ namespace Hearthwitch
             cloudPool = new Pool<Cloud>(
                 () => new Cloud { Sr = ShapeLibrary.MakeSprite("Cloud", ShapeType.Circle, Color.white, 1f, Sorting.Ground, root) },
                 c => c.Sr.gameObject.SetActive(true), c => c.Sr.gameObject.SetActive(false));
+            ringPool = new Pool<Ring>(
+                () => new Ring { Sr = ShapeLibrary.MakeSprite("NovaRing", ShapeType.Ring, Color.white, 1f, Sorting.Overhead, root) },
+                r => r.Sr.gameObject.SetActive(true), r => r.Sr.gameObject.SetActive(false));
+        }
+
+        /// <summary>Dawn Nova visual: a ring that expands to the radius over `duration` while following the witch.</summary>
+        public void PulseRing(Vector2 center, float radius, float duration, Color color)
+        {
+            var r = ringPool.Get();
+            r.Radius = radius; r.Age = 0f; r.Duration = Mathf.Max(0.05f, duration); r.Color = color;
+            r.Sr.color = color;
+            r.Sr.transform.position = center;
+            r.Sr.transform.localScale = Vector3.zero;
+            rings.Add(r);
+        }
+
+        void UpdateRings(float dt)
+        {
+            Vector2 c = RunContext.Player != null ? RunContext.Player.Position : Vector2.zero;
+            for (int i = rings.Count - 1; i >= 0; i--)
+            {
+                var r = rings[i];
+                r.Age += dt;
+                float t = Mathf.Clamp01(r.Age / r.Duration);
+                float d = r.Radius * 2f * t;
+                r.Sr.transform.position = c;
+                r.Sr.transform.localScale = new Vector3(d, d, 1f);
+                var col = r.Color; col.a = r.Color.a * (1f - t * 0.6f); r.Sr.color = col;
+                if (r.Age >= r.Duration) { RemoveAt(rings, i); ringPool.Release(r); }
+            }
         }
 
         public void Prewarm(int boltCount, int cloudCount)
@@ -80,12 +120,14 @@ namespace Hearthwitch
             bolts.Add(b);
         }
 
-        public void ThrowFlask(WeaponDef def, Vector2 from, Vector2 to, float travel, float radius, float life, float tick, float damage)
+        public void ThrowFlask(WeaponDef def, Vector2 from, Vector2 to, float travel, float radius, float life, float tick, float damage,
+            float slow = 0f, float freeze = 0f)
         {
             var f = flaskPool.Get();
             f.From = from; f.To = to; f.T = 0f; f.Duration = Mathf.Max(0.05f, travel);
             f.BaseSize = def.projectileSize;
             f.CloudRadius = radius; f.CloudLife = life; f.CloudTick = tick; f.CloudDamage = damage;
+            f.CloudSlow = slow; f.CloudFreeze = freeze;
             f.CloudColor = def.areaColor;
             f.Sr.sprite = ShapeLibrary.Get(def.projectileShape);
             f.Sr.color = def.projectileColor;
@@ -93,11 +135,16 @@ namespace Hearthwitch
             flasks.Add(f);
         }
 
-        public void SpawnCloud(Vector2 pos, float radius, float life, float tick, float damage, Color color)
+        public void SpawnCloud(Vector2 pos, float radius, float life, float tick, float damage, Color color, float slow = 0f, float freeze = 0f)
         {
             var c = cloudPool.Get();
             c.Pos = pos; c.Radius = radius; c.Life = c.MaxLife = life; c.TickInterval = Mathf.Max(0.05f, tick);
-            c.TickTimer = 0f; c.Damage = damage; c.Color = color;
+            c.TickTimer = 0f; c.Damage = damage; c.Color = color; c.Slow = slow;
+            if (freeze > 0f)
+            {
+                RunContext.Enemies.Query(pos, radius, hits);
+                foreach (var e in hits) e.Freeze(freeze);
+            }
             c.Sr.color = color;
             c.Sr.transform.position = pos;
             c.Sr.transform.localScale = new Vector3(radius * 2f, radius * 2f, 1f);
@@ -111,6 +158,7 @@ namespace Hearthwitch
             UpdateBolts(dt);
             UpdateFlasks(dt);
             UpdateClouds(dt);
+            UpdateRings(dt);
         }
 
         void UpdateBolts(float dt)
@@ -152,7 +200,7 @@ namespace Hearthwitch
                 f.Sr.transform.localScale = new Vector3(s, s, 1f);
                 if (f.T >= 1f)
                 {
-                    SpawnCloud(f.To, f.CloudRadius, f.CloudLife, f.CloudTick, f.CloudDamage, f.CloudColor);
+                    SpawnCloud(f.To, f.CloudRadius, f.CloudLife, f.CloudTick, f.CloudDamage, f.CloudColor, f.CloudSlow, f.CloudFreeze);
                     RemoveAt(flasks, i);
                     flaskPool.Release(f);
                 }
@@ -171,8 +219,12 @@ namespace Hearthwitch
                 {
                     c.TickTimer += c.TickInterval;
                     enemies.Query(c.Pos, c.Radius, hits);
-                    // Copy first: a kill removes the enemy from the grid list we are reading.
-                    for (int k = 0; k < hits.Count; k++) hits[k].TakeDamage(new DamageInfo { amount = c.Damage });
+                    for (int k = 0; k < hits.Count; k++)
+                    {
+                        var e = hits[k];
+                        if (c.Slow > 0f) e.ApplySlow(c.Slow, 0.6f); // refreshed each tick, strongest wins
+                        e.TakeDamage(new DamageInfo { amount = c.Damage });
+                    }
                 }
                 // Fade in over 0.15 s and out over the last 0.4 s.
                 float age = c.MaxLife - c.Life;

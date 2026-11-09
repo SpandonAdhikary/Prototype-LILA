@@ -25,8 +25,9 @@ MonoBehaviour:
   projectileSize: 0.3
   areaColor: {r: 0.44, g: 0.81, b: 0.31, a: 0.35}
   startsUnlocked: 1
+  cardWeightMultiplier: 1
   levels:
-  - damage: 10
+  - damage: 15
     cooldown: 0.8
     count: 1
     pierce: 0
@@ -35,8 +36,13 @@ MonoBehaviour:
     duration: 1.5
     tickInterval: 0
     travelTime: 0
+    restTime: 0
+    slowPercent: 0
+    freezeTime: 0
+    knockback: 0
+    spreadAngle: 0
     cardText: Fires a thorn at the nearest enemy
-  - damage: 10
+  - damage: 15
     cooldown: 0.8
     count: 2
     pierce: 0
@@ -45,8 +51,13 @@ MonoBehaviour:
     duration: 1.5
     tickInterval: 0
     travelTime: 0
+    restTime: 0
+    slowPercent: 0
+    freezeTime: 0
+    knockback: 0
+    spreadAngle: 0
     cardText: 2 bolts per volley
-  - damage: 15
+  - damage: 22
     cooldown: 0.8
     count: 2
     pierce: 0
@@ -55,8 +66,13 @@ MonoBehaviour:
     duration: 1.5
     tickInterval: 0
     travelTime: 0
-    cardText: Damage 10 to 15
-  - damage: 15
+    restTime: 0
+    slowPercent: 0
+    freezeTime: 0
+    knockback: 0
+    spreadAngle: 0
+    cardText: Damage 15 to 22
+  - damage: 22
     cooldown: 0.64
     count: 2
     pierce: 0
@@ -65,8 +81,13 @@ MonoBehaviour:
     duration: 1.5
     tickInterval: 0
     travelTime: 0
+    restTime: 0
+    slowPercent: 0
+    freezeTime: 0
+    knockback: 0
+    spreadAngle: 0
     cardText: Cooldown 0.8 s to 0.64 s
-  - damage: 15
+  - damage: 22
     cooldown: 0.64
     count: 3
     pierce: 1
@@ -75,4 +96,58 @@ MonoBehaviour:
     duration: 1.5
     tickInterval: 0
     travelTime: 0
+    restTime: 0
+    slowPercent: 0
+    freezeTime: 0
+    knockback: 0
+    spreadAngle: 0
     cardText: 3 bolts, each pierces 1 enemy
+  - damage: 22
+    cooldown: 0.56
+    count: 3
+    pierce: 1
+    speed: 9
+    radius: 0
+    duration: 1.5
+    tickInterval: 0
+    travelTime: 0
+    restTime: 0
+    slowPercent: 0
+    freezeTime: 0
+    knockback: 0
+    spreadAngle: 0
+    cardText: Fire rate +15%
+  - damage: 22
+    cooldown: 0.48
+    count: 3
+    pierce: 1
+    speed: 9
+    radius: 0
+    duration: 1.5
+    tickInterval: 0
+    travelTime: 0
+    restTime: 0
+    slowPercent: 0
+    freezeTime: 0
+    knockback: 0
+    spreadAngle: 0
+    cardText: Fire rate +15%
+  - damage: 22
+    cooldown: 0.42
+    count: 3
+    pierce: 1
+    speed: 9
+    radius: 0
+    duration: 1.5
+    tickInterval: 0
+    travelTime: 0
+    restTime: 0
+    slowPercent: 0
+    freezeTime: 0
+    knockback: 0
+    spreadAngle: 0
+    cardText: Fire rate +15%
+  evolvesInto: {fileID: 11400000, guid: 5d902e9519f8222439ab68add9e6504d, type: 2}
+  evolutionPassive: {fileID: 11400000, guid: f7d8645ef25d3624389227c7e4b8da6d, type: 2}
+  evolveAtLevel: 5
+  isEvolution: 0

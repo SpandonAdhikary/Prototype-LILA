@@ -1,0 +1,107 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 873b725db1cf0834295adb485fb06aa4, type: 3}
+  m_Name: Weapon_frostdew_vial
+  m_EditorClassIdentifier: Hearthwitch::Hearthwitch.WeaponDef
+  id: frostdew_vial
+  displayName: Frostdew Vial
+  shortName: FV
+  color: {r: 0.43529412, g: 0.7137255, b: 1, a: 1}
+  kind: 1
+  behavior: 1
+  targeting: 1
+  targetRange: 6
+  projectileShape: 0
+  projectileColor: {r: 0.43529412, g: 0.7137255, b: 1, a: 1}
+  projectileSize: 0.3
+  areaColor: {r: 0.43529412, g: 0.7137255, b: 1, a: 0.35}
+  startsUnlocked: 1
+  cardWeightMultiplier: 2.5
+  levels:
+  - damage: 2
+    cooldown: 3.5
+    count: 1
+    pierce: 0
+    speed: 0
+    radius: 1.4
+    duration: 4
+    tickInterval: 0.5
+    travelTime: 0.5
+    restTime: 0
+    slowPercent: 0.4
+    freezeTime: 0
+    knockback: 0
+    spreadAngle: 0
+    cardText: Leaves a dew puddle that slows enemies 40%
+  - damage: 2
+    cooldown: 3.5
+    count: 1
+    pierce: 0
+    speed: 0
+    radius: 1.4
+    duration: 4
+    tickInterval: 0.5
+    travelTime: 0.5
+    restTime: 0
+    slowPercent: 0.5
+    freezeTime: 0
+    knockback: 0
+    spreadAngle: 0
+    cardText: Slow 40% to 50%
+  - damage: 2
+    cooldown: 3.5
+    count: 1
+    pierce: 0
+    speed: 0
+    radius: 1.8
+    duration: 4
+    tickInterval: 0.5
+    travelTime: 0.5
+    restTime: 0
+    slowPercent: 0.5
+    freezeTime: 0
+    knockback: 0
+    spreadAngle: 0
+    cardText: Puddle radius 1.4 to 1.8
+  - damage: 4
+    cooldown: 3.5
+    count: 1
+    pierce: 0
+    speed: 0
+    radius: 1.8
+    duration: 5
+    tickInterval: 0.5
+    travelTime: 0.5
+    restTime: 0
+    slowPercent: 0.5
+    freezeTime: 0
+    knockback: 0
+    spreadAngle: 0
+    cardText: Lasts 5 s, tick damage 4
+  - damage: 4
+    cooldown: 3.5
+    count: 1
+    pierce: 0
+    speed: 0
+    radius: 1.8
+    duration: 5
+    tickInterval: 0.5
+    travelTime: 0.5
+    restTime: 0
+    slowPercent: 0.6
+    freezeTime: 0.5
+    knockback: 0
+    spreadAngle: 0
+    cardText: Slow 60%, freezes enemies 0.5 s on landing
+  evolvesInto: {fileID: 0}
+  evolutionPassive: {fileID: 0}
+  isEvolution: 0

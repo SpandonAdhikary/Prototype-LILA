@@ -57,6 +57,7 @@ namespace Hearthwitch
             e.Radius = def.Radius;
             e.Knock = Vector2.zero;
             e.Flash = 0f;
+            e.SlowFactor = 1f; e.SlowTimer = 0f; e.FreezeTimer = 0f;
             e.Sr.color = def.color;
             e.Alive = true;
             e.CustomMovement = boss;
@@ -116,6 +117,13 @@ namespace Hearthwitch
 
         // ---------- Queries. Call only when a weapon is ready to fire, never every frame. ----------
 
+        /// <summary>Weapons only target enemies the player can see.</summary>
+        static bool Targetable(Enemy e)
+        {
+            var rig = RunContext.CameraRig;
+            return rig == null || rig.IsOnScreen(e.Pos);
+        }
+
         public Enemy GetNearest(Vector2 pos, float range)
         {
             Enemy best = null;
@@ -123,7 +131,7 @@ namespace Hearthwitch
             foreach (var e in Active)
             {
                 float d = (e.Pos - pos).sqrMagnitude;
-                if (d <= bestD) { bestD = d; best = e; }
+                if (d <= bestD && Targetable(e)) { bestD = d; best = e; }
             }
             return best;
         }
@@ -135,7 +143,7 @@ namespace Hearthwitch
             float r2 = range * range;
             foreach (var e in Active)
             {
-                if ((e.Pos - pos).sqrMagnitude > r2) continue;
+                if ((e.Pos - pos).sqrMagnitude > r2 || !Targetable(e)) continue;
                 seen++;
                 if (Random.Range(0, seen) == 0) pick = e; // reservoir sample: uniform over those in range
             }
@@ -216,6 +224,8 @@ namespace Hearthwitch
                     e.Flash -= dt;
                     if (e.Flash <= 0f) e.Sr.color = e.Def.color;
                 }
+                if (e.SlowTimer > 0f) e.SlowTimer -= dt;
+                if (e.FreezeTimer > 0f) e.FreezeTimer -= dt;
 
                 if (!e.CustomMovement)
                 {
@@ -226,7 +236,7 @@ namespace Hearthwitch
                         e.Pos = RunContext.Run.RandomRingPoint();
                         continue;
                     }
-                    Vector2 move = dist2 > 0.0001f ? toPlayer / Mathf.Sqrt(dist2) * e.Speed : Vector2.zero;
+                    Vector2 move = dist2 > 0.0001f ? toPlayer / Mathf.Sqrt(dist2) * (e.Speed * e.MoveFactor) : Vector2.zero;
                     // Separation resolves half the overlap each frame (position push, capped to avoid jitter).
                     Vector2 sep = Vector2.ClampMagnitude(Separation(e, pos) * 0.5f, 0.12f);
                     pos += move * dt + e.Knock * dt + sep;

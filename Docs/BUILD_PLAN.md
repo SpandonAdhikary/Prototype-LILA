@@ -18,9 +18,25 @@ Source: *Hearthwitch Prototype GDD (Unity C#)*, Nov 9, 2026. This file records w
 
 ## Wednesday scope (due Wed Nov 11, 4pm)
 
-**In:** core run loop, WebGL build with a 9:16 page, main menu, Thorn Bolt and Spore Flask, 8 passives, Shambler, Sporeling and Rotbrute, full wave table with encirclement rings, a simple one-phase boss (chase + spore fan), ingredient and honey drops, village with 5 buildings, one-click brew, game feel (hit flash, damage numbers, shake, sparkles), balance pass.
+**In (revised Nov 9, about 16.2 h total):** core run loop, WebGL build with a 9:16 page, main menu, pause button and tab-hidden pause, all 6 weapons (Thorn Bolt, Spore Flask, Frostdew Vial, Moonlight Wisps, Dawn Nova, Ember the Cat), both evolutions, rerolls, 8 passives, Shambler, Sporeling and Rotbrute, full wave table with encirclement rings, a simple one-phase boss (chase + spore fan), ingredient and honey drops, village with 5 buildings, one-click brew, game feel (hit flash, damage numbers, shake, sparkles), balance pass.
 
-**Out:** pause button and tab-hidden pause, Frostdew Vial, Moonlight Wisps, Dawn Nova, Ember the Cat, evolutions, rerolls, Spitter, Bloater, boss phases 2 and 3, pre-run weapon pick, DebugStartState, audio, performance pass.
+**Out:** Spitter, Bloater, boss phases 2 and 3, weapon unlocks and the pre-run weapon pick (all 6 weapons are available from the first run), DebugStartState, audio, performance pass.
+
+**Run rules added on request:**
+- Weapons only target enemies visible on screen.
+- Enemy cap raised from 150 to 500.
+- A minimum population tops up with Shamblers: a gentle start (12 alive at 0:00 rising to 30 at 2:00), then an overwhelming ramp to 500 by the boss at 4:00, and 200 during the boss fight (`SpawnTable` fields `minAlive*`, `rampStartSeconds`, `rampEndSeconds`, `fillerEnemy`, `maxFillPerSecond`). The wave table and rings still spawn on top.
+- Enemy HP growth is back on at +20% per minute.
+- Ember the Cat is equipped at the start of every run, alongside Thorn Bolt (`GameDatabase.extraStartingWeapons`).
+- 6 weapon slots and 6 passive slots (GDD: 4 and 4); the HUD shows all 12.
+- Base fire rate +30% for every weapon: the witch's base Cooldown multiplier is 0.77 (`BalanceConfig.baseCooldown`), still floored at 0.4 with Alacrity.
+- Dawn Nova is a persistent aura instead of a 3 s pulse: it ticks every 0.5 s (0.4 s from level 4) for 3 to 6 damage with 0.3 to 0.5 u knockback, radius 2.5 to 3.75 u.
+- Spore Flask cooldown 4 s to 2.5 s (2 s at level 5, and for Blightbane Bloom); Frostdew Vial 6 s to 3.5 s.
+- Moonlight Wisps rest 1.5 s between active phases (GDD 3 s), are 1.0 u wide (GDD 0.4 u) so each sweeps several enemies, and deal 12 / 12 / 18 / 18 / 24 damage (GDD 6 / 6 / 9 / 9 / 12).
+- Once every weapon slot is full, no new-weapon cards are offered (upgrades for owned weapons continue).
+- Thorn Bolt has 8 levels: levels 6 to 8 each add about +15% fire rate (cooldown 0.64 s to 0.56, 0.48, 0.42 s before the global boost; 0.32 s effective at level 8). Briar Tempest still unlocks at level 5 (`WeaponDef.evolveAtLevel`), and stays available while levelling further.
+- Spore Flask and Frostdew Vial are offered more often on level-up cards: their card weight is ×2.5 (`WeaponDef.cardWeightMultiplier`), which lifts each from about 25% to about 46% of level-ups with the starting kit.
+- Thorn Bolt damage raised so early enemies die in one hit: 15 at levels 1 and 2 (Shamblers and Sporelings have 14 HP at 2:00), 22 from level 3. Briar Tempest 30 (GDD 20). Rotbrutes still take two hits.
 
 **Building effects without weapon unlocks** (the unlockable weapons are out, so their levels became stat bonuses):
 

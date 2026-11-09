@@ -14,6 +14,7 @@ namespace Hearthwitch
         public bool Stopped { get; set; }
         public bool BossEnabled { get; set; }
         public bool BossSpawned { get; private set; }
+        float fillBudget;
 
         public EnemySpawner(SpawnTable table)
         {
@@ -54,6 +55,24 @@ namespace Hearthwitch
                 if (ringDone[i] || t < table.rings[i].time) continue;
                 ringDone[i] = true;
                 SpawnRing(table.rings[i], minutes);
+            }
+
+            // Minimum population: top up with the filler enemy so the screen is always crowded.
+            if (table.fillerEnemy != null)
+            {
+                bool bossActive = t >= table.bossTime;
+                int target = Mathf.Min(table.maxAlive, table.MinAliveAt(t, bossActive));
+                int deficit = target - enemies.AliveCount;
+                if (deficit > 0)
+                {
+                    fillBudget = Mathf.Min(fillBudget + table.maxFillPerSecond * Time.deltaTime, deficit);
+                    while (fillBudget >= 1f)
+                    {
+                        enemies.Spawn(table.fillerEnemy, RunContext.Run.RandomRingPoint(), minutes);
+                        fillBudget -= 1f;
+                    }
+                }
+                else fillBudget = 0f;
             }
 
             if (BossEnabled && !BossSpawned && table.boss != null && t >= table.bossTime)

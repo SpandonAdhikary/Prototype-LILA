@@ -33,8 +33,11 @@ MonoBehaviour:
     - stat: 7
       value: 0.2
       percent: 1
+    - stat: 8
+      value: 1
+      percent: 0
     grantsRevive: 0
-    description: Foraging +20%
+    description: Foraging +20%, +1 reroll per run
   - herbs: 80
     mushrooms: 50
     crystals: 10
@@ -42,8 +45,11 @@ MonoBehaviour:
     - stat: 7
       value: 0.2
       percent: 1
+    - stat: 8
+      value: 1
+      percent: 0
     - stat: 5
       value: 0.1
       percent: 1
     grantsRevive: 0
-    description: Foraging +20%, Area +10%
+    description: Foraging +20%, +1 reroll, Area +10%

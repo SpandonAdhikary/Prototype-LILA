@@ -19,15 +19,16 @@ MonoBehaviour:
   baseRerolls: 1
   invulnSeconds: 0.6
   minCooldownMultiplier: 0.4
-  weaponSlots: 4
-  passiveSlots: 4
+  baseCooldown: 0.77
+  weaponSlots: 6
+  passiveSlots: 6
   witchSize: 0.8
   witchHitRadius: 0.35
   witchColor: {r: 0.5568628, g: 0.35686275, b: 0.8509804, a: 1}
   xpBase: 5
   xpPerLevel: 8
   levelCap: 20
-  hpScalePerMinute: 0
+  hpScalePerMinute: 0.2
   damageScalePerMinute: 0.1
   spawnRingRadius: 7.5
   relocateDistance: 12

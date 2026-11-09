@@ -25,9 +25,10 @@ MonoBehaviour:
   projectileSize: 0.3
   areaColor: {r: 0.43529412, g: 0.8117647, b: 0.30980393, a: 0.35}
   startsUnlocked: 1
+  cardWeightMultiplier: 2.5
   levels:
   - damage: 4
-    cooldown: 4
+    cooldown: 2.5
     count: 1
     pierce: 0
     speed: 0
@@ -35,9 +36,14 @@ MonoBehaviour:
     duration: 3
     tickInterval: 0.5
     travelTime: 0.5
+    restTime: 0
+    slowPercent: 0
+    freezeTime: 0
+    knockback: 0
+    spreadAngle: 0
     cardText: Lobs a flask that leaves a spore cloud
   - damage: 4
-    cooldown: 4
+    cooldown: 2.5
     count: 1
     pierce: 0
     speed: 0
@@ -45,9 +51,14 @@ MonoBehaviour:
     duration: 3
     tickInterval: 0.5
     travelTime: 0.5
+    restTime: 0
+    slowPercent: 0
+    freezeTime: 0
+    knockback: 0
+    spreadAngle: 0
     cardText: Cloud radius 1.2 to 1.5
   - damage: 6
-    cooldown: 4
+    cooldown: 2.5
     count: 1
     pierce: 0
     speed: 0
@@ -55,9 +66,14 @@ MonoBehaviour:
     duration: 3
     tickInterval: 0.5
     travelTime: 0.5
+    restTime: 0
+    slowPercent: 0
+    freezeTime: 0
+    knockback: 0
+    spreadAngle: 0
     cardText: Tick damage 4 to 6
   - damage: 6
-    cooldown: 4
+    cooldown: 2.5
     count: 1
     pierce: 0
     speed: 0
@@ -65,9 +81,14 @@ MonoBehaviour:
     duration: 4
     tickInterval: 0.5
     travelTime: 0.5
+    restTime: 0
+    slowPercent: 0
+    freezeTime: 0
+    knockback: 0
+    spreadAngle: 0
     cardText: Cloud lasts 4 s
   - damage: 6
-    cooldown: 3.2
+    cooldown: 2
     count: 2
     pierce: 0
     speed: 0
@@ -75,4 +96,12 @@ MonoBehaviour:
     duration: 4
     tickInterval: 0.5
     travelTime: 0.5
-    cardText: 2 flasks per throw, cooldown 3.2 s
+    restTime: 0
+    slowPercent: 0
+    freezeTime: 0
+    knockback: 0
+    spreadAngle: 0
+    cardText: 2 flasks per throw, cooldown 2 s
+  evolvesInto: {fileID: 11400000, guid: 73b54702e85c06f4a9c2582ab8f2e74f, type: 2}
+  evolutionPassive: {fileID: 11400000, guid: 11b23b8ce262cb44db4b0171ffdd55a8, type: 2}
+  isEvolution: 0

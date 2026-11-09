@@ -11,9 +11,10 @@ namespace Hearthwitch
     {
         RectTransform xpFill;
         Text levelText, timerText, killText, herbText, mushText, crystalText;
-        readonly Image[] weaponSlots = new Image[4], passiveSlots = new Image[4];
-        readonly Text[] weaponLabels = new Text[4], passiveLabels = new Text[4];
-        readonly Text[] weaponLevels = new Text[4], passiveLevels = new Text[4];
+        const int Slots = 6;
+        readonly Image[] weaponSlots = new Image[Slots], passiveSlots = new Image[Slots];
+        readonly Text[] weaponLabels = new Text[Slots], passiveLabels = new Text[Slots];
+        readonly Text[] weaponLevels = new Text[Slots], passiveLevels = new Text[Slots];
         RectTransform bossBar, bossFill;
         Text bossName;
 
@@ -48,11 +49,11 @@ namespace Hearthwitch
             var killIcon = UIKit.Image(c, "KillIcon", new Color32(0x6F, 0xA0, 0x5A, 0xFF), ShapeLibrary.GetOutlined(ShapeType.Circle));
             UIKit.Place(killIcon.rectTransform, 1010, 110, 50, 50);
 
-            // Row 3: weapon slots left, passive slots right.
-            for (int i = 0; i < 4; i++)
+            // Row 3: 6 weapon slots on the left half, 6 passive slots on the right half.
+            for (int i = 0; i < Slots; i++)
             {
-                MakeSlot(c, 70 + i * 100, 210, out weaponSlots[i], out weaponLabels[i], out weaponLevels[i]);
-                MakeSlot(c, 710 + i * 100, 210, out passiveSlots[i], out passiveLabels[i], out passiveLevels[i]);
+                MakeSlot(c, 52 + i * 87, 210, out weaponSlots[i], out weaponLabels[i], out weaponLevels[i]);
+                MakeSlot(c, 593 + i * 87, 210, out passiveSlots[i], out passiveLabels[i], out passiveLevels[i]);
             }
 
             // Row 4: ingredient counters, small and centred.
@@ -78,8 +79,8 @@ namespace Hearthwitch
         static void MakeSlot(RectTransform c, float x, float y, out Image slot, out Text label, out Text level)
         {
             slot = UIKit.Image(c, "Slot", new Color(0.1f, 0.08f, 0.16f, 0.6f));
-            UIKit.Place(slot.rectTransform, x, y, 84, 84);
-            label = UIKit.Text(slot.transform, "", 32, new Color32(0x1E, 0x1A, 0x2E, 0xFF), TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIKit.Place(slot.rectTransform, x, y, 80, 80);
+            label = UIKit.Text(slot.transform, "", 30, new Color32(0x1E, 0x1A, 0x2E, 0xFF), TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.Stretch(label.rectTransform);
             level = UIKit.Text(slot.transform, "", 26, UIKit.TextColor, TextAnchor.LowerRight, FontStyle.Bold);
             UIKit.Stretch(level.rectTransform, 0, 6, 0, 2);
@@ -99,7 +100,7 @@ namespace Hearthwitch
         /// <summary>Redraw the weapon and passive slots (call after any inventory change).</summary>
         public void RefreshSlots(WeaponInventory inv)
         {
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < Slots; i++)
             {
                 bool hasW = i < inv.Weapons.Count;
                 weaponSlots[i].color = hasW ? inv.Weapons[i].Def.color : new Color(0.1f, 0.08f, 0.16f, 0.6f);

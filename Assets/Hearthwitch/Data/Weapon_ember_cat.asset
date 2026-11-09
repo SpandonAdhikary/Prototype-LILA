@@ -1,0 +1,106 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 873b725db1cf0834295adb485fb06aa4, type: 3}
+  m_Name: Weapon_ember_cat
+  m_EditorClassIdentifier: Hearthwitch::Hearthwitch.WeaponDef
+  id: ember_cat
+  displayName: Ember the Cat
+  shortName: EC
+  color: {r: 0.9490196, g: 0.54901963, b: 0.15686275, a: 1}
+  kind: 2
+  behavior: 4
+  targeting: 0
+  targetRange: 4
+  projectileShape: 3
+  projectileColor: {r: 0.9490196, g: 0.54901963, b: 0.15686275, a: 1}
+  projectileSize: 0.5
+  areaColor: {r: 0.44, g: 0.81, b: 0.31, a: 0.35}
+  startsUnlocked: 1
+  levels:
+  - damage: 12
+    cooldown: 2
+    count: 1
+    pierce: 0
+    speed: 14
+    radius: 0
+    duration: 0
+    tickInterval: 0
+    travelTime: 0
+    restTime: 0
+    slowPercent: 0
+    freezeTime: 0
+    knockback: 0
+    spreadAngle: 0
+    cardText: A cat that pounces through enemies
+  - damage: 18
+    cooldown: 2
+    count: 1
+    pierce: 0
+    speed: 14
+    radius: 0
+    duration: 0
+    tickInterval: 0
+    travelTime: 0
+    restTime: 0
+    slowPercent: 0
+    freezeTime: 0
+    knockback: 0
+    spreadAngle: 0
+    cardText: Damage 12 to 18
+  - damage: 18
+    cooldown: 1.6
+    count: 1
+    pierce: 0
+    speed: 14
+    radius: 0
+    duration: 0
+    tickInterval: 0
+    travelTime: 0
+    restTime: 0
+    slowPercent: 0
+    freezeTime: 0
+    knockback: 0
+    spreadAngle: 0
+    cardText: Cooldown 2 s to 1.6 s
+  - damage: 24
+    cooldown: 1.6
+    count: 2
+    pierce: 0
+    speed: 14
+    radius: 0
+    duration: 0
+    tickInterval: 0
+    travelTime: 0
+    restTime: 0
+    slowPercent: 0
+    freezeTime: 0
+    knockback: 0
+    spreadAngle: 0
+    cardText: Damage 24, 2 pounces per attack
+  - damage: 30
+    cooldown: 1.2
+    count: 3
+    pierce: 0
+    speed: 14
+    radius: 0
+    duration: 0
+    tickInterval: 0
+    travelTime: 0
+    restTime: 0
+    slowPercent: 0
+    freezeTime: 0
+    knockback: 0
+    spreadAngle: 0
+    cardText: Damage 30, 3 pounces, cooldown 1.2 s
+  evolvesInto: {fileID: 0}
+  evolutionPassive: {fileID: 0}
+  isEvolution: 0

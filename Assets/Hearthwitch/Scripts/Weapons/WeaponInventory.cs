@@ -47,6 +47,22 @@ namespace Hearthwitch
             Changed?.Invoke();
         }
 
+        /// <summary>Ready when the weapon reaches its evolve level and its paired passive is owned.</summary>
+        public bool CanEvolve(Weapon w) =>
+            w.Def.evolvesInto != null && w.Level >= w.Def.EvolveLevel &&
+            w.Def.evolutionPassive != null && Get(w.Def.evolutionPassive) != null;
+
+        /// <summary>The evolved weapon replaces the original in its slot.</summary>
+        public void Evolve(WeaponDef from)
+        {
+            int i = Weapons.FindIndex(w => w.Def == from);
+            if (i < 0 || !CanEvolve(Weapons[i])) return;
+            var evolved = Weapon.Create(from.evolvesInto);
+            if (evolved == null) return;
+            Weapons[i] = evolved;
+            Changed?.Invoke();
+        }
+
         public void AddPassive(PassiveDef def)
         {
             if (def == null || Get(def) != null || !HasFreePassiveSlot) return;

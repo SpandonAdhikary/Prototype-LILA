@@ -28,7 +28,8 @@ namespace Hearthwitch.Tests
             Assert.AreEqual(100f, s.Get(StatType.MaxHP));
             Assert.AreEqual(3.2f, s.Get(StatType.MoveSpeed), 1e-4f);
             Assert.AreEqual(1.2f, s.Get(StatType.Magnet), 1e-4f);
-            Assert.AreEqual(1f, s.Get(StatType.Cooldown));
+            Assert.AreEqual(cfg.baseCooldown, s.Get(StatType.Cooldown), 1e-4f);
+            Assert.AreEqual(1.3f, 1f / cfg.baseCooldown, 0.01f, "base fire rate is 30% faster");
         }
 
         [Test]

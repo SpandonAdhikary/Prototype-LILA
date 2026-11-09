@@ -39,6 +39,15 @@ namespace Hearthwitch
             return rig;
         }
 
+        /// <summary>True when a world point is inside the visible 9:16 view (minus an inset in u).</summary>
+        public bool IsOnScreen(Vector2 p, float inset = 0.1f)
+        {
+            float halfH = Cam.orthographicSize - inset;
+            float halfW = Cam.orthographicSize * AspectCamera.Aspect - inset;
+            Vector2 c = basePos;
+            return Mathf.Abs(p.x - c.x) <= halfW && Mathf.Abs(p.y - c.y) <= halfH;
+        }
+
         public void Shake(float seconds, float strength)
         {
             shakeTime = Mathf.Max(shakeTime, seconds);

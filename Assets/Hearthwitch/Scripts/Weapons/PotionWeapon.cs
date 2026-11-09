@@ -19,7 +19,7 @@ namespace Hearthwitch
                 var target = i == 0 ? first : RunContext.Enemies.GetRandom(from, Def.targetRange) ?? first;
                 Vector2 to = target.Pos + (i > 0 && target == first ? Random.insideUnitCircle * 1.2f : Vector2.zero);
                 RunContext.Combat.ThrowFlask(Def, from, to, lvl.travelTime,
-                    lvl.radius * AreaScale, lvl.duration, lvl.tickInterval, Damage(lvl.damage));
+                    lvl.radius * AreaScale, lvl.duration, lvl.tickInterval, Damage(lvl.damage), lvl.slowPercent, lvl.freezeTime);
             }
             return true;
         }
