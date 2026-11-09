@@ -8,8 +8,8 @@ namespace Hearthwitch
     public enum RunState { Starting, Playing, LevelUp, Paused, Victory, Defeat }
 
     /// <summary>
-    /// Run state machine. Owns the clock and kill count, builds the run scene, and ends the run.
-    /// M2: witch, enemies, spawner, contact damage and a defeat overlay. Weapons and XP arrive in M3.
+    /// Run state machine. Owns the clock, kill and ingredient counters, builds the run scene,
+    /// handles level-ups, pause and the boss, and ends the run with a banked RunResult.
     /// </summary>
     public class RunController : MonoBehaviour
     {
@@ -28,6 +28,10 @@ namespace Hearthwitch
         List<Card> currentCards;
         int rerollsLeft;
         PauseUI pauseUI;
+        bool bossDefeated, resultBanked;
+        Vector2 bossDeathPos;
+        float magnetBoostTimer;
+        public bool BossDefeated => bossDefeated;
 
         void Awake()
         {
@@ -58,7 +62,7 @@ namespace Hearthwitch
                 RunContext.Enemies.Prewarm(e, e.id == "shambler" ? 250 : e.id == "sporeling" ? 60 : 20);
             }
             RunContext.Health.OnRevived += p => RunContext.Enemies.PushAway(p, cfg.revivePushDistance);
-            spawner = new EnemySpawner(db.spawnTable) { BossEnabled = false }; // the boss arrives in M5
+            spawner = new EnemySpawner(db.spawnTable) { BossEnabled = true };
 
             RunContext.Combat = new GameObject("CombatManager").AddComponent<CombatManager>();
             RunContext.Combat.Prewarm(60, 40);
@@ -73,6 +77,7 @@ namespace Hearthwitch
             rerollsLeft = Mathf.RoundToInt(RunContext.Stats.Get(StatType.Rerolls));
 
             GameEvents.OnEnemyKilled += OnEnemyKilled;
+            GameEvents.OnBossDefeated += OnBossDefeated;
             BuildHud();
             inv.AddWeapon(RunConfig.startingWeapon != null ? RunConfig.startingWeapon : db.startingWeapon);
             if (db.extraStartingWeapons != null)
@@ -97,6 +102,7 @@ namespace Hearthwitch
         void OnDestroy()
         {
             GameEvents.OnEnemyKilled -= OnEnemyKilled;
+            GameEvents.OnBossDefeated -= OnBossDefeated;
             if (RunContext.Run == this)
             {
                 RunContext.Clear();
@@ -106,7 +112,52 @@ namespace Hearthwitch
             Time.timeScale = 1f;
         }
 
-        void OnEnemyKilled(EnemyDef def, Vector2 pos) => Kills++;
+        void OnEnemyKilled(EnemyDef def, Vector2 pos)
+        {
+            Kills++;
+            if (def.behavior == EnemyBehavior.Boss) bossDeathPos = pos;
+        }
+
+        /// <summary>
+        /// Boss death: every remaining infected is cured at once (no drops) with a green flash,
+        /// spawning stops, the boss reward drops, and the magnet radius triples for 5 s.
+        /// </summary>
+        void OnBossDefeated()
+        {
+            if (bossDefeated) return;
+            bossDefeated = true;
+            spawner.Stopped = true;
+            RunContext.Enemies.CureAll();
+            var boss = RunContext.Db.spawnTable.boss;
+            DropLoot(PickupType.Herb, boss.dropHerbs);
+            DropLoot(PickupType.Mushroom, boss.dropMushrooms);
+            DropLoot(PickupType.Crystal, boss.dropCrystals);
+            var cfg = RunContext.Cfg;
+            RunContext.Stats.MagnetBoost = cfg.bossMagnetMultiplier;
+            magnetBoostTimer = cfg.bossMagnetSeconds;
+            RunContext.Pickups.AttractAll();
+            RunContext.CameraRig.Shake(0.35f, 0.25f);
+            StartCoroutine(GreenFlash());
+        }
+
+        void DropLoot(PickupType type, int count)
+        {
+            for (int i = 0; i < count; i++)
+                RunContext.Pickups.Spawn(type, bossDeathPos + Random.insideUnitCircle * 1.5f, 1);
+        }
+
+        System.Collections.IEnumerator GreenFlash()
+        {
+            var flash = UIKit.Panel(HudColumn, "CureFlash", new Color(0.55f, 1f, 0.55f, 0.6f));
+            flash.raycastTarget = false;
+            flash.transform.SetAsFirstSibling(); // under the HUD, over the world
+            for (float t = 0f; t < 0.8f; t += Time.unscaledDeltaTime)
+            {
+                flash.color = new Color(0.55f, 1f, 0.55f, 0.6f * (1f - t / 0.8f));
+                yield return null;
+            }
+            Destroy(flash.gameObject);
+        }
 
         void Update()
         {
@@ -116,6 +167,14 @@ namespace Hearthwitch
             Clock += dt;
             spawner.Tick(Clock);
             RunContext.Inventory.Tick(dt);
+
+            if (magnetBoostTimer > 0f)
+            {
+                magnetBoostTimer -= dt;
+                if (magnetBoostTimer <= 0f) RunContext.Stats.MagnetBoost = 1f;
+            }
+            // Victory needs the boss defeated and the clock at 5:00 ("wait for dawn").
+            if (bossDefeated && Clock >= RunContext.Db.spawnTable.victoryTime) EndRun(true);
         }
 
         // ------------------------------------------------------------------ level-ups
@@ -164,13 +223,36 @@ namespace Hearthwitch
         }
 
         /// <summary>Called by PlayerHealth at 0 HP with no revive left.</summary>
-        public void OnPlayerDied()
+        public void OnPlayerDied() => EndRun(false);
+
+        /// <summary>Builds the RunResult once, banks it in memory, then shows the results screen.</summary>
+        void EndRun(bool victory)
         {
             if (State == RunState.Defeat || State == RunState.Victory) return;
-            State = RunState.Defeat;
+            State = victory ? RunState.Victory : RunState.Defeat;
             Time.timeScale = 0f;
             VirtualJoystick.Instance?.Release();
-            ShowEndOverlay(false);
+            levelUpUI.Hide();
+            pauseUI.Hide();
+
+            var result = new RunResult
+            {
+                victory = victory,
+                seconds = Clock,
+                kills = Kills,
+                level = RunContext.XP.Level,
+                herbs = Herbs, mushrooms = Mushrooms, crystals = Crystals,
+                infectedRescued = MetaProgress.RescuedFor(victory, Kills, RunContext.Cfg),
+            };
+            if (!resultBanked)
+            {
+                resultBanked = true;
+                GameServices.Instance.Meta.ApplyRunResult(result);
+                GameEvents.RunEnded(result);
+            }
+            ResultsUI.Show(HudColumn, result,
+                () => { RunConfig.openVillageOnMenu = true; SceneManager.LoadScene(SceneNames.Menu); },
+                () => SceneManager.LoadScene(SceneNames.Run));
         }
 
         // ------------------------------------------------------------------ building
@@ -238,18 +320,5 @@ namespace Hearthwitch
         void OnApplicationFocus(bool focus) { if (!focus) Pause(); }
         void OnApplicationPause(bool paused) { if (paused) Pause(); }
 
-        /// <summary>M2 placeholder end screen. The full results screen arrives in M5.</summary>
-        void ShowEndOverlay(bool victory)
-        {
-            var dim = UIKit.Panel(HudColumn, "EndOverlay", new Color(0.05f, 0.03f, 0.08f, 0.85f));
-            var title = UIKit.Text(dim.transform, victory ? "Victory" : "Defeat", 130, victory ? UIKit.Gold : new Color32(0xE8, 0x6F, 0x6F, 0xFF), TextAnchor.MiddleCenter, FontStyle.Bold);
-            UIKit.Place(title.rectTransform, 540, 600, 1000, 200);
-            var stats = UIKit.Text(dim.transform, $"Time survived  {UIKit.Clock(Clock)}\nInfected cured  {Kills}", 56, UIKit.TextColor);
-            UIKit.Place(stats.rectTransform, 540, 860, 1000, 200);
-            var retry = UIKit.Button(dim.transform, "Retry", UIKit.Primary, () => SceneManager.LoadScene(SceneNames.Run), 64);
-            UIKit.Place((RectTransform)retry.transform, 540, 1200, 600, 150);
-            var menu = UIKit.Button(dim.transform, "Menu", UIKit.Secondary, () => SceneManager.LoadScene(SceneNames.Menu), 56);
-            UIKit.Place((RectTransform)menu.transform, 540, 1390, 600, 130);
-        }
     }
 }

@@ -29,6 +29,7 @@ namespace Hearthwitch
         public bool CustomMovement; // the boss moves itself
         public int Index;           // slot in EnemyManager.Active
         public float SlowFactor = 1f, SlowTimer, FreezeTimer;
+        float lastFlashAt = -1f;
 
         public bool IsAlive => Alive;
 
@@ -66,8 +67,13 @@ namespace Hearthwitch
         {
             if (!Alive || info.amount <= 0f) return;
             Hp -= info.amount;
-            Flash = RunContext.Cfg.hitFlashSeconds;
-            Sr.color = Color.white;
+            // Flash white at most every 0.25 s, so constant hits (aura, clouds) don't keep it white.
+            if (Time.time - lastFlashAt >= 0.25f)
+            {
+                lastFlashAt = Time.time;
+                Flash = RunContext.Cfg.hitFlashSeconds;
+                Sr.color = Color.white;
+            }
             if (info.knockback > 0f && Def.knockbackResist < 1f)
                 Knock += info.knockbackDir.normalized * (info.knockback / 0.05f) * (1f - Def.knockbackResist);
             OnHit?.Invoke(Pos, info.amount);

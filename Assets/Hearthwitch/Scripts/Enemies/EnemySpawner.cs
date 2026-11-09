@@ -78,7 +78,8 @@ namespace Hearthwitch
             if (BossEnabled && !BossSpawned && table.boss != null && t >= table.bossTime)
             {
                 BossSpawned = true;
-                enemies.Spawn(table.boss, RunContext.Run.RandomRingPoint(), minutes);
+                var boss = enemies.Spawn(table.boss, RunContext.Run.RandomRingPoint(), minutes);
+                BossController.Attach(boss);
                 GameEvents.BossSpawned();
             }
         }

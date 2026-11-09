@@ -45,6 +45,48 @@ namespace Hearthwitch
         readonly List<Ring> rings = new List<Ring>(8);
         Pool<Ring> ringPool;
 
+        /// <summary>Enemy spore shot: only checks the witch.</summary>
+        class Shot
+        {
+            public SpriteRenderer Sr;
+            public Vector2 Pos, Vel;
+            public float Damage, Life;
+        }
+
+        static readonly Color ShotColor = new Color32(0xB3, 0xE0, 0x4A, 0xFF);
+        readonly List<Shot> shots = new List<Shot>(64);
+        Pool<Shot> shotPool;
+
+        public void FireEnemyShot(Vector2 from, Vector2 dir, float speed, float damage, float life)
+        {
+            if (shotPool == null)
+                shotPool = new Pool<Shot>(
+                    () => new Shot { Sr = ShapeLibrary.MakeSprite("Spore", ShapeType.Circle, ShotColor, 0.3f, Sorting.Projectiles, root) },
+                    s => s.Sr.gameObject.SetActive(true), s => s.Sr.gameObject.SetActive(false));
+            var shot = shotPool.Get();
+            shot.Sr.sprite = ShapeLibrary.GetOutlined(ShapeType.Circle);
+            shot.Pos = from; shot.Vel = dir.normalized * speed; shot.Damage = damage; shot.Life = life;
+            shot.Sr.transform.position = from;
+            shots.Add(shot);
+        }
+
+        void UpdateShots(float dt)
+        {
+            if (RunContext.Player == null) return;
+            Vector2 player = RunContext.Player.Position;
+            float reach = 0.15f + RunContext.Cfg.witchHitRadius;
+            for (int i = shots.Count - 1; i >= 0; i--)
+            {
+                var s = shots[i];
+                s.Life -= dt;
+                s.Pos += s.Vel * dt;
+                s.Sr.transform.position = s.Pos;
+                bool hit = (s.Pos - player).sqrMagnitude < reach * reach;
+                if (hit) RunContext.Health.TakeDamage(s.Damage);
+                if (hit || s.Life <= 0f) { RemoveAt(shots, i); shotPool.Release(s); }
+            }
+        }
+
         readonly List<Bolt> bolts = new List<Bolt>(64);
         readonly List<Flask> flasks = new List<Flask>(16);
         readonly List<Cloud> clouds = new List<Cloud>(32);
@@ -159,6 +201,7 @@ namespace Hearthwitch
             UpdateFlasks(dt);
             UpdateClouds(dt);
             UpdateRings(dt);
+            UpdateShots(dt);
         }
 
         void UpdateBolts(float dt)
