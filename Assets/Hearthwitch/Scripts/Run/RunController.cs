@@ -1,19 +1,28 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 namespace Hearthwitch
 {
+    public enum RunState { Starting, Playing, LevelUp, Victory, Defeat }
+
     /// <summary>
-    /// Starts and ends the run. M1: builds the witch, camera, endless meadow and the joystick.
-    /// Enemies, weapons, the clock and results arrive in M2 to M5.
+    /// Run state machine. Owns the clock and kill count, builds the run scene, and ends the run.
+    /// M2: witch, enemies, spawner, contact damage and a defeat overlay. Weapons and XP arrive in M3.
     /// </summary>
     public class RunController : MonoBehaviour
     {
+        public RunState State { get; private set; } = RunState.Starting;
+        public float Clock { get; private set; }
+        public int Kills { get; private set; }
         public RectTransform HudColumn { get; private set; }
+
+        EnemySpawner spawner;
+        Text timerText, killText;
 
         void Awake()
         {
+            Time.timeScale = 1f;
             var services = GameServices.Instance;
             if (services == null) { enabled = false; return; }
             RunContext.Clear();
@@ -28,15 +37,66 @@ namespace Hearthwitch
         {
             if (!enabled) return;
             var cfg = RunContext.Cfg;
+            var db = RunContext.Db;
+
             BuildWitch(cfg);
             RunContext.CameraRig = CameraRig.Create(RunContext.Player.transform);
+
+            RunContext.Enemies = new GameObject("EnemyManager").AddComponent<EnemyManager>();
+            foreach (var e in db.enemies)
+            {
+                if (e == null || e.behavior == EnemyBehavior.Boss) continue;
+                RunContext.Enemies.Prewarm(e, e.id == "shambler" ? 60 : e.id == "sporeling" ? 40 : 20);
+            }
+            RunContext.Health.OnRevived += p => RunContext.Enemies.PushAway(p, cfg.revivePushDistance);
+            spawner = new EnemySpawner(db.spawnTable) { BossEnabled = false }; // the boss arrives in M5
+
+            GameEvents.OnEnemyKilled += OnEnemyKilled;
             BuildHud();
+            State = RunState.Playing;
         }
 
         void OnDestroy()
         {
-            if (RunContext.Run == this) RunContext.Clear();
+            GameEvents.OnEnemyKilled -= OnEnemyKilled;
+            if (RunContext.Run == this)
+            {
+                RunContext.Clear();
+                GameEvents.Clear();
+                Enemy.ClearEvents();
+            }
+            Time.timeScale = 1f;
         }
+
+        void OnEnemyKilled(EnemyDef def, Vector2 pos) => Kills++;
+
+        void Update()
+        {
+            if (State != RunState.Playing) return;
+            Clock += Time.deltaTime;
+            spawner.Tick(Clock);
+            timerText.text = UIKit.Clock(Clock);
+            killText.text = Kills.ToString();
+        }
+
+        /// <summary>A random point on the spawn ring around the witch, just outside the screen.</summary>
+        public Vector2 RandomRingPoint()
+        {
+            float a = Random.Range(0f, Mathf.PI * 2f);
+            return RunContext.Player.Position + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * RunContext.Cfg.spawnRingRadius;
+        }
+
+        /// <summary>Called by PlayerHealth at 0 HP with no revive left.</summary>
+        public void OnPlayerDied()
+        {
+            if (State == RunState.Defeat || State == RunState.Victory) return;
+            State = RunState.Defeat;
+            Time.timeScale = 0f;
+            VirtualJoystick.Instance?.Release();
+            ShowEndOverlay(false);
+        }
+
+        // ------------------------------------------------------------------ building
 
         void BuildWitch(BalanceConfig cfg)
         {
@@ -69,25 +129,29 @@ namespace Hearthwitch
         {
             HudColumn = UIKit.CreateColumn("HUD", 10);
             VirtualJoystick.Create(HudColumn);
+
             var back = UIKit.Button(HudColumn, "Menu", UIKit.Secondary, () => SceneManager.LoadScene(SceneNames.Menu), 40);
-            UIKit.Place((RectTransform)back.transform, 110, 150, 170, 96);
-            var hint = UIKit.Text(HudColumn, "M1: drag anywhere or use WASD to move", 40, UIKit.TextColor);
-            UIKit.Place(hint.rectTransform, 540, 260, 1000, 60);
+            UIKit.Place((RectTransform)back.transform, 110, 110, 170, 96);
+            timerText = UIKit.Text(HudColumn, "0:00", 72, UIKit.TextColor, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIKit.Place(timerText.rectTransform, 540, 110, 300, 100);
+            killText = UIKit.Text(HudColumn, "0", 56, UIKit.TextColor, TextAnchor.MiddleRight);
+            UIKit.Place(killText.rectTransform, 820, 110, 300, 100);
+            var killIcon = UIKit.Image(HudColumn, "KillIcon", new Color32(0x6F, 0xA0, 0x5A, 0xFF), ShapeLibrary.Get(ShapeType.Circle));
+            UIKit.Place(killIcon.rectTransform, 1010, 110, 48, 48);
         }
 
-        void Update()
+        /// <summary>M2 placeholder end screen. The full results screen arrives in M5.</summary>
+        void ShowEndOverlay(bool victory)
         {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            // Test hook until enemies exist: H damages the witch so the HP bar and flash can be checked.
-            var kb = Keyboard.current;
-            if (kb != null && kb.hKey.wasPressedThisFrame) RunContext.Health.TakeDamage(10f);
-#endif
-        }
-
-        /// <summary>Called by PlayerHealth at 0 HP with no revive left. The defeat flow arrives in M2.</summary>
-        public void OnPlayerDied()
-        {
-            Debug.Log("Hearthwitch: the witch fell (defeat screen arrives in M5).");
+            var dim = UIKit.Panel(HudColumn, "EndOverlay", new Color(0.05f, 0.03f, 0.08f, 0.85f));
+            var title = UIKit.Text(dim.transform, victory ? "Victory" : "Defeat", 130, victory ? UIKit.Gold : new Color32(0xE8, 0x6F, 0x6F, 0xFF), TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIKit.Place(title.rectTransform, 540, 600, 1000, 200);
+            var stats = UIKit.Text(dim.transform, $"Time survived  {UIKit.Clock(Clock)}\nInfected cured  {Kills}", 56, UIKit.TextColor);
+            UIKit.Place(stats.rectTransform, 540, 860, 1000, 200);
+            var retry = UIKit.Button(dim.transform, "Retry", UIKit.Primary, () => SceneManager.LoadScene(SceneNames.Run), 64);
+            UIKit.Place((RectTransform)retry.transform, 540, 1200, 600, 150);
+            var menu = UIKit.Button(dim.transform, "Menu", UIKit.Secondary, () => SceneManager.LoadScene(SceneNames.Menu), 56);
+            UIKit.Place((RectTransform)menu.transform, 540, 1390, 600, 130);
         }
     }
 }

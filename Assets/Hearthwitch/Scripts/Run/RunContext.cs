@@ -10,10 +10,12 @@ namespace Hearthwitch
         public static PlayerHealth Health;
         public static PlayerStats Stats;
         public static CameraRig CameraRig;
+        public static EnemyManager Enemies;
 
         public static void Clear()
         {
             Db = null; Cfg = null; Run = null; Player = null; Health = null; Stats = null; CameraRig = null;
+            Enemies = null;
         }
     }
 }

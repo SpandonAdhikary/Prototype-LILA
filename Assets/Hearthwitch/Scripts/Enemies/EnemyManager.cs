@@ -1,0 +1,269 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Hearthwitch
+{
+    /// <summary>
+    /// Registry of live enemies. Rebuilds a 1 u spatial hash each frame, steers each enemy at the witch,
+    /// separates neighbours, relocates stragglers and checks contact damage by distance (no physics).
+    /// </summary>
+    public class EnemyManager : MonoBehaviour
+    {
+        public readonly List<Enemy> Active = new List<Enemy>(256);
+        public int AliveCount => Active.Count;
+        public Enemy Boss { get; private set; }
+
+        readonly Dictionary<EnemyDef, Pool<Enemy>> pools = new Dictionary<EnemyDef, Pool<Enemy>>();
+        readonly Dictionary<int, List<Enemy>> grid = new Dictionary<int, List<Enemy>>(512);
+        readonly List<int> usedCells = new List<int>(512);
+        readonly Stack<List<Enemy>> spareLists = new Stack<List<Enemy>>();
+        Transform root;
+        float maxRadius = 0.5f;
+
+        const float CellSize = 1f;
+
+        void Awake() => root = new GameObject("Enemies").transform;
+
+        public void Prewarm(EnemyDef def, int count) => GetPool(def).Prewarm(count);
+
+        Pool<Enemy> GetPool(EnemyDef def)
+        {
+            if (pools.TryGetValue(def, out var p)) return p;
+            p = new Pool<Enemy>(
+                () =>
+                {
+                    var sr = ShapeLibrary.MakeSprite(def.id, def.shape, def.color, def.size, Sorting.Enemies, root);
+                    sr.sprite = ShapeLibrary.GetOutlined(def.shape);
+                    return new Enemy { Def = def, Go = sr.gameObject, Tr = sr.transform, Sr = sr };
+                },
+                e => e.Go.SetActive(true),
+                e => e.Go.SetActive(false));
+            pools[def] = p;
+            if (def.behavior != EnemyBehavior.Boss) maxRadius = Mathf.Max(maxRadius, def.Radius);
+            return p;
+        }
+
+        /// <summary>Spawns with HP and contact damage scaled by run minutes. The boss is not scaled.</summary>
+        public Enemy Spawn(EnemyDef def, Vector2 pos, float minutes)
+        {
+            var cfg = RunContext.Cfg;
+            var e = GetPool(def).Get();
+            bool boss = def.behavior == EnemyBehavior.Boss;
+            float hpMul = boss ? 1f : 1f + cfg.hpScalePerMinute * minutes;
+            float dmgMul = boss ? 1f : 1f + cfg.damageScalePerMinute * minutes;
+            e.MaxHp = e.Hp = def.maxHP * hpMul;
+            e.ContactDamage = def.contactDamage * dmgMul;
+            e.Speed = def.moveSpeed;
+            e.Radius = def.Radius;
+            e.Knock = Vector2.zero;
+            e.Flash = 0f;
+            e.Sr.color = def.color;
+            e.Alive = true;
+            e.CustomMovement = boss;
+            e.Pos = pos;
+            e.Index = Active.Count;
+            Active.Add(e);
+            if (boss) Boss = e;
+            return e;
+        }
+
+        /// <summary>Removes an enemy. With drops, it counts as a kill (XP, ingredients, kill counter).</summary>
+        public void Kill(Enemy e, bool drops)
+        {
+            if (!e.Alive) return;
+            e.Alive = false;
+            Vector2 pos = e.Pos;
+            RemoveActive(e);
+            bool wasBoss = e == Boss;
+            if (wasBoss) Boss = null;
+            GetPool(e.Def).Release(e);
+            if (drops) GameEvents.EnemyKilled(e.Def, pos);
+            if (wasBoss) GameEvents.BossDefeated();
+        }
+
+        void RemoveActive(Enemy e)
+        {
+            int i = e.Index, last = Active.Count - 1;
+            if (i < 0 || i > last || Active[i] != e)
+            {
+                i = Active.IndexOf(e);
+                if (i < 0) return;
+            }
+            Active[i] = Active[last];
+            Active[i].Index = i;
+            Active.RemoveAt(last);
+            e.Index = -1;
+        }
+
+        /// <summary>Cures every remaining infected at once with no drops (boss death).</summary>
+        public void CureAll()
+        {
+            for (int i = Active.Count - 1; i >= 0; i--) Kill(Active[i], false);
+        }
+
+        /// <summary>Knocks enemies within 5 u away from a point (revive).</summary>
+        public void PushAway(Vector2 center, float distance)
+        {
+            foreach (var e in Active)
+            {
+                if (e.CustomMovement) continue;
+                Vector2 d = e.Pos - center;
+                if (d.sqrMagnitude > 25f) continue;
+                Vector2 dir = d.sqrMagnitude > 0.0001f ? d.normalized : Random.insideUnitCircle.normalized;
+                e.Knock += dir * (distance / 0.05f) * (1f - e.Def.knockbackResist);
+            }
+        }
+
+        // ---------- Queries. Call only when a weapon is ready to fire, never every frame. ----------
+
+        public Enemy GetNearest(Vector2 pos, float range)
+        {
+            Enemy best = null;
+            float bestD = range * range;
+            foreach (var e in Active)
+            {
+                float d = (e.Pos - pos).sqrMagnitude;
+                if (d <= bestD) { bestD = d; best = e; }
+            }
+            return best;
+        }
+
+        public Enemy GetRandom(Vector2 pos, float range)
+        {
+            Enemy pick = null;
+            int seen = 0;
+            float r2 = range * range;
+            foreach (var e in Active)
+            {
+                if ((e.Pos - pos).sqrMagnitude > r2) continue;
+                seen++;
+                if (Random.Range(0, seen) == 0) pick = e; // reservoir sample: uniform over those in range
+            }
+            return pick;
+        }
+
+        /// <summary>Fills results with every enemy whose body overlaps the circle.</summary>
+        public void Query(Vector2 pos, float radius, List<Enemy> results)
+        {
+            results.Clear();
+            int reach = Mathf.CeilToInt((radius + maxRadius) / CellSize);
+            int cx = Cell(pos.x), cy = Cell(pos.y);
+            for (int y = cy - reach; y <= cy + reach; y++)
+            for (int x = cx - reach; x <= cx + reach; x++)
+            {
+                if (!grid.TryGetValue(Key(x, y), out var list)) continue;
+                foreach (var e in list)
+                {
+                    float r = radius + e.Radius;
+                    if (e.Alive && (e.Pos - pos).sqrMagnitude <= r * r) results.Add(e);
+                }
+            }
+            if (Boss != null && Boss.Alive)
+            {
+                float r = radius + Boss.Radius;
+                if ((Boss.Pos - pos).sqrMagnitude <= r * r) results.Add(Boss);
+            }
+        }
+
+        static int Cell(float v) => Mathf.FloorToInt(v / CellSize);
+        static int Key(int x, int y) => ((x + 32768) & 0xFFFF) | (((y + 32768) & 0xFFFF) << 16);
+
+        void RebuildGrid()
+        {
+            foreach (var k in usedCells)
+            {
+                var l = grid[k];
+                l.Clear();
+                spareLists.Push(l);
+                grid.Remove(k);
+            }
+            usedCells.Clear();
+            foreach (var e in Active)
+            {
+                if (e.CustomMovement) continue; // the boss is checked separately
+                Vector2 p = e.Pos;
+                int k = Key(Cell(p.x), Cell(p.y));
+                if (!grid.TryGetValue(k, out var list))
+                {
+                    list = spareLists.Count > 0 ? spareLists.Pop() : new List<Enemy>(8);
+                    grid[k] = list;
+                    usedCells.Add(k);
+                }
+                list.Add(e);
+            }
+        }
+
+        void Update()
+        {
+            float dt = Time.deltaTime;
+            if (dt <= 0f || RunContext.Player == null) return;
+            RebuildGrid();
+
+            var cfg = RunContext.Cfg;
+            Vector2 player = RunContext.Player.Position;
+            var health = RunContext.Health;
+            bool canHurt = health != null && health.IsAlive;
+            float relocate2 = cfg.relocateDistance * cfg.relocateDistance;
+            float decay = Mathf.Exp(-dt / 0.05f);
+
+            for (int i = 0; i < Active.Count; i++)
+            {
+                var e = Active[i];
+                Vector2 pos = e.Pos;
+
+                if (e.Flash > 0f)
+                {
+                    e.Flash -= dt;
+                    if (e.Flash <= 0f) e.Sr.color = e.Def.color;
+                }
+
+                if (!e.CustomMovement)
+                {
+                    Vector2 toPlayer = player - pos;
+                    float dist2 = toPlayer.sqrMagnitude;
+                    if (dist2 > relocate2)
+                    {
+                        e.Pos = RunContext.Run.RandomRingPoint();
+                        continue;
+                    }
+                    Vector2 move = dist2 > 0.0001f ? toPlayer / Mathf.Sqrt(dist2) * e.Speed : Vector2.zero;
+                    // Separation resolves half the overlap each frame (position push, capped to avoid jitter).
+                    Vector2 sep = Vector2.ClampMagnitude(Separation(e, pos) * 0.5f, 0.12f);
+                    pos += move * dt + e.Knock * dt + sep;
+                    e.Knock *= decay;
+                    e.Pos = pos;
+                }
+
+                // Contact damage by distance. The witch's invulnerability frames limit the rate.
+                if (canHurt)
+                {
+                    float reach = e.Radius + cfg.witchHitRadius;
+                    if ((player - pos).sqrMagnitude < reach * reach) health.TakeDamage(e.ContactDamage);
+                }
+            }
+        }
+
+        Vector2 Separation(Enemy e, Vector2 pos)
+        {
+            Vector2 push = Vector2.zero;
+            int cx = Cell(pos.x), cy = Cell(pos.y);
+            for (int y = cy - 1; y <= cy + 1; y++)
+            for (int x = cx - 1; x <= cx + 1; x++)
+            {
+                if (!grid.TryGetValue(Key(x, y), out var list)) continue;
+                foreach (var o in list)
+                {
+                    if (o == e) continue;
+                    Vector2 d = pos - o.Pos;
+                    float min = (e.Radius + o.Radius) * 0.9f;
+                    float m2 = d.sqrMagnitude;
+                    if (m2 >= min * min) continue;
+                    if (m2 < 0.000001f) { push += Random.insideUnitCircle * 0.05f; continue; }
+                    float m = Mathf.Sqrt(m2);
+                    push += d / m * (min - m); // overlap distance, in u
+                }
+            }
+            return push;
+        }
+    }
+}

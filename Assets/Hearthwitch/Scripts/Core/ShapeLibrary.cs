@@ -13,9 +13,17 @@ namespace Hearthwitch
         static readonly Dictionary<ShapeType, Sprite> cache = new Dictionary<ShapeType, Sprite>();
         static Sprite meadow;
 
-        public static Sprite Get(ShapeType shape)
+        static readonly Dictionary<ShapeType, Sprite> outlinedCache = new Dictionary<ShapeType, Sprite>();
+
+        public static Sprite Get(ShapeType shape) => Build(shape, false);
+
+        /// <summary>Same shape with a darker rim baked in, so overlapping enemies still read as individuals.</summary>
+        public static Sprite GetOutlined(ShapeType shape) => Build(shape, true);
+
+        static Sprite Build(ShapeType shape, bool outlined)
         {
-            if (cache.TryGetValue(shape, out var s) && s != null) return s;
+            var cacheFor = outlined ? outlinedCache : cache;
+            if (cacheFor.TryGetValue(shape, out var s) && s != null) return s;
             var tex = new Texture2D(Size, Size, TextureFormat.RGBA32, false)
             {
                 name = "Shape_" + shape, filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp
@@ -28,13 +36,20 @@ namespace Hearthwitch
                 float px01 = (x + 0.5f) / Size * 2f - 1f, py01 = (y + 0.5f) / Size * 2f - 1f;
                 float d = Distance(shape, new Vector2(px01, py01));
                 float a = Mathf.Clamp01(0.5f - d * Size * 0.5f);
-                px[y * Size + x] = new Color32(255, 255, 255, (byte)(a * 255));
+                byte v = 255;
+                if (outlined)
+                {
+                    // Rim band about 9% of the radius wide, at 45% brightness (the tint multiplies it).
+                    float rim = Mathf.Clamp01((d + 0.09f) * Size * 0.5f + 0.5f);
+                    v = (byte)Mathf.Lerp(255f, 115f, rim);
+                }
+                px[y * Size + x] = new Color32(v, v, v, (byte)(a * 255));
             }
             tex.SetPixels32(px);
             tex.Apply(false, true);
             s = Sprite.Create(tex, new Rect(0, 0, Size, Size), new Vector2(0.5f, 0.5f), Size, 0, SpriteMeshType.FullRect);
-            s.name = tex.name;
-            cache[shape] = s;
+            s.name = tex.name + (outlined ? "_Outlined" : "");
+            cacheFor[shape] = s;
             return s;
         }
 
