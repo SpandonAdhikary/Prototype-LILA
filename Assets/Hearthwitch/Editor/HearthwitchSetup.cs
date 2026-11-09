@@ -130,11 +130,12 @@ namespace Hearthwitch.EditorTools
                 thorn.projectileShape = ShapeType.Diamond; thorn.projectileColor = Hex("E8F5C8"); thorn.projectileSize = 0.3f;
                 thorn.levels = new[]
                 {
-                    Bolt(10, 1.2f, 1, 0, "Fires a thorn at the nearest enemy"),
-                    Bolt(10, 1.2f, 2, 0, "2 bolts per volley"),
-                    Bolt(15, 1.2f, 2, 0, "Damage 10 to 15"),
-                    Bolt(15, 0.96f, 2, 0, "Cooldown 1.2 s to 0.96 s"),
-                    Bolt(15, 0.96f, 3, 1, "3 bolts, each pierces 1 enemy"),
+                    // Faster than the GDD (1.2 s / 0.96 s) per the Nov 9 tuning request.
+                    Bolt(10, 0.8f, 1, 0, "Fires a thorn at the nearest enemy"),
+                    Bolt(10, 0.8f, 2, 0, "2 bolts per volley"),
+                    Bolt(15, 0.8f, 2, 0, "Damage 10 to 15"),
+                    Bolt(15, 0.64f, 2, 0, "Cooldown 0.8 s to 0.64 s"),
+                    Bolt(15, 0.64f, 3, 1, "3 bolts, each pierces 1 enemy"),
                 };
             }
             Dirty(thorn);
@@ -172,9 +173,10 @@ namespace Hearthwitch.EditorTools
             };
 
             // ---------------- Enemies (GDD section 5)
-            var shambler = Enemy("shambler", "Shambler", ShapeType.Circle, "6FA05A", 0.8f, 20, 1.1f, 8, 1, 0f, 0.06f, 0.03f, 0.005f, 0f, overwrite);
+            // HP tuned so a Thorn Bolt (10 dmg) kills Shamblers and Sporelings in 1 hit and Rotbrutes in 2.
+            var shambler = Enemy("shambler", "Shambler", ShapeType.Circle, "6FA05A", 0.8f, 10, 1.1f, 8, 1, 0f, 0.06f, 0.03f, 0.005f, 0f, overwrite);
             var sporeling = Enemy("sporeling", "Sporeling", ShapeType.Circle, "C4D84A", 0.5f, 10, 2.0f, 5, 1, 0f, 0.03f, 0f, 0f, 0f, overwrite);
-            var rotbrute = Enemy("rotbrute", "Rotbrute", ShapeType.Square, "7A4A3A", 1.4f, 120, 0.8f, 15, 5, 0.5f, 0.10f, 0.10f, 0.25f, 0.15f, overwrite);
+            var rotbrute = Enemy("rotbrute", "Rotbrute", ShapeType.Square, "7A4A3A", 1.4f, 20, 0.8f, 15, 5, 0.5f, 0.10f, 0.10f, 0.25f, 0.15f, overwrite);
             var boss = Enemy("blightbloom_stag", "Blightbloom Stag", ShapeType.Hexagon, "4A7A2E", 3.0f, 4000, 1.4f, 20, 0, 1f, 0, 0, 0, 0, overwrite);
             if (boss.behavior != EnemyBehavior.Boss || overwrite)
             {
@@ -197,7 +199,7 @@ namespace Hearthwitch.EditorTools
                     Entry(90, 240, shambler, 3, 1.0f),
                     Entry(45, 120, sporeling, 6, 15f, true),
                     Entry(120, 240, sporeling, 10, 10f, true),
-                    Entry(120, 240, rotbrute, 1, 15f),
+                    Entry(120, 240, rotbrute, 1, 30f), // sparser than the GDD's 15 s
                     Entry(240, End, shambler, 1, 1.5f),
                     Entry(240, End, sporeling, 6, 20f, true),
                 };

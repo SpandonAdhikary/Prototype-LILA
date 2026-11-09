@@ -27,7 +27,7 @@ MonoBehaviour:
   startsUnlocked: 1
   levels:
   - damage: 10
-    cooldown: 1.2
+    cooldown: 0.8
     count: 1
     pierce: 0
     speed: 9
@@ -37,7 +37,7 @@ MonoBehaviour:
     travelTime: 0
     cardText: Fires a thorn at the nearest enemy
   - damage: 10
-    cooldown: 1.2
+    cooldown: 0.8
     count: 2
     pierce: 0
     speed: 9
@@ -47,7 +47,7 @@ MonoBehaviour:
     travelTime: 0
     cardText: 2 bolts per volley
   - damage: 15
-    cooldown: 1.2
+    cooldown: 0.8
     count: 2
     pierce: 0
     speed: 9
@@ -57,7 +57,7 @@ MonoBehaviour:
     travelTime: 0
     cardText: Damage 10 to 15
   - damage: 15
-    cooldown: 0.96
+    cooldown: 0.64
     count: 2
     pierce: 0
     speed: 9
@@ -65,9 +65,9 @@ MonoBehaviour:
     duration: 1.5
     tickInterval: 0
     travelTime: 0
-    cardText: Cooldown 1.2 s to 0.96 s
+    cardText: Cooldown 0.8 s to 0.64 s
   - damage: 15
-    cooldown: 0.96
+    cooldown: 0.64
     count: 3
     pierce: 1
     speed: 9

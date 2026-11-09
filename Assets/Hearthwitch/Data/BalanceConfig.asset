@@ -27,7 +27,7 @@ MonoBehaviour:
   xpBase: 5
   xpPerLevel: 8
   levelCap: 20
-  hpScalePerMinute: 0.2
+  hpScalePerMinute: 0
   damageScalePerMinute: 0.1
   spawnRingRadius: 7.5
   relocateDistance: 12

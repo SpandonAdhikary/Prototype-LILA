@@ -18,7 +18,7 @@ MonoBehaviour:
   shape: 0
   color: {r: 0.43529412, g: 0.627451, b: 0.3529412, a: 1}
   size: 0.8
-  maxHP: 20
+  maxHP: 10
   moveSpeed: 1.1
   contactDamage: 8
   xpValue: 1

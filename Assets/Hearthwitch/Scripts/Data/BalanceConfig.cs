@@ -17,7 +17,8 @@ namespace Hearthwitch
         public int xpBase = 5, xpPerLevel = 8, levelCap = 20;
 
         [Header("Enemy scaling and spawning")]
-        public float hpScalePerMinute = 0.2f, damageScalePerMinute = 0.1f;
+        // HP scaling off (GDD: 0.2) so shot-to-kill counts hold for the whole run.
+        public float hpScalePerMinute = 0f, damageScalePerMinute = 0.1f;
         public float spawnRingRadius = 7.5f, relocateDistance = 12f;
         public float packScatter = 0.8f;
 

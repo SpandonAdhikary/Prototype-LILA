@@ -34,6 +34,19 @@ Source: *Hearthwitch Prototype GDD (Unity C#)*, Nov 9, 2026. This file records w
 
 Costs and population thresholds are unchanged from the GDD.
 
+**Tuning changes (Nov 9, after the M3 playtest):**
+
+| Value | GDD | Now | Why |
+| --- | --- | --- | --- |
+| Shambler HP | 20 | 10 | Dies to one Thorn Bolt (10 dmg) |
+| Sporeling HP | 10 | 10 | Dies to one Thorn Bolt |
+| Rotbrute HP | 120 | 20 | Dies to two Thorn Bolts (also two at 15 dmg) |
+| Enemy HP growth per minute | +20% | 0% | Keeps the shot counts true all run (contact damage still grows 10%/min) |
+| Thorn Bolt cooldown | 1.2 s, 0.96 s at Lv 4 | 0.8 s, 0.64 s at Lv 4 | Faster attack rate |
+| Rotbrute spawn (2:00 to 4:00) | 1 every 15 s | 1 every 30 s | Spawned sparingly (4 per run instead of 8) |
+
+Might bonuses (passive and Hearth Cottage) raise bolt damage, so with them a Rotbrute can die in one hit.
+
 ## Tools
 
 - **Hearthwitch > Setup Project**: creates data assets (only if missing), scenes, build list, gravity and WebGL settings. Safe to re-run.
