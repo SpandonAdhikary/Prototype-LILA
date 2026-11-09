@@ -1,0 +1,41 @@
+using System;
+
+namespace Hearthwitch
+{
+    /// <summary>In-memory profile. Never written to disk while saving is tabled.</summary>
+    [Serializable]
+    public class ProfileData
+    {
+        public int herbs, mushrooms, crystals;
+        public int population;        // villagers cured, lifetime
+        public int infectedWaiting;   // rescued but not yet cured
+        public int[] buildingLevels = new int[5];
+        public int runsPlayed, victories, brewsMade;
+        public float bestSurvivalSeconds;
+    }
+
+    public struct RunResult
+    {
+        public bool victory;
+        public float seconds;
+        public int kills, level;
+        public int herbs, mushrooms, crystals;
+        public int infectedRescued;
+    }
+
+    public struct BrewResult
+    {
+        public int diseaseLevel;
+        public int herbs, mushrooms, crystals;  // ingredients spent
+        public int potency;
+        public PotionQuality quality;
+        public int doses, villagersCured;
+    }
+
+    /// <summary>Menu-to-Run handoff.</summary>
+    public static class RunConfig
+    {
+        public static WeaponDef startingWeapon;
+        public static bool openVillageOnMenu;
+    }
+}

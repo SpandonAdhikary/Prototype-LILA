@@ -1,0 +1,83 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 94f98c3d1ec465f48af6849c5719ae98, type: 3}
+  m_Name: SpawnTable_BriarMeadow
+  m_EditorClassIdentifier: Hearthwitch::Hearthwitch.SpawnTable
+  entries:
+  - startTime: 0
+    endTime: 30
+    enemy: {fileID: 11400000, guid: bd9a095a8807a714d88607a8b1b068fe, type: 2}
+    countPerSpawn: 1
+    interval: 1.2
+    asPack: 0
+  - startTime: 30
+    endTime: 90
+    enemy: {fileID: 11400000, guid: bd9a095a8807a714d88607a8b1b068fe, type: 2}
+    countPerSpawn: 2
+    interval: 1.2
+    asPack: 0
+  - startTime: 90
+    endTime: 240
+    enemy: {fileID: 11400000, guid: bd9a095a8807a714d88607a8b1b068fe, type: 2}
+    countPerSpawn: 3
+    interval: 1
+    asPack: 0
+  - startTime: 45
+    endTime: 120
+    enemy: {fileID: 11400000, guid: 103a94d4ae75d0946a2e9770ffcd0107, type: 2}
+    countPerSpawn: 6
+    interval: 15
+    asPack: 1
+  - startTime: 120
+    endTime: 240
+    enemy: {fileID: 11400000, guid: 103a94d4ae75d0946a2e9770ffcd0107, type: 2}
+    countPerSpawn: 10
+    interval: 10
+    asPack: 1
+  - startTime: 120
+    endTime: 240
+    enemy: {fileID: 11400000, guid: 55e22f00f553f3b4cbc858addcc1d040, type: 2}
+    countPerSpawn: 1
+    interval: 15
+    asPack: 0
+  - startTime: 240
+    endTime: 9999
+    enemy: {fileID: 11400000, guid: bd9a095a8807a714d88607a8b1b068fe, type: 2}
+    countPerSpawn: 1
+    interval: 1.5
+    asPack: 0
+  - startTime: 240
+    endTime: 9999
+    enemy: {fileID: 11400000, guid: 103a94d4ae75d0946a2e9770ffcd0107, type: 2}
+    countPerSpawn: 6
+    interval: 20
+    asPack: 1
+  rings:
+  - time: 90
+    enemy: {fileID: 11400000, guid: bd9a095a8807a714d88607a8b1b068fe, type: 2}
+    count: 24
+    radius: 7
+    gapAngleDegrees: 60
+  - time: 150
+    enemy: {fileID: 11400000, guid: bd9a095a8807a714d88607a8b1b068fe, type: 2}
+    count: 24
+    radius: 7
+    gapAngleDegrees: 60
+  - time: 210
+    enemy: {fileID: 11400000, guid: bd9a095a8807a714d88607a8b1b068fe, type: 2}
+    count: 30
+    radius: 7
+    gapAngleDegrees: 60
+  boss: {fileID: 11400000, guid: 94eeb08509aab35409196c8849e83c0d, type: 2}
+  bossTime: 240
+  victoryTime: 300
+  maxAlive: 150

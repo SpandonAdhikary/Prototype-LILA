@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 11bef178aa672d04fab11ca7909f694b, type: 3}
+  m_Name: Building_MoonLibrary
+  m_EditorClassIdentifier: Hearthwitch::Hearthwitch.BuildingDef
+  id: 3
+  displayName: Moon Library
+  color: {r: 0.49803922, g: 0.8784314, b: 0.9411765, a: 1}
+  populationRequired: 25
+  levels:
+  - herbs: 0
+    mushrooms: 20
+    crystals: 5
+    statBonuses:
+    - stat: 4
+      value: -0.03
+      percent: 1
+    grantsRevive: 0
+    description: Cooldown -3%
+  - herbs: 0
+    mushrooms: 40
+    crystals: 12
+    statBonuses:
+    - stat: 4
+      value: -0.05
+      percent: 1
+    grantsRevive: 0
+    description: Cooldown -5%
+  - herbs: 0
+    mushrooms: 70
+    crystals: 25
+    statBonuses:
+    - stat: 4
+      value: -0.08
+      percent: 1
+    grantsRevive: 0
+    description: Cooldown -8%

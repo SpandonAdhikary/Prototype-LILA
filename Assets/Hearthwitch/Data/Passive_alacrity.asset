@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15415411c6e200248a761f0e133f0c36, type: 3}
+  m_Name: Passive_alacrity
+  m_EditorClassIdentifier: Hearthwitch::Hearthwitch.PassiveDef
+  id: alacrity
+  displayName: Alacrity
+  shortName: AL
+  color: {r: 0.37254903, g: 0.7019608, b: 0.9098039, a: 1}
+  stat: 4
+  perLevel: -0.08
+  percent: 1
+  maxLevel: 5
+  cardText: -8% weapon cooldown

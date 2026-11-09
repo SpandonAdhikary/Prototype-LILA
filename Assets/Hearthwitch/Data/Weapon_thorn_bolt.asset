@@ -1,0 +1,78 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 873b725db1cf0834295adb485fb06aa4, type: 3}
+  m_Name: Weapon_thorn_bolt
+  m_EditorClassIdentifier: Hearthwitch::Hearthwitch.WeaponDef
+  id: thorn_bolt
+  displayName: Thorn Bolt
+  shortName: TB
+  color: {r: 0.9098039, g: 0.9607843, b: 0.78431374, a: 1}
+  kind: 0
+  behavior: 0
+  targeting: 0
+  targetRange: 8
+  projectileShape: 2
+  projectileColor: {r: 0.9098039, g: 0.9607843, b: 0.78431374, a: 1}
+  projectileSize: 0.3
+  areaColor: {r: 0.44, g: 0.81, b: 0.31, a: 0.35}
+  startsUnlocked: 1
+  levels:
+  - damage: 10
+    cooldown: 1.2
+    count: 1
+    pierce: 0
+    speed: 9
+    radius: 0
+    duration: 1.5
+    tickInterval: 0
+    travelTime: 0
+    cardText: Fires a thorn at the nearest enemy
+  - damage: 10
+    cooldown: 1.2
+    count: 2
+    pierce: 0
+    speed: 9
+    radius: 0
+    duration: 1.5
+    tickInterval: 0
+    travelTime: 0
+    cardText: 2 bolts per volley
+  - damage: 15
+    cooldown: 1.2
+    count: 2
+    pierce: 0
+    speed: 9
+    radius: 0
+    duration: 1.5
+    tickInterval: 0
+    travelTime: 0
+    cardText: Damage 10 to 15
+  - damage: 15
+    cooldown: 0.96
+    count: 2
+    pierce: 0
+    speed: 9
+    radius: 0
+    duration: 1.5
+    tickInterval: 0
+    travelTime: 0
+    cardText: Cooldown 1.2 s to 0.96 s
+  - damage: 15
+    cooldown: 0.96
+    count: 3
+    pierce: 1
+    speed: 9
+    radius: 0
+    duration: 1.5
+    tickInterval: 0
+    travelTime: 0
+    cardText: 3 bolts, each pierces 1 enemy

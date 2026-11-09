@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 11bef178aa672d04fab11ca7909f694b, type: 3}
+  m_Name: Building_CatShelter
+  m_EditorClassIdentifier: Hearthwitch::Hearthwitch.BuildingDef
+  id: 4
+  displayName: Cat Shelter
+  color: {r: 0.9490196, g: 0.54901963, b: 0.15686275, a: 1}
+  populationRequired: 40
+  levels:
+  - herbs: 0
+    mushrooms: 20
+    crystals: 15
+    statBonuses:
+    - stat: 6
+      value: 0.2
+      percent: 1
+    grantsRevive: 0
+    description: Magnet radius +20%
+  - herbs: 0
+    mushrooms: 30
+    crystals: 30
+    statBonuses:
+    - stat: 6
+      value: 0.2
+      percent: 1
+    - stat: 7
+      value: 0.15
+      percent: 1
+    grantsRevive: 0
+    description: Magnet +20%, Foraging +15%
+  - herbs: 0
+    mushrooms: 40
+    crystals: 50
+    statBonuses:
+    - stat: 6
+      value: 0.3
+      percent: 1
+    - stat: 7
+      value: 0.15
+      percent: 1
+    - stat: 2
+      value: 0.05
+      percent: 1
+    grantsRevive: 0
+    description: Magnet +30%, Foraging +15%, Move speed +5%

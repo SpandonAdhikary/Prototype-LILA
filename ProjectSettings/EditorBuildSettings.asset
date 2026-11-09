@@ -6,8 +6,14 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
-    guid: 99c9720ab356a0642a771bea13969a05
+    path: Assets/Hearthwitch/Scenes/Boot.unity
+    guid: 9935239109c1c0845a4b28afbe9cc871
+  - enabled: 1
+    path: Assets/Hearthwitch/Scenes/Menu.unity
+    guid: 80216f1b670cca741b08c537e22779ed
+  - enabled: 1
+    path: Assets/Hearthwitch/Scenes/Run.unity
+    guid: 232a54ebce6b4a2c831246d3a97492c5
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

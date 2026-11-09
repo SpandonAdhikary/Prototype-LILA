@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 655fd0b1aa62d9b4682335d423ff3920, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Hearthwitch::Hearthwitch.DiseaseDef
+  level: 1
+  displayName: Disease 1
+  populationRequired: 0
+  recipeHerbs: 20
+  recipeMushrooms: 8
+  maxMultiplier: 2
+  maxCrystalExtra: 5
+  herbPotency: 1
+  mushroomPotency: 2
+  crystalPotency: 4
+  baseDoses: 10
+  potencyPerDose: 6
+  maxDoses: 15

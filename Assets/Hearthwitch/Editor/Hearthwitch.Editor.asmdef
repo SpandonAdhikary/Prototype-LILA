@@ -1,0 +1,8 @@
+{
+    "name": "Hearthwitch.Editor",
+    "rootNamespace": "Hearthwitch.EditorTools",
+    "references": ["Hearthwitch"],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "autoReferenced": true
+}

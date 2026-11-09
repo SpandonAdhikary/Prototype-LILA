@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7bca013edf93c1a4fb1d6f5e1f28eae7, type: 3}
+  m_Name: Enemy_blightbloom_stag
+  m_EditorClassIdentifier: Hearthwitch::Hearthwitch.EnemyDef
+  id: blightbloom_stag
+  displayName: Blightbloom Stag
+  behavior: 1
+  shape: 4
+  color: {r: 0.2901961, g: 0.47843137, b: 0.18039216, a: 1}
+  size: 3
+  maxHP: 4000
+  moveSpeed: 1.4
+  contactDamage: 20
+  xpValue: 0
+  knockbackResist: 1
+  herbChance: 0
+  mushroomChance: 0
+  crystalChance: 0
+  honeyChance: 0
+  fanInterval: 6
+  fanCount: 8
+  fanAngle: 90
+  shotDamage: 10
+  shotSpeed: 4
+  shotLife: 4
+  dropHerbs: 10
+  dropMushrooms: 6
+  dropCrystals: 3
