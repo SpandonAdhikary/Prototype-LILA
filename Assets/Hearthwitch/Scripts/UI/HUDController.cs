@@ -15,6 +15,9 @@ namespace Hearthwitch
         readonly Image[] weaponSlots = new Image[Slots], passiveSlots = new Image[Slots];
         readonly Text[] weaponLabels = new Text[Slots], passiveLabels = new Text[Slots];
         readonly Text[] weaponLevels = new Text[Slots], passiveLevels = new Text[Slots];
+        readonly System.Collections.Generic.List<Weapon> slotWeapons = new System.Collections.Generic.List<Weapon>(6);
+        Image familiarBadge;
+        Text familiarLabel, familiarLevel;
         RectTransform bossBar, bossFill;
         Text bossName;
 
@@ -55,6 +58,13 @@ namespace Hearthwitch
                 MakeSlot(c, 52 + i * 87, 210, out weaponSlots[i], out weaponLabels[i], out weaponLevels[i]);
                 MakeSlot(c, 593 + i * 87, 210, out passiveSlots[i], out passiveLabels[i], out passiveLevels[i]);
             }
+
+            // Familiar badge (Ember the Cat), row 4 on the left: always active, outside the weapon slots.
+            MakeSlot(c, 52, 290, out familiarBadge, out familiarLabel, out familiarLevel);
+            var famTag = UIKit.Text(c, "Familiar", 28, UIKit.Muted, TextAnchor.MiddleLeft);
+            UIKit.Place(famTag.rectTransform, 170, 290, 140, 40);
+            famTag.transform.SetParent(familiarBadge.transform, true);
+            familiarBadge.gameObject.SetActive(false);
 
             // Row 4: ingredient counters, small and centred.
             herbText = Counter(c, 400, UIKit.HerbColor, ShapeType.Circle);
@@ -100,12 +110,28 @@ namespace Hearthwitch
         /// <summary>Redraw the weapon and passive slots (call after any inventory change).</summary>
         public void RefreshSlots(WeaponInventory inv)
         {
+            // Slot weapons fill the slot row; familiars (Ember the Cat) get their own badge.
+            slotWeapons.Clear();
+            Weapon familiar = null;
+            foreach (var w in inv.Weapons)
+            {
+                if (w.Def.usesSlot) slotWeapons.Add(w);
+                else if (familiar == null) familiar = w;
+            }
+            familiarBadge.gameObject.SetActive(familiar != null);
+            if (familiar != null)
+            {
+                familiarBadge.color = familiar.Def.color;
+                familiarLabel.text = familiar.Def.shortName;
+                familiarLevel.text = familiar.Level.ToString();
+            }
+
             for (int i = 0; i < Slots; i++)
             {
-                bool hasW = i < inv.Weapons.Count;
-                weaponSlots[i].color = hasW ? inv.Weapons[i].Def.color : new Color(0.1f, 0.08f, 0.16f, 0.6f);
-                weaponLabels[i].text = hasW ? inv.Weapons[i].Def.shortName : "";
-                weaponLevels[i].text = hasW ? inv.Weapons[i].Level.ToString() : "";
+                bool hasW = i < slotWeapons.Count;
+                weaponSlots[i].color = hasW ? slotWeapons[i].Def.color : new Color(0.1f, 0.08f, 0.16f, 0.6f);
+                weaponLabels[i].text = hasW ? slotWeapons[i].Def.shortName : "";
+                weaponLevels[i].text = hasW ? slotWeapons[i].Level.ToString() : "";
                 bool hasP = i < inv.Passives.Count;
                 passiveSlots[i].color = hasP ? inv.Passives[i].def.color : new Color(0.1f, 0.08f, 0.16f, 0.6f);
                 passiveLabels[i].text = hasP ? inv.Passives[i].def.shortName : "";

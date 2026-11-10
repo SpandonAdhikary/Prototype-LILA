@@ -3,11 +3,14 @@ using System.Collections.Generic;
 
 namespace Hearthwitch
 {
-    /// <summary>Up to 4 weapons and 4 passives. Levels them and ticks every weapon each frame.</summary>
+    /// <summary>
+    /// Weapons and passives up to their slot limits. Familiars (WeaponDef.usesSlot false, e.g. Ember the
+    /// Cat) are owned and ticked like weapons but don't take a weapon slot. Ticks every weapon each frame.
+    /// </summary>
     public class WeaponInventory
     {
-        public readonly List<Weapon> Weapons = new List<Weapon>(4);
-        public readonly List<PassiveSlot> Passives = new List<PassiveSlot>(4);
+        public readonly List<Weapon> Weapons = new List<Weapon>(8);
+        public readonly List<PassiveSlot> Passives = new List<PassiveSlot>(6);
         readonly BalanceConfig cfg;
 
         /// <summary>Raised after any weapon or passive change.</summary>
@@ -15,8 +18,17 @@ namespace Hearthwitch
 
         public WeaponInventory(BalanceConfig cfg) { this.cfg = cfg; }
 
-        public bool HasFreeWeaponSlot => Weapons.Count < cfg.weaponSlots;
+        /// <summary>Weapons that occupy a slot (familiars excluded).</summary>
+        public int SlotWeaponCount
+        {
+            get { int n = 0; foreach (var w in Weapons) if (w.Def.usesSlot) n++; return n; }
+        }
+
+        public bool HasFreeWeaponSlot => SlotWeaponCount < cfg.weaponSlots;
         public bool HasFreePassiveSlot => Passives.Count < cfg.passiveSlots;
+
+        /// <summary>Can this weapon be added? Familiars never need a free slot.</summary>
+        public bool CanAdd(WeaponDef def) => def != null && Get(def) == null && (!def.usesSlot || HasFreeWeaponSlot);
 
         public Weapon Get(WeaponDef def)
         {
@@ -32,7 +44,7 @@ namespace Hearthwitch
 
         public void AddWeapon(WeaponDef def)
         {
-            if (def == null || Get(def) != null || !HasFreeWeaponSlot) return;
+            if (!CanAdd(def)) return;
             var w = Weapon.Create(def);
             if (w == null) return;
             Weapons.Add(w);

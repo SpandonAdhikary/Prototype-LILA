@@ -29,8 +29,6 @@ namespace Hearthwitch
         int rerollsLeft;
         PauseUI pauseUI;
         bool bossDefeated, resultBanked;
-        Vector2 bossDeathPos;
-        float magnetBoostTimer;
         public bool BossDefeated => bossDefeated;
 
         void Awake()
@@ -112,15 +110,12 @@ namespace Hearthwitch
             Time.timeScale = 1f;
         }
 
-        void OnEnemyKilled(EnemyDef def, Vector2 pos)
-        {
-            Kills++;
-            if (def.behavior == EnemyBehavior.Boss) bossDeathPos = pos;
-        }
+        void OnEnemyKilled(EnemyDef def, Vector2 pos) => Kills++;
 
         /// <summary>
-        /// Boss death: every remaining infected is cured at once (no drops) with a green flash,
-        /// spawning stops, the boss reward drops, and the magnet radius triples for 5 s.
+        /// Boss death ends the run in victory (Nov 10 request: no waiting for 5:00). Every remaining
+        /// infected is cured at once with a green flash, spawning stops, the boss reward goes straight
+        /// into the run's haul, and the results screen follows after a short pause.
         /// </summary>
         void OnBossDefeated()
         {
@@ -129,21 +124,19 @@ namespace Hearthwitch
             spawner.Stopped = true;
             RunContext.Enemies.CureAll();
             var boss = RunContext.Db.spawnTable.boss;
-            DropLoot(PickupType.Herb, boss.dropHerbs);
-            DropLoot(PickupType.Mushroom, boss.dropMushrooms);
-            DropLoot(PickupType.Crystal, boss.dropCrystals);
-            var cfg = RunContext.Cfg;
-            RunContext.Stats.MagnetBoost = cfg.bossMagnetMultiplier;
-            magnetBoostTimer = cfg.bossMagnetSeconds;
-            RunContext.Pickups.AttractAll();
+            Herbs += boss.dropHerbs;
+            Mushrooms += boss.dropMushrooms;
+            Crystals += boss.dropCrystals;
+            RunContext.Pickups.AttractAll(); // anything already on the ground flies in during the pause
             RunContext.CameraRig.Shake(0.35f, 0.25f);
             StartCoroutine(GreenFlash());
+            StartCoroutine(VictoryAfter(1.5f));
         }
 
-        void DropLoot(PickupType type, int count)
+        System.Collections.IEnumerator VictoryAfter(float seconds)
         {
-            for (int i = 0; i < count; i++)
-                RunContext.Pickups.Spawn(type, bossDeathPos + Random.insideUnitCircle * 1.5f, 1);
+            yield return new WaitForSeconds(seconds); // scaled: a pause or level-up holds it
+            EndRun(true);
         }
 
         System.Collections.IEnumerator GreenFlash()
@@ -168,13 +161,6 @@ namespace Hearthwitch
             spawner.Tick(Clock);
             RunContext.Inventory.Tick(dt);
 
-            if (magnetBoostTimer > 0f)
-            {
-                magnetBoostTimer -= dt;
-                if (magnetBoostTimer <= 0f) RunContext.Stats.MagnetBoost = 1f;
-            }
-            // Victory needs the boss defeated and the clock at 5:00 ("wait for dawn").
-            if (bossDefeated && Clock >= RunContext.Db.spawnTable.victoryTime) EndRun(true);
         }
 
         // ------------------------------------------------------------------ level-ups

@@ -17,22 +17,25 @@ MonoBehaviour:
   shortName: BB
   color: {r: 0.6509804, g: 0.9411765, b: 0.43529412, a: 1}
   kind: 1
-  behavior: 1
-  targeting: 1
-  targetRange: 6
+  behavior: 5
+  targeting: 0
+  targetRange: 8
   projectileShape: 0
-  projectileColor: {r: 0.6509804, g: 0.9411765, b: 0.43529412, a: 1}
-  projectileSize: 0.35
+  projectileColor: {r: 0.78431374, g: 1, b: 0.5411765, a: 1}
+  projectileSize: 0.4
   areaColor: {r: 0.6509804, g: 0.9411765, b: 0.43529412, a: 0.38}
   startsUnlocked: 0
+  usesSlot: 1
+  patternRotation: 0
+  cardWeightMultiplier: 1
   levels:
-  - damage: 10
+  - damage: 120
     cooldown: 2
-    count: 2
+    count: 5
     pierce: 0
     speed: 0
-    radius: 2.2
-    duration: 6
+    radius: 2
+    duration: 5
     tickInterval: 0.5
     travelTime: 0.5
     restTime: 0
@@ -40,7 +43,11 @@ MonoBehaviour:
     freezeTime: 0
     knockback: 0
     spreadAngle: 0
-    cardText: 'Evolved: 2 huge, long-lasting spore clouds'
+    throwDistance: 2
+    cloudDamage: 10
+    cloudRadius: 2.2
+    cardText: 'Evolved: 5 blasts that leave spore clouds for 5 s'
   evolvesInto: {fileID: 0}
   evolutionPassive: {fileID: 0}
+  evolveAtLevel: 0
   isEvolution: 1

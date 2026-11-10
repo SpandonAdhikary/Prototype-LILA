@@ -18,21 +18,23 @@ MonoBehaviour:
   color: {r: 0.43529412, g: 0.7137255, b: 1, a: 1}
   kind: 1
   behavior: 1
-  targeting: 1
-  targetRange: 6
+  targeting: 0
+  targetRange: 8
   projectileShape: 0
   projectileColor: {r: 0.43529412, g: 0.7137255, b: 1, a: 1}
   projectileSize: 0.3
   areaColor: {r: 0.43529412, g: 0.7137255, b: 1, a: 0.35}
   startsUnlocked: 1
+  usesSlot: 1
+  patternRotation: 0
   cardWeightMultiplier: 2.5
   levels:
-  - damage: 2
+  - damage: 3
     cooldown: 3.5
     count: 1
     pierce: 0
     speed: 0
-    radius: 1.4
+    radius: 1.6
     duration: 4
     tickInterval: 0.5
     travelTime: 0.5
@@ -41,13 +43,16 @@ MonoBehaviour:
     freezeTime: 0
     knockback: 0
     spreadAngle: 0
-    cardText: Leaves a dew puddle that slows enemies 40%
-  - damage: 2
+    throwDistance: 2
+    cloudDamage: 0
+    cloudRadius: 0
+    cardText: 'Throws a dew puddle at the nearest enemy: slows 40%'
+  - damage: 4
     cooldown: 3.5
-    count: 1
+    count: 2
     pierce: 0
     speed: 0
-    radius: 1.4
+    radius: 1.85
     duration: 4
     tickInterval: 0.5
     travelTime: 0.5
@@ -56,52 +61,65 @@ MonoBehaviour:
     freezeTime: 0
     knockback: 0
     spreadAngle: 0
-    cardText: Slow 40% to 50%
-  - damage: 2
+    throwDistance: 2
+    cloudDamage: 0
+    cloudRadius: 0
+    cardText: 2 puddles, radius 1.85, slow 50%
+  - damage: 5
     cooldown: 3.5
-    count: 1
+    count: 3
     pierce: 0
     speed: 0
-    radius: 1.8
+    radius: 2.1
     duration: 4
-    tickInterval: 0.5
-    travelTime: 0.5
-    restTime: 0
-    slowPercent: 0.5
-    freezeTime: 0
-    knockback: 0
-    spreadAngle: 0
-    cardText: Puddle radius 1.4 to 1.8
-  - damage: 4
-    cooldown: 3.5
-    count: 1
-    pierce: 0
-    speed: 0
-    radius: 1.8
-    duration: 5
-    tickInterval: 0.5
-    travelTime: 0.5
-    restTime: 0
-    slowPercent: 0.5
-    freezeTime: 0
-    knockback: 0
-    spreadAngle: 0
-    cardText: Lasts 5 s, tick damage 4
-  - damage: 4
-    cooldown: 3.5
-    count: 1
-    pierce: 0
-    speed: 0
-    radius: 1.8
-    duration: 5
     tickInterval: 0.5
     travelTime: 0.5
     restTime: 0
     slowPercent: 0.6
-    freezeTime: 0.5
+    freezeTime: 0
     knockback: 0
     spreadAngle: 0
-    cardText: Slow 60%, freezes enemies 0.5 s on landing
-  evolvesInto: {fileID: 0}
-  evolutionPassive: {fileID: 0}
+    throwDistance: 2
+    cloudDamage: 0
+    cloudRadius: 0
+    cardText: 3 puddles, radius 2.1, slow 60%
+  - damage: 6
+    cooldown: 3.5
+    count: 4
+    pierce: 0
+    speed: 0
+    radius: 2.35
+    duration: 4
+    tickInterval: 0.5
+    travelTime: 0.5
+    restTime: 0
+    slowPercent: 0.7
+    freezeTime: 0
+    knockback: 0
+    spreadAngle: 0
+    throwDistance: 2
+    cloudDamage: 0
+    cloudRadius: 0
+    cardText: 4 puddles, radius 2.35, slow 70%
+  - damage: 8
+    cooldown: 3.5
+    count: 5
+    pierce: 0
+    speed: 0
+    radius: 2.6
+    duration: 4
+    tickInterval: 0.5
+    travelTime: 0.5
+    restTime: 0
+    slowPercent: 0.8
+    freezeTime: 0
+    knockback: 0
+    spreadAngle: 0
+    throwDistance: 2
+    cloudDamage: 0
+    cloudRadius: 0
+    cardText: 5 puddles in a pentagon, radius 2.6, slow 80%
+  evolvesInto: {fileID: 11400000, guid: 73d61d56fffc9c146875a4ed898a9896, type: 2}
+  evolutionPassive: {fileID: 11400000, guid: 74ba551022286184baa2a4b2f261e84e, type: 2}
+  evolveAtLevel: 0
   isEvolution: 0

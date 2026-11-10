@@ -1,27 +1,38 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Hearthwitch
 {
-    /// <summary>Spore Flask: lobs `count` flasks at random enemies within range; each leaves a damaging cloud.</summary>
+    /// <summary>
+    /// Frostdew Vial: lobs `count` flasks that leave slowing puddles (`radius`, `duration`, `slowPercent`;
+    /// `damage` per tick, 0 for a pure slow). One flask aims at the nearest on-screen enemy; two or more
+    /// use ThrowPatterns rotated by the weapon's `patternRotation`. A `freezeTime` above 0 freezes
+    /// everything inside a puddle when it lands (Rimefrost Vial; bosses are immune).
+    /// </summary>
     public class PotionWeapon : Weapon
     {
+        readonly List<Vector2> points = new List<Vector2>(5);
+
         public PotionWeapon(WeaponDef def) : base(def) { }
 
         protected override bool TryFire()
         {
-            Vector2 from = RunContext.Player.Position;
-            var first = RunContext.Enemies.GetRandom(from, Def.targetRange);
-            if (first == null) return false;
             var lvl = Current;
-            int count = Mathf.Max(1, lvl.count);
-            for (int i = 0; i < count; i++)
-            {
-                var target = i == 0 ? first : RunContext.Enemies.GetRandom(from, Def.targetRange) ?? first;
-                Vector2 to = target.Pos + (i > 0 && target == first ? Random.insideUnitCircle * 1.2f : Vector2.zero);
-                RunContext.Combat.ThrowFlask(Def, from, to, lvl.travelTime,
-                    lvl.radius * AreaScale, lvl.duration, lvl.tickInterval, Damage(lvl.damage), lvl.slowPercent, lvl.freezeTime);
-            }
+            Vector2 from = RunContext.Player.Position;
+            var nearest = RunContext.Enemies.GetNearest(from, Def.targetRange);
+            if (nearest == null) return false; // only throw while something is on screen
+
+            int count = Mathf.Clamp(lvl.count, 1, 5);
+            if (count == 1) { Throw(from, nearest.Pos, lvl); return true; }
+            ThrowPatterns.Points(count, from, lvl.throwDistance > 0f ? lvl.throwDistance : 2f, Def.patternRotation, points);
+            foreach (var p in points) Throw(from, p, lvl);
             return true;
+        }
+
+        void Throw(Vector2 from, Vector2 to, WeaponLevel lvl)
+        {
+            RunContext.Combat.ThrowFlask(Def, from, to, lvl.travelTime,
+                lvl.radius * AreaScale, lvl.duration, lvl.tickInterval, Damage(lvl.damage), lvl.slowPercent, lvl.freezeTime);
         }
     }
 }

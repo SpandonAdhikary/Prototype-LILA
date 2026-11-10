@@ -150,19 +150,7 @@ namespace Hearthwitch.EditorTools
             if (fill)
             {
                 flask.id = "spore_flask"; flask.displayName = "Spore Flask"; flask.shortName = "SF";
-                flask.color = Hex("6FCF4F"); flask.kind = WeaponKind.Potion; flask.behavior = WeaponBehavior.Potion;
-                flask.targeting = TargetRule.Random; flask.targetRange = 6f; flask.startsUnlocked = true;
-                flask.projectileShape = ShapeType.Circle; flask.projectileColor = Hex("6FCF4F"); flask.projectileSize = 0.3f;
-                flask.areaColor = Hex("6FCF4F", 0.35f);
-                flask.levels = new[]
-                {
-                    // Cooldowns shortened from the GDD's 4 s / 3.2 s so it fires more often.
-                    Cloud(4, 2.5f, 1, 1.2f, 3f, "Lobs a flask that leaves a spore cloud"),
-                    Cloud(4, 2.5f, 1, 1.5f, 3f, "Cloud radius 1.2 to 1.5"),
-                    Cloud(6, 2.5f, 1, 1.5f, 3f, "Tick damage 4 to 6"),
-                    Cloud(6, 2.5f, 1, 1.5f, 4f, "Cloud lasts 4 s"),
-                    Cloud(6, 2f, 2, 1.5f, 4f, "2 flasks per throw, cooldown 2 s"),
-                };
+                ApplySporeFlaskExplosive(flask);
             }
             Dirty(flask);
 
@@ -174,13 +162,14 @@ namespace Hearthwitch.EditorTools
                 wisps.targeting = TargetRule.Self; wisps.startsUnlocked = true;
                 // Bigger (GDD 0.4 u) and stronger (GDD 6/9/12) per the Nov 9 request, so each wisp sweeps several enemies.
                 wisps.projectileShape = ShapeType.Circle; wisps.projectileColor = Hex("7FE0F0"); wisps.projectileSize = 1.0f;
+                // One more wisp per level, longer active time and shorter rest (Nov 10 request).
                 wisps.levels = new[]
                 {
-                    Orbit(12, 1, 3, "A large wisp circles you, hitting everything it touches"),
-                    Orbit(12, 2, 3, "2 wisps"),
-                    Orbit(18, 2, 3, "Damage 12 to 18"),
-                    Orbit(18, 3, 4, "3 wisps, active 4 s"),
-                    Orbit(24, 4, 4, "4 wisps, damage 24"),
+                    Orbit(12, 1, 5f, 2f, "A large wisp circles you: active 5 s, rests 2 s"),
+                    Orbit(12, 2, 5.5f, 1.5f, "2 wisps, active 5.5 s, rest 1.5 s"),
+                    Orbit(18, 3, 6f, 1f, "3 wisps, damage 18, rest 1 s"),
+                    Orbit(18, 4, 6.5f, 0.75f, "4 wisps, active 6.5 s, rest 0.75 s"),
+                    Orbit(24, 5, 7f, 0.5f, "5 wisps, damage 24, rest 0.5 s"),
                 };
             }
             Dirty(wisps);
@@ -208,19 +197,7 @@ namespace Hearthwitch.EditorTools
             var frost = Asset<WeaponDef>("Weapon_frostdew_vial", overwrite, out fill);
             if (fill)
             {
-                frost.id = "frostdew_vial"; frost.displayName = "Frostdew Vial"; frost.shortName = "FV";
-                frost.color = Hex("6FB6FF"); frost.kind = WeaponKind.Potion; frost.behavior = WeaponBehavior.Potion;
-                frost.targeting = TargetRule.Random; frost.targetRange = 6f; frost.startsUnlocked = true;
-                frost.projectileShape = ShapeType.Circle; frost.projectileColor = Hex("6FB6FF"); frost.projectileSize = 0.3f;
-                frost.areaColor = Hex("6FB6FF", 0.35f);
-                frost.levels = new[]
-                {
-                    Puddle(2, 1.4f, 4f, 0.4f, 0f, "Leaves a dew puddle that slows enemies 40%"),
-                    Puddle(2, 1.4f, 4f, 0.5f, 0f, "Slow 40% to 50%"),
-                    Puddle(2, 1.8f, 4f, 0.5f, 0f, "Puddle radius 1.4 to 1.8"),
-                    Puddle(4, 1.8f, 5f, 0.5f, 0f, "Lasts 5 s, tick damage 4"),
-                    Puddle(4, 1.8f, 5f, 0.6f, 0.5f, "Slow 60%, freezes enemies 0.5 s on landing"),
-                };
+                ApplyFrostdewPatterns(frost);
             }
             Dirty(frost);
 
@@ -261,13 +238,25 @@ namespace Hearthwitch.EditorTools
             if (fill)
             {
                 bloom.id = "blightbane_bloom"; bloom.displayName = "Blightbane Bloom"; bloom.shortName = "BB";
-                bloom.color = Hex("A6F06F"); bloom.kind = WeaponKind.Potion; bloom.behavior = WeaponBehavior.Potion;
-                bloom.targeting = TargetRule.Random; bloom.targetRange = 6f; bloom.startsUnlocked = false; bloom.isEvolution = true;
-                bloom.projectileShape = ShapeType.Circle; bloom.projectileColor = Hex("A6F06F"); bloom.projectileSize = 0.35f;
-                bloom.areaColor = Hex("A6F06F", 0.38f);
-                bloom.levels = new[] { Cloud(10, 2f, 2, 2.2f, 6f, "Evolved: 2 huge, long-lasting spore clouds") };
+                ApplyBlightbaneBloomExplosive(bloom);
             }
             Dirty(bloom);
+
+            var rime = Asset<WeaponDef>("Weapon_rimefrost_vial", overwrite, out fill);
+            if (fill) ApplyRimefrostVial(rime);
+            Dirty(rime);
+
+            var halo = Asset<WeaponDef>("Weapon_full_moon_halo", overwrite, out fill);
+            if (fill)
+            {
+                halo.id = "full_moon_halo"; halo.displayName = "Full Moon Halo"; halo.shortName = "FM";
+                halo.color = Hex("C8F4FF"); halo.kind = WeaponKind.Spell; halo.behavior = WeaponBehavior.Orbit;
+                halo.targeting = TargetRule.Self; halo.startsUnlocked = false; halo.isEvolution = true;
+                halo.projectileShape = ShapeType.Circle; halo.projectileColor = Hex("C8F4FF"); halo.projectileSize = 1.2f;
+                // restTime 0 = the wisps never rest.
+                halo.levels = new[] { Orbit(30, 6, 1f, 0f, "Evolved: 6 larger wisps that never rest") };
+            }
+            Dirty(halo);
 
             // ---------------- Passives
             var passives = new[]
@@ -365,6 +354,9 @@ namespace Hearthwitch.EditorTools
             var reachPassive = passives[2];
             thorn.evolvesInto = tempest; thorn.evolutionPassive = mightPassive; Dirty(thorn);
             flask.evolvesInto = bloom; flask.evolutionPassive = reachPassive; Dirty(flask);
+            wisps.evolvesInto = halo; wisps.evolutionPassive = passives[3]; Dirty(wisps); // Swiftness
+            frost.evolvesInto = rime; frost.evolutionPassive = passives[7]; Dirty(frost); // Foraging
+            cat.usesSlot = false; Dirty(cat); // Ember the Cat is a familiar: active, upgradable, no weapon slot
 
             // Frostdew and Spore Flask are offered more often on level-up cards (Nov 9 request).
             flask.cardWeightMultiplier = 2.5f; Dirty(flask);
@@ -383,7 +375,7 @@ namespace Hearthwitch.EditorTools
                 Dirty(apothecary);
             }
 
-            db.weapons = new[] { thorn, flask, wisps, nova, frost, cat, tempest, bloom };
+            db.weapons = new[] { thorn, flask, wisps, nova, frost, cat, tempest, bloom, halo, rime };
             db.passives = passives;
             db.enemies = new[] { shambler, sporeling, rotbrute, boss };
             db.spawnTable = table;
@@ -397,14 +389,55 @@ namespace Hearthwitch.EditorTools
             damage = dmg, cooldown = cd, count = count, pierce = pierce, speed = 9f, duration = 1.5f, cardText = text
         };
 
+        /// <summary>
+        /// Spore Flask as an explosive (Nov 10 request): flasks per level 1 to 5 (nearest enemy, then
+        /// up/down, + left, + right, then a pentagon), landing 2 u away, blast 60/60/80/80/100 dmg.
+        /// Public so the live asset can be converted without rebuilding all data.
+        /// </summary>
+        public static void ApplySporeFlaskExplosive(WeaponDef flask)
+        {
+            flask.id = "spore_flask"; flask.displayName = "Spore Flask"; flask.shortName = "SF";
+            flask.color = Hex("6FCF4F"); flask.kind = WeaponKind.Potion; flask.behavior = WeaponBehavior.Explosive;
+            flask.targeting = TargetRule.Nearest; flask.targetRange = 8f; flask.startsUnlocked = true;
+            flask.projectileShape = ShapeType.Circle; flask.projectileColor = Hex("8FE05F"); flask.projectileSize = 0.35f;
+            flask.areaColor = Hex("6FCF4F", 0.35f);
+            flask.levels = new[]
+            {
+                Blast(60, 1.6f, 1, "Throws an explosive flask at the nearest enemy"),
+                Blast(60, 1.7f, 2, "2 flasks: up and down"),
+                Blast(80, 1.8f, 3, "3 flasks (adds left), damage 80"),
+                Blast(80, 1.9f, 4, "4 flasks: up, down, left and right"),
+                Blast(100, 2.0f, 5, "5 flasks in a pentagon, damage 100"),
+            };
+        }
+
+        /// <summary>Blightbane Bloom: pentagon of 5 blasts (120 dmg) that each leave a 5 s cloud (10 per 0.5 s).</summary>
+        public static void ApplyBlightbaneBloomExplosive(WeaponDef bloom)
+        {
+            bloom.id = "blightbane_bloom"; bloom.displayName = "Blightbane Bloom"; bloom.shortName = "BB";
+            bloom.color = Hex("A6F06F"); bloom.kind = WeaponKind.Potion; bloom.behavior = WeaponBehavior.Explosive;
+            bloom.targeting = TargetRule.Nearest; bloom.targetRange = 8f; bloom.startsUnlocked = false; bloom.isEvolution = true;
+            bloom.projectileShape = ShapeType.Circle; bloom.projectileColor = Hex("C8FF8A"); bloom.projectileSize = 0.4f;
+            bloom.areaColor = Hex("A6F06F", 0.38f);
+            var l = Blast(120, 2.0f, 5, "Evolved: 5 blasts that leave spore clouds for 5 s");
+            l.cooldown = 2f;
+            l.cloudDamage = 10f; l.cloudRadius = 2.2f; l.duration = 5f; l.tickInterval = 0.5f;
+            bloom.levels = new[] { l };
+        }
+
+        static WeaponLevel Blast(float dmg, float radius, int count, string text) => new WeaponLevel
+        {
+            damage = dmg, cooldown = 2.5f, count = count, radius = radius, travelTime = 0.5f, throwDistance = 2f, cardText = text
+        };
+
         static WeaponLevel Cloud(float tick, float cd, int count, float radius, float life, string text) => new WeaponLevel
         {
             damage = tick, cooldown = cd, count = count, radius = radius, duration = life, tickInterval = 0.5f, travelTime = 0.5f, cardText = text
         };
 
-        static WeaponLevel Orbit(float dmg, int wisps, float active, string text) => new WeaponLevel
+        static WeaponLevel Orbit(float dmg, int wisps, float active, float rest, string text) => new WeaponLevel
         {
-            damage = dmg, count = wisps, radius = 1.6f, speed = 180f, duration = active, restTime = 1.5f, tickInterval = 0.5f, cardText = text
+            damage = dmg, count = wisps, radius = 1.6f, speed = 180f, duration = active, restTime = rest, tickInterval = 0.5f, cardText = text
         };
 
         static WeaponLevel Pulse(float dmg, float cd, float radius, float knockback, string text) => new WeaponLevel
@@ -412,9 +445,44 @@ namespace Hearthwitch.EditorTools
             damage = dmg, cooldown = cd, radius = radius, knockback = knockback, duration = 0.25f, cardText = text
         };
 
-        static WeaponLevel Puddle(float tick, float radius, float life, float slow, float freeze, string text) => new WeaponLevel
+        /// <summary>
+        /// Frostdew Vial (Nov 10 requests): puddles per level 1 to 5 (nearest enemy, then the same
+        /// patterns and spots as Spore Flask), radius 1.6 to 2.6 u, slow 40% to 80%, 3 to 8 damage per tick.
+        /// </summary>
+        public static void ApplyFrostdewPatterns(WeaponDef frost)
         {
-            damage = tick, cooldown = 3.5f, count = 1, radius = radius, duration = life, tickInterval = 0.5f, travelTime = 0.5f, // GDD 6 s
+            frost.id = "frostdew_vial"; frost.displayName = "Frostdew Vial"; frost.shortName = "FV";
+            frost.color = Hex("6FB6FF"); frost.kind = WeaponKind.Potion; frost.behavior = WeaponBehavior.Potion;
+            frost.targeting = TargetRule.Nearest; frost.targetRange = 8f; frost.startsUnlocked = true;
+            frost.projectileShape = ShapeType.Circle; frost.projectileColor = Hex("6FB6FF"); frost.projectileSize = 0.3f;
+            frost.areaColor = Hex("6FB6FF", 0.35f);
+            frost.patternRotation = 0f; // same spots as Spore Flask (Nov 10 request)
+            frost.levels = new[]
+            {
+                Puddle(1, 1.6f, 0.4f, 3, 0f, "Throws a dew puddle at the nearest enemy: slows 40%"),
+                Puddle(2, 1.85f, 0.5f, 4, 0f, "2 puddles, radius 1.85, slow 50%"),
+                Puddle(3, 2.1f, 0.6f, 5, 0f, "3 puddles, radius 2.1, slow 60%"),
+                Puddle(4, 2.35f, 0.7f, 6, 0f, "4 puddles, radius 2.35, slow 70%"),
+                Puddle(5, 2.6f, 0.8f, 8, 0f, "5 puddles in a pentagon, radius 2.6, slow 80%"),
+            };
+        }
+
+        /// <summary>Rimefrost Vial: Frostdew level 5, but everything inside a puddle on impact freezes for 3 s (not bosses).</summary>
+        public static void ApplyRimefrostVial(WeaponDef rime)
+        {
+            rime.id = "rimefrost_vial"; rime.displayName = "Rimefrost Vial"; rime.shortName = "RV";
+            rime.color = Hex("D8F2FF"); rime.kind = WeaponKind.Potion; rime.behavior = WeaponBehavior.Potion;
+            rime.targeting = TargetRule.Nearest; rime.targetRange = 8f; rime.startsUnlocked = false; rime.isEvolution = true;
+            rime.projectileShape = ShapeType.Circle; rime.projectileColor = Hex("D8F2FF"); rime.projectileSize = 0.35f;
+            rime.areaColor = Hex("A8DCFF", 0.4f);
+            rime.patternRotation = 0f;
+            rime.levels = new[] { Puddle(5, 2.6f, 0.8f, 10, 3f, "Evolved: puddles freeze enemies solid for 3 s, then slow 80%") };
+        }
+
+        static WeaponLevel Puddle(int count, float radius, float slow, float tickDamage, float freeze, string text) => new WeaponLevel
+        {
+            damage = tickDamage, cooldown = 3.5f, count = count, radius = radius, duration = 4f, tickInterval = 0.5f, travelTime = 0.5f,
+            throwDistance = 2f, // GDD cooldown 6 s
             slowPercent = slow, freezeTime = freeze, cardText = text
         };
 

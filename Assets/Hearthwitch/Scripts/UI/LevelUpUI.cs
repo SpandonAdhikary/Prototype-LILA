@@ -70,13 +70,21 @@ namespace Hearthwitch
             var iconText = UIKit.Text(icon.transform, c.ShortName, 64, new Color32(0x1E, 0x1A, 0x2E, 0xFF), TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.Stretch(iconText.rectTransform);
 
-            var name = UIKit.Text(btn.transform, c.Title, 58, UIKit.TextColor, TextAnchor.MiddleLeft, FontStyle.Bold);
-            UIKit.Place(name.rectTransform, 590, 70, 580, 70);
-            var lvl = UIKit.Text(btn.transform, c.LevelText, evo ? 34 : 42,
+            bool hint = !string.IsNullOrEmpty(c.EvoHint);
+            var name = UIKit.Text(btn.transform, c.Title, 56, UIKit.TextColor, TextAnchor.MiddleLeft, FontStyle.Bold);
+            UIKit.Place(name.rectTransform, 590, hint ? 52 : 70, 580, 64);
+            var lvl = UIKit.Text(btn.transform, c.LevelText, evo ? 34 : 40,
                 c.Type == CardType.NewWeapon || c.Type == CardType.NewPassive || evo ? UIKit.Gold : UIKit.Muted, TextAnchor.MiddleLeft);
-            UIKit.Place(lvl.rectTransform, 590, 135, 580, 56);
-            var desc = UIKit.Text(btn.transform, c.Description, 40, UIKit.TextColor, TextAnchor.UpperLeft);
-            UIKit.Place(desc.rectTransform, 590, 210, 580, 100);
+            UIKit.Place(lvl.rectTransform, 590, hint ? 108 : 135, 580, 50);
+            var desc = UIKit.Text(btn.transform, c.Description, hint ? 36 : 40, UIKit.TextColor, TextAnchor.UpperLeft);
+            UIKit.Place(desc.rectTransform, 590, hint ? 168 : 210, 580, hint ? 70 : 100);
+            if (hint)
+            {
+                // Evolution hint: gold when the other half of the pair is already owned.
+                var h = UIKit.Text(btn.transform, c.EvoHint, 30,
+                    c.EvoHintActive ? UIKit.Gold : (Color)new Color32(0xC8, 0xB4, 0xFF, 0xFF), TextAnchor.UpperLeft, FontStyle.Bold);
+                UIKit.Place(h.rectTransform, 590, 236, 580, 70);
+            }
 
             btn.onClick.AddListener(() =>
             {

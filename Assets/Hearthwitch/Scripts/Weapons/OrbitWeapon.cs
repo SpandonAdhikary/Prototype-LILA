@@ -5,7 +5,7 @@ namespace Hearthwitch
 {
     /// <summary>
     /// Moonlight Wisps: wisps orbit the witch at `speed` degrees per second, active for `duration`
-    /// then resting for `restTime`. Each enemy is hit at most once per `tickInterval` (0.5 s).
+    /// then resting for `restTime` (0 = never rests). Each enemy is hit at most once per `tickInterval` (0.5 s).
     /// </summary>
     public class OrbitWeapon : Weapon
     {
@@ -32,7 +32,8 @@ namespace Hearthwitch
             var lvl = Current;
             int count = Mathf.Max(1, lvl.count);
             phaseTimer += dt;
-            if (active && phaseTimer >= lvl.duration) { active = false; phaseTimer = 0f; }
+            if (lvl.restTime <= 0f) { active = true; phaseTimer = 0f; } // no rest: always active (Full Moon Halo)
+            else if (active && phaseTimer >= lvl.duration) { active = false; phaseTimer = 0f; }
             else if (!active && phaseTimer >= lvl.restTime) { active = true; phaseTimer = 0f; }
             EnsureWisps(count);
             if (!active) return;

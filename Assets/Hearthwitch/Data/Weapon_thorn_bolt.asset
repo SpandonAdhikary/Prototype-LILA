@@ -25,6 +25,8 @@ MonoBehaviour:
   projectileSize: 0.3
   areaColor: {r: 0.44, g: 0.81, b: 0.31, a: 0.35}
   startsUnlocked: 1
+  usesSlot: 1
+  patternRotation: 0
   cardWeightMultiplier: 1
   levels:
   - damage: 15
@@ -41,6 +43,9 @@ MonoBehaviour:
     freezeTime: 0
     knockback: 0
     spreadAngle: 0
+    throwDistance: 0
+    cloudDamage: 0
+    cloudRadius: 0
     cardText: Fires a thorn at the nearest enemy
   - damage: 15
     cooldown: 0.8
@@ -56,6 +61,9 @@ MonoBehaviour:
     freezeTime: 0
     knockback: 0
     spreadAngle: 0
+    throwDistance: 0
+    cloudDamage: 0
+    cloudRadius: 0
     cardText: 2 bolts per volley
   - damage: 22
     cooldown: 0.8
@@ -71,6 +79,9 @@ MonoBehaviour:
     freezeTime: 0
     knockback: 0
     spreadAngle: 0
+    throwDistance: 0
+    cloudDamage: 0
+    cloudRadius: 0
     cardText: Damage 15 to 22
   - damage: 22
     cooldown: 0.64
@@ -86,6 +97,9 @@ MonoBehaviour:
     freezeTime: 0
     knockback: 0
     spreadAngle: 0
+    throwDistance: 0
+    cloudDamage: 0
+    cloudRadius: 0
     cardText: Cooldown 0.8 s to 0.64 s
   - damage: 22
     cooldown: 0.64
@@ -101,6 +115,9 @@ MonoBehaviour:
     freezeTime: 0
     knockback: 0
     spreadAngle: 0
+    throwDistance: 0
+    cloudDamage: 0
+    cloudRadius: 0
     cardText: 3 bolts, each pierces 1 enemy
   - damage: 22
     cooldown: 0.56
@@ -116,6 +133,9 @@ MonoBehaviour:
     freezeTime: 0
     knockback: 0
     spreadAngle: 0
+    throwDistance: 0
+    cloudDamage: 0
+    cloudRadius: 0
     cardText: Fire rate +15%
   - damage: 22
     cooldown: 0.48
@@ -131,6 +151,9 @@ MonoBehaviour:
     freezeTime: 0
     knockback: 0
     spreadAngle: 0
+    throwDistance: 0
+    cloudDamage: 0
+    cloudRadius: 0
     cardText: Fire rate +15%
   - damage: 22
     cooldown: 0.42
@@ -146,6 +169,9 @@ MonoBehaviour:
     freezeTime: 0
     knockback: 0
     spreadAngle: 0
+    throwDistance: 0
+    cloudDamage: 0
+    cloudRadius: 0
     cardText: Fire rate +15%
   evolvesInto: {fileID: 11400000, guid: 5d902e9519f8222439ab68add9e6504d, type: 2}
   evolutionPassive: {fileID: 11400000, guid: f7d8645ef25d3624389227c7e4b8da6d, type: 2}

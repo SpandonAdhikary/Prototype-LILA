@@ -25,6 +25,9 @@ MonoBehaviour:
   projectileSize: 0.3
   areaColor: {r: 1, g: 0.8509804, b: 0.4, a: 0.4}
   startsUnlocked: 1
+  usesSlot: 1
+  patternRotation: 0
+  cardWeightMultiplier: 1
   levels:
   - damage: 3
     cooldown: 0.5
@@ -40,6 +43,9 @@ MonoBehaviour:
     freezeTime: 0
     knockback: 0.3
     spreadAngle: 0
+    throwDistance: 0
+    cloudDamage: 0
+    cloudRadius: 0
     cardText: A dawn aura that burns and pushes back nearby enemies
   - damage: 3
     cooldown: 0.5
@@ -55,6 +61,9 @@ MonoBehaviour:
     freezeTime: 0
     knockback: 0.3
     spreadAngle: 0
+    throwDistance: 0
+    cloudDamage: 0
+    cloudRadius: 0
     cardText: Aura radius 2.5 to 3.0
   - damage: 4
     cooldown: 0.5
@@ -70,6 +79,9 @@ MonoBehaviour:
     freezeTime: 0
     knockback: 0.3
     spreadAngle: 0
+    throwDistance: 0
+    cloudDamage: 0
+    cloudRadius: 0
     cardText: Damage per tick 3 to 4
   - damage: 4
     cooldown: 0.4
@@ -85,6 +97,9 @@ MonoBehaviour:
     freezeTime: 0
     knockback: 0.3
     spreadAngle: 0
+    throwDistance: 0
+    cloudDamage: 0
+    cloudRadius: 0
     cardText: Ticks every 0.4 s
   - damage: 6
     cooldown: 0.4
@@ -100,7 +115,11 @@ MonoBehaviour:
     freezeTime: 0
     knockback: 0.5
     spreadAngle: 0
+    throwDistance: 0
+    cloudDamage: 0
+    cloudRadius: 0
     cardText: Radius 3.75, damage 6, stronger knockback
   evolvesInto: {fileID: 0}
   evolutionPassive: {fileID: 0}
+  evolveAtLevel: 0
   isEvolution: 0

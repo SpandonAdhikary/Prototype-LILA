@@ -27,7 +27,7 @@ MonoBehaviour:
   witchColor: {r: 0.5568628, g: 0.35686275, b: 0.8509804, a: 1}
   xpBase: 5
   xpPerLevel: 8
-  levelCap: 20
+  levelCap: 40
   hpScalePerMinute: 0.2
   damageScalePerMinute: 0.1
   spawnRingRadius: 7.5

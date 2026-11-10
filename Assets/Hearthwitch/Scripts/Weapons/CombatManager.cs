@@ -25,6 +25,9 @@ namespace Hearthwitch
             public float T, Duration, BaseSize;
             public float CloudRadius, CloudLife, CloudTick, CloudDamage, CloudSlow, CloudFreeze;
             public Color CloudColor;
+            public bool Explosive;
+            public float BlastRadius, BlastDamage;
+            public Color BlastColor;
         }
 
         class Cloud
@@ -40,6 +43,9 @@ namespace Hearthwitch
             public SpriteRenderer Sr;
             public float Radius, Age, Duration;
             public Color Color;
+            public bool Follow;    // Dawn Nova rings follow the witch; blasts stay where they landed
+            public bool Filled;    // filled flash instead of an outline ring
+            public Vector2 Pos;
         }
 
         readonly List<Ring> rings = new List<Ring>(8);
@@ -116,12 +122,28 @@ namespace Hearthwitch
         /// <summary>Dawn Nova visual: a ring that expands to the radius over `duration` while following the witch.</summary>
         public void PulseRing(Vector2 center, float radius, float duration, Color color)
         {
+            AddRing(center, radius, duration, color, true, false);
+        }
+
+        void AddRing(Vector2 pos, float radius, float duration, Color color, bool follow, bool filled)
+        {
             var r = ringPool.Get();
             r.Radius = radius; r.Age = 0f; r.Duration = Mathf.Max(0.05f, duration); r.Color = color;
+            r.Follow = follow; r.Filled = filled; r.Pos = pos;
+            r.Sr.sprite = ShapeLibrary.Get(filled ? ShapeType.Circle : ShapeType.Ring);
             r.Sr.color = color;
-            r.Sr.transform.position = center;
+            r.Sr.transform.position = pos;
             r.Sr.transform.localScale = Vector3.zero;
             rings.Add(r);
+        }
+
+        /// <summary>Explosion visual: a quick filled flash plus an expanding ring at the impact point.</summary>
+        public void BlastEffect(Vector2 pos, float radius, Color color)
+        {
+            var flash = color; flash.a = 0.55f;
+            AddRing(pos, radius, 0.18f, flash, false, true);
+            var ring = color; ring.a = 0.9f;
+            AddRing(pos, radius, 0.3f, ring, false, false);
         }
 
         void UpdateRings(float dt)
@@ -132,13 +154,50 @@ namespace Hearthwitch
                 var r = rings[i];
                 r.Age += dt;
                 float t = Mathf.Clamp01(r.Age / r.Duration);
-                float d = r.Radius * 2f * t;
-                r.Sr.transform.position = c;
+                // Filled flashes pop to full size at once; rings expand.
+                float d = r.Radius * 2f * (r.Filled ? Mathf.Lerp(0.6f, 1f, t) : t);
+                r.Sr.transform.position = r.Follow ? c : r.Pos;
                 r.Sr.transform.localScale = new Vector3(d, d, 1f);
-                var col = r.Color; col.a = r.Color.a * (1f - t * 0.6f); r.Sr.color = col;
+                var col = r.Color; col.a = r.Color.a * (1f - t * (r.Filled ? 1f : 0.6f)); r.Sr.color = col;
                 if (r.Age >= r.Duration) { RemoveAt(rings, i); ringPool.Release(r); }
             }
         }
+
+        /// <summary>
+        /// Explosive flask: explodes on landing for `blastDamage` in `blastRadius`. With cloudDamage
+        /// above 0 it also leaves a lingering cloud (the evolution).
+        /// </summary>
+        public void ThrowExplosive(WeaponDef def, Vector2 from, Vector2 to, float travel, float blastRadius, float blastDamage,
+            float cloudRadius, float cloudLife, float cloudTick, float cloudDamage)
+        {
+            var f = flaskPool.Get();
+            f.From = from; f.To = to; f.T = 0f; f.Duration = Mathf.Max(0.05f, travel);
+            f.BaseSize = def.projectileSize;
+            f.Explosive = true; f.BlastRadius = blastRadius; f.BlastDamage = blastDamage; f.BlastColor = def.projectileColor;
+            f.CloudRadius = cloudRadius; f.CloudLife = cloudLife; f.CloudTick = cloudTick; f.CloudDamage = cloudDamage;
+            f.CloudSlow = 0f; f.CloudFreeze = 0f; f.CloudColor = def.areaColor;
+            f.Sr.sprite = ShapeLibrary.Get(def.projectileShape);
+            f.Sr.color = def.projectileColor;
+            f.Sr.transform.position = from;
+            flasks.Add(f);
+        }
+
+        void Explode(Flask f)
+        {
+            enemiesHit.Clear();
+            RunContext.Enemies.Query(f.To, f.BlastRadius, enemiesHit);
+            for (int k = 0; k < enemiesHit.Count; k++)
+            {
+                var e = enemiesHit[k];
+                e.TakeDamage(new DamageInfo { amount = f.BlastDamage, knockbackDir = e.Pos - f.To, knockback = 0.4f });
+            }
+            BlastEffect(f.To, f.BlastRadius, f.BlastColor);
+            RunContext.CameraRig?.Shake(0.08f, 0.05f);
+            if (f.CloudDamage > 0f && f.CloudLife > 0f)
+                SpawnCloud(f.To, f.CloudRadius, f.CloudLife, f.CloudTick, f.CloudDamage, f.CloudColor);
+        }
+
+        readonly List<Enemy> enemiesHit = new List<Enemy>(64);
 
         public void Prewarm(int boltCount, int cloudCount)
         {
@@ -170,6 +229,7 @@ namespace Hearthwitch
             f.BaseSize = def.projectileSize;
             f.CloudRadius = radius; f.CloudLife = life; f.CloudTick = tick; f.CloudDamage = damage;
             f.CloudSlow = slow; f.CloudFreeze = freeze;
+            f.Explosive = false;
             f.CloudColor = def.areaColor;
             f.Sr.sprite = ShapeLibrary.Get(def.projectileShape);
             f.Sr.color = def.projectileColor;
@@ -243,7 +303,8 @@ namespace Hearthwitch
                 f.Sr.transform.localScale = new Vector3(s, s, 1f);
                 if (f.T >= 1f)
                 {
-                    SpawnCloud(f.To, f.CloudRadius, f.CloudLife, f.CloudTick, f.CloudDamage, f.CloudColor, f.CloudSlow, f.CloudFreeze);
+                    if (f.Explosive) Explode(f);
+                    else SpawnCloud(f.To, f.CloudRadius, f.CloudLife, f.CloudTick, f.CloudDamage, f.CloudColor, f.CloudSlow, f.CloudFreeze);
                     RemoveAt(flasks, i);
                     flaskPool.Release(f);
                 }

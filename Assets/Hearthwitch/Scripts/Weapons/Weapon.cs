@@ -42,6 +42,7 @@ namespace Hearthwitch
                 case WeaponBehavior.Orbit: return new OrbitWeapon(def);
                 case WeaponBehavior.Pulse: return new PulseWeapon(def);
                 case WeaponBehavior.Familiar: return new FamiliarWeapon(def);
+                case WeaponBehavior.Explosive: return new ExplosiveWeapon(def);
             }
             Debug.LogError("Hearthwitch: no weapon class for behavior " + def.behavior);
             return null;

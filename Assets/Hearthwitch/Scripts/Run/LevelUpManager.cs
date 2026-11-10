@@ -13,6 +13,10 @@ namespace Hearthwitch
         public PassiveDef Passive;
         public string Title, LevelText, Description, ShortName;
         public Color Color;
+        /// <summary>Which evolution this card feeds, e.g. "Evolves Thorn Bolt into Briar Tempest". Empty if none.</summary>
+        public string EvoHint = "";
+        /// <summary>True when the other half of the evolution pair is already owned.</summary>
+        public bool EvoHintActive;
 
         public bool SameChoiceAs(Card o) =>
             o != null && o.Type == Type && o.Weapon == Weapon && o.Passive == Passive;
@@ -46,9 +50,8 @@ namespace Hearthwitch
                         Type = CardType.WeaponUpgrade, Weapon = w.Def, Title = w.Def.displayName, ShortName = w.Def.shortName,
                         LevelText = $"Lv {w.Level} to Lv {w.Level + 1}", Description = w.Def.Level(w.Level + 1).cardText, Color = w.Def.color,
                     });
-            if (inventory.HasFreeWeaponSlot)
-                foreach (var d in weapons)
-                    if (d != null && d.startsUnlocked && !d.isEvolution && inventory.Get(d) == null && !OwnsEvolutionOf(d))
+            foreach (var d in weapons)
+                if (d != null && d.startsUnlocked && !d.isEvolution && inventory.CanAdd(d) && !OwnsEvolutionOf(d))
                         list.Add(new Card
                         {
                             Type = CardType.NewWeapon, Weapon = d, Title = d.displayName, ShortName = d.shortName,
@@ -69,7 +72,29 @@ namespace Hearthwitch
                             Type = CardType.NewPassive, Passive = d, Title = d.displayName, ShortName = d.shortName,
                             LevelText = "New passive", Description = d.cardText, Color = d.color,
                         });
+            foreach (var c in list) AddEvoHint(c);
             return list;
+        }
+
+        /// <summary>Tells the player which weapon a passive evolves, or which passive a weapon needs.</summary>
+        void AddEvoHint(Card c)
+        {
+            if (c.Passive != null)
+            {
+                foreach (var w in weapons)
+                {
+                    if (w == null || w.isEvolution || w.evolvesInto == null || w.evolutionPassive != c.Passive) continue;
+                    c.EvoHintActive = inventory.Get(w) != null;
+                    c.EvoHint = $"Evolves {w.displayName} into {w.evolvesInto.displayName}" + (c.EvoHintActive ? " (you have it)" : "");
+                    return;
+                }
+            }
+            else if (c.Weapon != null && c.Weapon.evolvesInto != null && c.Weapon.evolutionPassive != null)
+            {
+                var p = c.Weapon.evolutionPassive;
+                c.EvoHintActive = inventory.Get(p) != null;
+                c.EvoHint = $"Evolves at Lv {c.Weapon.EvolveLevel} with {p.displayName}" + (c.EvoHintActive ? " (you have it)" : "");
+            }
         }
 
         /// <summary>Type weight from BalanceConfig, times the weapon's own card weight multiplier.</summary>

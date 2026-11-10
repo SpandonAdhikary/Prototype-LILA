@@ -25,7 +25,7 @@ namespace Hearthwitch
             var title = UIKit.Text(dim.transform, r.victory ? "Victory" : "Defeat", 140,
                 r.victory ? UIKit.Gold : (Color)new Color32(0xE8, 0x6F, 0x6F, 0xFF), TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.Place(title.rectTransform, 540, 330, 1000, 200);
-            var sub = UIKit.Text(dim.transform, r.victory ? "Dawn breaks over Briar Meadow." : "The Blight overwhelmed you.", 44, UIKit.Muted);
+            var sub = UIKit.Text(dim.transform, r.victory ? "The Blightbloom Stag falls. Briar Meadow is safe." : "The Blight overwhelmed you.", 44, UIKit.Muted);
             UIKit.Place(sub.rectTransform, 540, 450, 1000, 70);
 
             Row(dim.transform, 600, "Time survived", UIKit.Clock(r.seconds));

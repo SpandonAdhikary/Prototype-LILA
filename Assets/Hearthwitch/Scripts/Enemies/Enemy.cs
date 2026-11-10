@@ -46,9 +46,10 @@ namespace Hearthwitch
             SlowTimer = Mathf.Max(SlowTimer, seconds);
         }
 
+        /// <summary>Stops the enemy in place. Bosses are immune.</summary>
         public void Freeze(float seconds)
         {
-            if (Def.behavior == EnemyBehavior.Boss) seconds *= 0.5f;
+            if (Def.behavior == EnemyBehavior.Boss) return;
             FreezeTimer = Mathf.Max(FreezeTimer, seconds);
         }
 

@@ -2,7 +2,7 @@ namespace Hearthwitch
 {
     public enum StatType { MaxHP, Regen, MoveSpeed, Might, Cooldown, Area, Magnet, Foraging, Rerolls }
     public enum WeaponKind { Spell, Potion, Familiar }
-    public enum WeaponBehavior { Projectile, Potion, Orbit, Pulse, Familiar }
+    public enum WeaponBehavior { Projectile, Potion, Orbit, Pulse, Familiar, Explosive }
     public enum TargetRule { Nearest, Random, Self }
     public enum EnemyBehavior { Chase, Boss }
     public enum IngredientType { Herb, Mushroom, Crystal }

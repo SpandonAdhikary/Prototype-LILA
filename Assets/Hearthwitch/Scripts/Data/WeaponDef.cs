@@ -19,6 +19,10 @@ namespace Hearthwitch
         public float projectileSize = 0.3f;
         public Color areaColor = new Color(0.44f, 0.81f, 0.31f, 0.35f);
         public bool startsUnlocked = true;
+        [Tooltip("False for familiars (Ember the Cat): active and upgradable, but not shown in or counted against weapon slots.")]
+        public bool usesSlot = true;
+        [Tooltip("Rotates fixed throw patterns (degrees). 0 = same spots as Spore Flask.")]
+        public float patternRotation;
         [Tooltip("Multiplies this weapon's level-up card weight (new weapon and upgrade). 1 = normal.")]
         public float cardWeightMultiplier = 1f;
         public WeaponLevel[] levels = new WeaponLevel[5]; // index 0 = level 1
@@ -51,6 +55,9 @@ namespace Hearthwitch
         public float freezeTime;      // freeze on landing, seconds
         public float knockback;       // u
         public float spreadAngle;     // fan width in degrees
+        public float throwDistance;   // explosives: how far fixed-pattern flasks land from the witch
+        public float cloudDamage;     // explosives: lingering cloud damage per tick (0 = no cloud)
+        public float cloudRadius;     // explosives: lingering cloud radius
         public string cardText;       // one line shown on the level-up card
     }
 }

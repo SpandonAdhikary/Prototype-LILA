@@ -16,7 +16,7 @@ namespace Hearthwitch
         public Color witchColor = new Color32(0x8E, 0x5B, 0xD9, 0xFF);
 
         [Header("XP")]
-        public int xpBase = 5, xpPerLevel = 8, levelCap = 20;
+        public int xpBase = 5, xpPerLevel = 8, levelCap = 40;
 
         [Header("Enemy scaling and spawning")]
         public float hpScalePerMinute = 0.2f, damageScalePerMinute = 0.1f;

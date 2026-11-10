@@ -32,7 +32,16 @@ Source: *Hearthwitch Prototype GDD (Unity C#)*, Nov 9, 2026. This file records w
 - Base fire rate +30% for every weapon: the witch's base Cooldown multiplier is 0.77 (`BalanceConfig.baseCooldown`), still floored at 0.4 with Alacrity.
 - Dawn Nova is a persistent aura instead of a 3 s pulse: it ticks every 0.5 s (0.4 s from level 4) for 3 to 6 damage with 0.3 to 0.5 u knockback, radius 2.5 to 3.75 u.
 - Spore Flask cooldown 4 s to 2.5 s (2 s at level 5, and for Blightbane Bloom); Frostdew Vial 6 s to 3.5 s.
-- Moonlight Wisps rest 1.5 s between active phases (GDD 3 s), are 1.0 u wide (GDD 0.4 u) so each sweeps several enemies, and deal 12 / 12 / 18 / 18 / 24 damage (GDD 6 / 6 / 9 / 9 / 12).
+- Moonlight Wisps are 1.0 u wide (GDD 0.4 u) and gain a wisp per level (1 to 5). Active / rest per level: 5 / 2, 5.5 / 1.5, 6 / 1, 6.5 / 0.75, 7 / 0.5 s. Damage 12 / 12 / 18 / 18 / 24 (GDD 6 / 6 / 9 / 9 / 12).
+- Spore Flask is an explosive: flasks per level 1 to 5 (nearest enemy; up/down; + left; + right; pentagon with one point up), landing 2 u from the witch, blast damage 60 / 60 / 80 / 80 / 100, radius 1.6 to 2.0 u, cooldown 2.5 s. No lingering cloud.
+- Blightbane Bloom (Spore Flask 5 + Reach): pentagon of 5 blasts at 120 damage, each leaving a 2.2 u cloud that deals 10 per 0.5 s for 5 s.
+- Frostdew Vial uses the same escalating throws and landing spots as Spore Flask (1 to 5 puddles): radius 1.6 / 1.85 / 2.1 / 2.35 / 2.6 u, slow 40 / 50 / 60 / 70 / 80%, damage 3 / 4 / 5 / 6 / 8 per 0.5 s tick, puddles last 4 s, cooldown 3.5 s.
+- New evolution **Rimefrost Vial** (Frostdew 5 + Foraging): as level 5 with 10 damage per tick, and everything inside a puddle when it lands freezes for 3 s (tinted icy blue). Bosses are never frozen; they take slows at half strength.
+- Level cap 40 (GDD 20), same XP curve.
+- Level-up cards show evolution pairs: passive cards say which weapon they evolve, weapon cards which passive they need (gold when the other half is owned).
+- Ember the Cat is a familiar: always active and upgradable through cards, shown in its own HUD badge, and not counted against the 6 weapon slots.
+- The run ends in victory as soon as the boss dies (after a 1.5 s cure flash); the boss reward goes straight into the haul. The 5:00 "wait for dawn" rule is gone.
+- New evolution **Full Moon Halo** (Moonlight Wisps level 5 + Swiftness): 6 wisps, 30 damage, 1.2 u, never rests.
 - Once every weapon slot is full, no new-weapon cards are offered (upgrades for owned weapons continue).
 - Thorn Bolt has 8 levels: levels 6 to 8 each add about +15% fire rate (cooldown 0.64 s to 0.56, 0.48, 0.42 s before the global boost; 0.32 s effective at level 8). Briar Tempest still unlocks at level 5 (`WeaponDef.evolveAtLevel`), and stays available while levelling further.
 - Spore Flask and Frostdew Vial are offered more often on level-up cards: their card weight is ×2.5 (`WeaponDef.cardWeightMultiplier`), which lifts each from about 25% to about 46% of level-ups with the starting kit.

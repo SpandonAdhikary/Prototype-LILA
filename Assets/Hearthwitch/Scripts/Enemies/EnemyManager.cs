@@ -21,6 +21,7 @@ namespace Hearthwitch
         float maxRadius = 0.5f;
 
         const float CellSize = 1f;
+        static readonly Color FrozenTint = new Color32(0xB8, 0xE8, 0xFF, 0xFF);
 
         void Awake() => root = new GameObject("Enemies").transform;
 
@@ -225,7 +226,12 @@ namespace Hearthwitch
                     if (e.Flash <= 0f) e.Sr.color = e.Def.color;
                 }
                 if (e.SlowTimer > 0f) e.SlowTimer -= dt;
-                if (e.FreezeTimer > 0f) e.FreezeTimer -= dt;
+                if (e.FreezeTimer > 0f)
+                {
+                    e.FreezeTimer -= dt;
+                    // Frozen enemies are tinted icy blue; the tint clears when the freeze ends.
+                    if (e.Flash <= 0f) e.Sr.color = e.FreezeTimer > 0f ? Color.Lerp(e.Def.color, FrozenTint, 0.65f) : e.Def.color;
+                }
 
                 if (!e.CustomMovement)
                 {
