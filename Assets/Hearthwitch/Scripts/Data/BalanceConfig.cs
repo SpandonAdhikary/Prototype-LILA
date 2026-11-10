@@ -52,7 +52,7 @@ namespace Hearthwitch
         public float bossMagnetMultiplier = 3f, bossMagnetSeconds = 5f;
 
         [Header("Village")]
-        public int killsPerRescue = 500, victoryRescueBonus = 5; // GDD 60; raised because runs now reach ~10,000 kills
+        public int killsPerRescue = 250, victoryRescueBonus = 5; // GDD 60; tuned so a ~5,000-kill win rescues about 25
         public float defeatRescueFactor = 0.5f;
 
         [Header("Revive (Herbalist's Hut level 3)")]

@@ -328,6 +328,7 @@ namespace Hearthwitch
                 GameServices.Instance.Meta.ApplyRunResult(result);
                 GameEvents.RunEnded(result);
             }
+            if (victory) RunContext.Fx?.Sparkle(RunContext.Player.Position, UIKit.Gold);
             ResultsUI.Show(HudColumn, result,
                 () => { RunConfig.openVillageOnMenu = true; SceneManager.LoadScene(SceneNames.Menu); },
                 () => SceneManager.LoadScene(SceneNames.Run));
@@ -372,7 +373,8 @@ namespace Hearthwitch
             var pause = UIKit.Button(HudColumn, "II", UIKit.Secondary, Pause, 48);
             UIKit.Place((RectTransform)pause.transform, 70, 110, 96, 96);
             levelUpUI = LevelUpUI.Create(HudColumn);
-            pauseUI = PauseUI.Create(HudColumn, Resume, () => SceneManager.LoadScene(SceneNames.Menu));
+            RunContext.Fx = FxManager.Create(HudColumn, RunContext.CameraRig.Cam);
+            pauseUI = PauseUI.Create(HudColumn, Resume, () => { RunConfig.openVillageOnMenu = true; SceneManager.LoadScene(SceneNames.Menu); }); // quit to the village
         }
 
         // ------------------------------------------------------------------ pause

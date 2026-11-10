@@ -15,6 +15,7 @@ namespace Hearthwitch
         public static PickupManager Pickups;
         public static WeaponInventory Inventory;
         public static XPSystem XP;
+        public static FxManager Fx;
 
         // Boss arena: while active, the witch and every enemy are kept inside this circle.
         public static bool ArenaActive;
@@ -33,7 +34,7 @@ namespace Hearthwitch
         public static void Clear()
         {
             Db = null; Cfg = null; Run = null; Player = null; Health = null; Stats = null; CameraRig = null;
-            Enemies = null; Combat = null; Pickups = null; Inventory = null; XP = null;
+            Enemies = null; Combat = null; Pickups = null; Inventory = null; XP = null; Fx = null;
             ArenaActive = false;
         }
     }

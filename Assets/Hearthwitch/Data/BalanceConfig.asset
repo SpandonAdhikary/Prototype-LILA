@@ -53,7 +53,7 @@ MonoBehaviour:
   honeyHeal: 20
   bossMagnetMultiplier: 3
   bossMagnetSeconds: 5
-  killsPerRescue: 500
+  killsPerRescue: 250
   victoryRescueBonus: 5
   defeatRescueFactor: 0.5
   reviveHealthPercent: 0.5

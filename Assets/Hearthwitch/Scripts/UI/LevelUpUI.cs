@@ -76,14 +76,14 @@ namespace Hearthwitch
             var lvl = UIKit.Text(btn.transform, c.LevelText, evo ? 34 : 40,
                 c.Type == CardType.NewWeapon || c.Type == CardType.NewPassive || evo ? UIKit.Gold : UIKit.Muted, TextAnchor.MiddleLeft);
             UIKit.Place(lvl.rectTransform, 590, hint ? 108 : 135, 580, 50);
-            var desc = UIKit.Text(btn.transform, c.Description, hint ? 36 : 40, UIKit.TextColor, TextAnchor.UpperLeft);
-            UIKit.Place(desc.rectTransform, 590, hint ? 168 : 210, 580, hint ? 70 : 100);
+            var desc = UIKit.Text(btn.transform, c.Description, hint ? 32 : 40, UIKit.TextColor, TextAnchor.UpperLeft);
+            UIKit.Place(desc.rectTransform, 590, hint ? 170 : 210, 580, hint ? 76 : 100);
             if (hint)
             {
                 // Evolution hint: gold when the other half of the pair is already owned.
-                var h = UIKit.Text(btn.transform, c.EvoHint, 30,
-                    c.EvoHintActive ? UIKit.Gold : (Color)new Color32(0xC8, 0xB4, 0xFF, 0xFF), TextAnchor.UpperLeft, FontStyle.Bold);
-                UIKit.Place(h.rectTransform, 590, 236, 580, 70);
+                var h = UIKit.Text(btn.transform, c.EvoHint, 28,
+                    c.EvoHintActive ? UIKit.Gold : (Color)new Color32(0xC8, 0xB4, 0xFF, 0xFF), TextAnchor.MiddleLeft, FontStyle.Bold);
+                UIKit.Place(h.rectTransform, 590, 248, 580, 40);
             }
 
             btn.onClick.AddListener(() =>
