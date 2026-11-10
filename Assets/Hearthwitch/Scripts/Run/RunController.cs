@@ -87,10 +87,10 @@ namespace Hearthwitch
             State = RunState.Playing;
         }
 
-        /// <summary>Ember the Cat joins only once the Cat Shelter is built; its level is the Shelter's level.</summary>
+        /// <summary>Ember the Cat joins only while the Cat Shelter is working; its level is the Shelter's active level.</summary>
         static void AddFamiliarFromShelter(GameDatabase db, WeaponInventory inv)
         {
-            int shelter = GameServices.Instance.Meta.GetBuildingLevel(BuildingId.CatShelter);
+            int shelter = GameServices.Instance.Meta.GetActiveLevel(BuildingId.CatShelter); // staffed level only
             if (shelter <= 0) return;
             foreach (var w in db.weapons)
             {
@@ -141,7 +141,7 @@ namespace Hearthwitch
         }
 
         /// <summary>
-        /// Locks the witch and boss in a circular arena: regular enemies are cured (their XP flies to the
+        /// Locks the witch and boss in a rectangular arena (walls hurt the witch): regular enemies are cured (their XP flies to the
         /// witch), normal spawning stops, and the boss is moved inside. Its own summons are the only adds.
         /// </summary>
         void FormArena()
@@ -151,7 +151,7 @@ namespace Hearthwitch
             spawner.Stopped = true;
             RunContext.ArenaActive = true;
             RunContext.ArenaCenter = RunContext.Player.Position;
-            RunContext.ArenaRadius = cfg.arenaRadius;
+            RunContext.ArenaHalfSize = cfg.arenaSize * 0.5f;
 
             RunContext.Enemies.CureAllExceptBoss();
             RunContext.Pickups.AttractAll();
@@ -160,14 +160,25 @@ namespace Hearthwitch
 
             var boss = RunContext.Enemies.Boss;
             if (boss != null)
-                boss.Pos = RunContext.ArenaCenter + Vector2.up * Mathf.Max(1f, cfg.arenaRadius - boss.Radius - 1f);
+                boss.Pos = RunContext.ArenaCenter + Vector2.up * Mathf.Max(1f, cfg.arenaSize.y * 0.5f - boss.Radius - 1f);
 
-            // Glowing ring wall. The Ring sprite's band sits at 90% of its half-size, so scale up to put it on the edge.
-            var wall = ShapeLibrary.MakeSprite("ArenaWall", ShapeType.Ring, new Color32(0xE0, 0x50, 0x50, 0xC0), 1f, Sorting.Overhead);
-            float d = cfg.arenaRadius * 2f / 0.9f;
-            wall.transform.position = RunContext.ArenaCenter;
-            wall.transform.localScale = new Vector3(d, d, 1f);
-            arenaWall = wall.gameObject;
+            // Glowing rectangular wall: four bars on the edges.
+            var root = new GameObject("ArenaWall").transform;
+            root.position = RunContext.ArenaCenter;
+            const float Thick = 0.18f;
+            Vector2 half = cfg.arenaSize * 0.5f;
+            var wallColor = new Color32(0xE0, 0x50, 0x50, 0xD0);
+            void Bar(Vector2 offset, Vector2 size)
+            {
+                var bar = ShapeLibrary.MakeSprite("Wall", ShapeType.Square, wallColor, 1f, Sorting.Overhead, root);
+                bar.transform.localPosition = offset;
+                bar.transform.localScale = new Vector3(size.x, size.y, 1f);
+            }
+            Bar(new Vector2(0f, half.y), new Vector2(cfg.arenaSize.x + Thick, Thick));
+            Bar(new Vector2(0f, -half.y), new Vector2(cfg.arenaSize.x + Thick, Thick));
+            Bar(new Vector2(-half.x, 0f), new Vector2(Thick, cfg.arenaSize.y + Thick));
+            Bar(new Vector2(half.x, 0f), new Vector2(Thick, cfg.arenaSize.y + Thick));
+            arenaWall = root.gameObject;
         }
 
         /// <summary>"Something is approaching" banner with a slow red pulse, until the boss arrives.</summary>

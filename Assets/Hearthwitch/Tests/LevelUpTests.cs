@@ -111,6 +111,39 @@ namespace Hearthwitch.Tests
         }
 
         [Test]
+        public void WeaponAtEvolveLevel_AlwaysOffersItsMissingPassive()
+        {
+            var evolved = Make<WeaponDef>();
+            evolved.displayName = "Evo"; evolved.isEvolution = true; evolved.levels = new WeaponLevel[1];
+            weapons[0].evolvesInto = evolved; weapons[0].evolutionPassive = passives[7];
+            var inv = new WeaponInventory(cfg);
+            inv.AddWeapon(weapons[0]);
+            for (int l = 1; l < 5; l++) inv.LevelWeapon(weapons[0]);
+            var mgr = new LevelUpManager(inv, weapons, passives, cfg, 8);
+            for (int run = 0; run < 30; run++)
+            {
+                var first = mgr.Draw(3);
+                Assert.IsTrue(first.Exists(c => c.Passive == passives[7]), "missing evolution passive must be offered");
+                Assert.IsTrue(mgr.Draw(3, first).Exists(c => c.Passive == passives[7]), "rerolls keep it");
+            }
+        }
+
+        [Test]
+        public void EvolutionPartner_IsWeightedUp()
+        {
+            var evolved = Make<WeaponDef>();
+            evolved.displayName = "Evo"; evolved.isEvolution = true; evolved.levels = new WeaponLevel[1];
+            weapons[0].evolvesInto = evolved; weapons[0].evolutionPassive = passives[3];
+            var inv = new WeaponInventory(cfg);
+            inv.AddWeapon(weapons[0]);
+            var mgr = new LevelUpManager(inv, weapons, passives, cfg, 9);
+            var cards = mgr.Candidates();
+            var partner = cards.Find(c => c.Type == CardType.NewPassive && c.Passive == passives[3]);
+            var other = cards.Find(c => c.Type == CardType.NewPassive && c.Passive == passives[4]);
+            Assert.AreEqual(mgr.Weight(other) * cfg.evoPartnerWeightMultiplier, mgr.Weight(partner), 0.001f);
+        }
+
+        [Test]
         public void Reroll_AvoidsPreviousCards_WhenPossible()
         {
             var inv = new WeaponInventory(cfg);

@@ -50,6 +50,7 @@ namespace Hearthwitch
                 case WeaponBehavior.Familiar: return new FamiliarWeapon(def);
                 case WeaponBehavior.Explosive: return new ExplosiveWeapon(def);
                 case WeaponBehavior.Bouncer: return new BouncerWeapon(def);
+                case WeaponBehavior.Missile: return new MissileWeapon(def);
             }
             Debug.LogError("Hearthwitch: no weapon class for behavior " + def.behavior);
             return null;

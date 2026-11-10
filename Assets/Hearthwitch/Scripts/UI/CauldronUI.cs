@@ -5,10 +5,10 @@ using UnityEngine.UI;
 namespace Hearthwitch
 {
     /// <summary>
-    /// Cauldron, one-click brew (build plan): Pre-brew (recipe rows with owned / needed and +/- extras,
-    /// potency, doses, villagers it would cure, Brew and Back) and Result (potion, doses, villagers cured
-    /// counting up, new population, buildings unlocked, Village and Brew again). The match-3 is deferred
-    /// behind IBrewResolver.
+    /// Cauldron, one-click brew: pick how many doses to brew (one per villager, starting at the number
+    /// waiting) and optionally crystals to save herbs; the herb and mushroom cost is worked out. Then the
+    /// Result screen (doses, villagers cured counting up, new population, buildings unlocked).
+    /// The match-3 is deferred behind IBrewResolver.
     /// </summary>
     public class CauldronUI : MonoBehaviour
     {
@@ -21,9 +21,9 @@ namespace Hearthwitch
         Action onBack;
 
         GameObject preBrew, result;
-        int herbs, mushrooms, crystals;
-        Row herbRow, mushRow, crystalRow;
-        Text waitingText, potencyText, dosesText, cureText, noteText;
+        int doses, crystals;
+        Row doseRow, crystalRow;
+        Text waitingText, herbCostText, mushCostText, dosesText, cureText, noteText;
         Button brewButton;
 
         Text resTitle, resDoses, resCured, resPopulation, resUnlocks;
@@ -60,22 +60,23 @@ namespace Hearthwitch
             waitingText = UIKit.Text(p, "", 50, UIKit.TextColor, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.Place(waitingText.rectTransform, 540, 350, 1000, 70);
 
-            var hdr = UIKit.Text(p, "Ingredient            Owned     Using", 36, UIKit.Muted, TextAnchor.MiddleLeft);
-            UIKit.Place(hdr.rectTransform, 540, 460, 900, 50);
-            herbRow = MakeRow(p, 560, "Herbs", UIKit.HerbColor, ShapeType.Circle, () => Adjust(ref herbs, -1, HerbMin, HerbMax), () => Adjust(ref herbs, +1, HerbMin, HerbMax));
-            mushRow = MakeRow(p, 690, "Mushrooms", UIKit.MushroomColor, ShapeType.Circle, () => Adjust(ref mushrooms, -1, MushMin, MushMax), () => Adjust(ref mushrooms, +1, MushMin, MushMax));
-            crystalRow = MakeRow(p, 820, "Crystals", UIKit.CrystalColor, ShapeType.Diamond, () => Adjust(ref crystals, -1, () => 0, CrystalMax), () => Adjust(ref crystals, +1, () => 0, CrystalMax));
-            var recipe = UIKit.Text(p, $"Recipe: at least {disease.recipeHerbs} herbs and {disease.recipeMushrooms} mushrooms. Extras (up to double) and up to {disease.maxCrystalExtra} crystals make a stronger potion.", 34, UIKit.Muted);
-            UIKit.Place(recipe.rectTransform, 540, 930, 960, 100);
+            doseRow = MakeRow(p, 500, "Doses", UIKit.Gold, ShapeType.Circle, () => SetDoses(doses - 1), () => SetDoses(doses + 1));
+            crystalRow = MakeRow(p, 630, "Crystals", UIKit.CrystalColor, ShapeType.Diamond, () => SetCrystals(crystals - 1), () => SetCrystals(crystals + 1));
 
-            potencyText = UIKit.Text(p, "", 48, UIKit.TextColor, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UIKit.Place(potencyText.rectTransform, 540, 1060, 1000, 70);
+            var costLabel = UIKit.Text(p, "Cost", 38, UIKit.Muted, TextAnchor.MiddleLeft);
+            UIKit.Place(costLabel.rectTransform, 540, 750, 900, 50);
+            herbCostText = CostLine(p, 820, UIKit.HerbColor, ShapeType.Circle);
+            mushCostText = CostLine(p, 890, UIKit.MushroomColor, ShapeType.Circle);
+            var rule = UIKit.Text(p, $"One dose cures one villager: {disease.herbsPerDose} herbs + {disease.mushroomsPerDose} mushroom. " +
+                                     $"Each crystal saves {disease.herbsSavedPerCrystal} herbs (up to {disease.maxCrystalExtra}).", 34, UIKit.Muted);
+            UIKit.Place(rule.rectTransform, 540, 990, 960, 100);
+
             dosesText = UIKit.Text(p, "", 56, UIKit.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UIKit.Place(dosesText.rectTransform, 540, 1150, 1000, 80);
+            UIKit.Place(dosesText.rectTransform, 540, 1130, 1000, 80);
             cureText = UIKit.Text(p, "", 42, UIKit.TextColor);
-            UIKit.Place(cureText.rectTransform, 540, 1235, 1000, 60);
+            UIKit.Place(cureText.rectTransform, 540, 1215, 1000, 60);
             noteText = UIKit.Text(p, "", 38, new Color32(0xE8, 0x8A, 0x8A, 0xFF));
-            UIKit.Place(noteText.rectTransform, 540, 1320, 1000, 60);
+            UIKit.Place(noteText.rectTransform, 540, 1300, 1000, 60);
 
             brewButton = UIKit.Button(p, "Brew", UIKit.Primary, Brew, 72);
             UIKit.Place((RectTransform)brewButton.transform, 540, 1500, 620, 160);
@@ -124,24 +125,36 @@ namespace Hearthwitch
             return new Row { Owned = owned, Amount = amount, Minus = m, Plus = pl };
         }
 
-        // Limits: the recipe minimum (or what you own, if less), up to double the recipe and what you own.
-        int HerbMin() => Mathf.Min(disease.recipeHerbs, meta.Profile.herbs);
-        int HerbMax() => Mathf.Min(disease.MaxHerbs, meta.Profile.herbs);
-        int MushMin() => Mathf.Min(disease.recipeMushrooms, meta.Profile.mushrooms);
-        int MushMax() => Mathf.Min(disease.MaxMushrooms, meta.Profile.mushrooms);
-        int CrystalMax() => Mathf.Min(disease.maxCrystalExtra, meta.Profile.crystals);
-
-        void Adjust(ref int value, int delta, Func<int> min, Func<int> max)
+        static Text CostLine(Transform parent, float y, Color color, ShapeType shape)
         {
-            value = Mathf.Clamp(value + delta, min(), Mathf.Max(min(), max()));
+            var icon = UIKit.Image(parent, "Icon", color, ShapeLibrary.Get(shape));
+            UIKit.Place(icon.rectTransform, 120, y, 50, 50);
+            var t = UIKit.Text(parent, "", 42, UIKit.TextColor, TextAnchor.MiddleLeft);
+            UIKit.Place(t.rectTransform, 560, y, 800, 60);
+            return t;
+        }
+
+        int Waiting => meta.Profile.infectedWaiting;
+        int MaxDoses => BrewMath.MaxDoses(disease, meta.Profile.herbs, meta.Profile.mushrooms, MaxCrystalsFor(Waiting), Waiting);
+        int MaxCrystalsFor(int d) => BrewMath.MaxCrystals(disease, d, meta.Profile.crystals);
+
+        void SetDoses(int value)
+        {
+            doses = value;
+            RefreshPreBrew();
+        }
+
+        void SetCrystals(int value)
+        {
+            crystals = Mathf.Clamp(value, 0, MaxCrystalsFor(doses));
             RefreshPreBrew();
         }
 
         public void ShowPreBrew()
         {
-            herbs = HerbMin();
-            mushrooms = MushMin();
             crystals = 0;
+            // Start at everyone waiting, or as many as the herbs and mushrooms cover without crystals.
+            doses = BrewMath.MaxDoses(disease, meta.Profile.herbs, meta.Profile.mushrooms, 0, Waiting);
             result.SetActive(false);
             preBrew.SetActive(true);
             resultShownAt = -1f;
@@ -151,47 +164,54 @@ namespace Hearthwitch
         void RefreshPreBrew()
         {
             var p = meta.Profile;
-            waitingText.text = $"Infected villagers waiting: {p.infectedWaiting}";
-            SetRow(herbRow, p.herbs, herbs, disease.recipeHerbs, HerbMin(), HerbMax());
-            SetRow(mushRow, p.mushrooms, mushrooms, disease.recipeMushrooms, MushMin(), MushMax());
-            SetRow(crystalRow, p.crystals, crystals, 0, 0, CrystalMax());
+            int max = MaxDoses;
+            doses = Mathf.Clamp(doses, Mathf.Min(1, max), max);
+            crystals = Mathf.Clamp(crystals, 0, MaxCrystalsFor(doses));
+            // If herbs alone can't cover the chosen doses, add the fewest crystals that make it affordable.
+            while (crystals < MaxCrystalsFor(doses) && p.herbs < BrewMath.HerbCost(disease, doses, crystals)) crystals++;
 
-            bool recipeMet = BrewMath.RecipeMet(disease, herbs, mushrooms);
-            int potency = BrewMath.Potency(disease, herbs, mushrooms, crystals);
-            int doses = recipeMet ? BrewMath.Doses(disease, potency) : 0;
-            int cures = Mathf.Min(doses, p.infectedWaiting);
-            potencyText.text = $"Potency {potency}";
-            dosesText.text = recipeMet ? (doses >= disease.maxDoses ? $"{doses} doses (Perfect)" : $"{doses} doses") : "No potion";
-            cureText.text = recipeMet ? $"Will cure {cures} of {p.infectedWaiting} waiting" + (doses > p.infectedWaiting ? $" ({doses - p.infectedWaiting} doses wasted)" : "") : "";
+            int herbCost = BrewMath.HerbCost(disease, doses, crystals);
+            int mushCost = BrewMath.MushroomCost(disease, doses);
+            bool affordable = BrewMath.CanAfford(disease, doses, crystals, p);
+
+            waitingText.text = $"Infected villagers waiting: {p.infectedWaiting}";
+            doseRow.Owned.text = $"max {max}";
+            doseRow.Amount.text = doses.ToString();
+            doseRow.Minus.interactable = doses > 1;
+            doseRow.Plus.interactable = doses < max;
+            crystalRow.Owned.text = p.crystals.ToString();
+            crystalRow.Amount.text = crystals.ToString();
+            crystalRow.Minus.interactable = crystals > 0 && p.herbs >= BrewMath.HerbCost(disease, doses, crystals - 1);
+            crystalRow.Plus.interactable = crystals < MaxCrystalsFor(doses);
+
+            var red = (Color)new Color32(0xE8, 0x6F, 0x6F, 0xFF);
+            herbCostText.text = $"Herbs: {herbCost}   (you have {p.herbs})";
+            herbCostText.color = p.herbs >= herbCost ? UIKit.TextColor : red;
+            mushCostText.text = $"Mushrooms: {mushCost}   (you have {p.mushrooms})";
+            mushCostText.color = p.mushrooms >= mushCost ? UIKit.TextColor : red;
+
+            dosesText.text = doses > 0 ? (doses == 1 ? "1 dose" : $"{doses} doses") : "No potion";
+            cureText.text = doses > 0 ? $"Will cure {Mathf.Min(doses, p.infectedWaiting)} of {p.infectedWaiting} waiting" : "";
 
             string note = "";
-            if (!recipeMet) note = $"Need {disease.recipeHerbs} herbs and {disease.recipeMushrooms} mushrooms";
-            else if (p.infectedWaiting <= 0) note = "No infected villagers are waiting. Rescue some in a run!";
+            if (p.infectedWaiting <= 0) note = "No infected villagers are waiting. Rescue some in a run!";
+            else if (max <= 0) note = $"Not enough ingredients for one dose ({disease.herbsPerDose} herbs + {disease.mushroomsPerDose} mushroom)";
+            else if (max < p.infectedWaiting) note = $"Ingredients cover {max} of {p.infectedWaiting}: collect more in runs";
             noteText.text = note;
-            brewButton.interactable = recipeMet && p.infectedWaiting > 0;
-        }
-
-        static void SetRow(Row r, int owned, int amount, int needed, int min, int max)
-        {
-            r.Owned.text = needed > 0 ? $"{owned}" : $"{owned}";
-            r.Amount.text = amount.ToString();
-            r.Amount.color = needed > 0 && amount < needed ? (Color)new Color32(0xE8, 0x6F, 0x6F, 0xFF) : UIKit.TextColor;
-            r.Minus.interactable = amount > min;
-            r.Plus.interactable = amount < max;
+            brewButton.interactable = affordable && p.infectedWaiting > 0;
         }
 
         void Brew()
         {
             var p = meta.Profile;
-            if (!BrewMath.RecipeMet(disease, herbs, mushrooms) || p.infectedWaiting <= 0) return;
-            if (!meta.CanAfford(herbs, mushrooms, crystals)) return;
-            meta.SpendIngredients(herbs, mushrooms, crystals);
-            last = resolver.Resolve(disease, herbs, mushrooms, crystals, p.infectedWaiting);
+            if (p.infectedWaiting <= 0 || !BrewMath.CanAfford(disease, doses, crystals, p)) return;
+            last = resolver.Resolve(disease, doses, crystals, p.infectedWaiting);
+            meta.SpendIngredients(last.herbs, last.mushrooms, last.crystals);
             populationBefore = p.population;
             var unlocked = meta.ApplyBrewResult(last);
 
-            resTitle.text = last.quality == PotionQuality.Perfect ? "Perfect potion!" : "Good potion";
-            resDoses.text = $"{last.doses} doses brewed";
+            resTitle.text = last.quality == PotionQuality.Perfect ? "Everyone cured!" : "Potion brewed";
+            resDoses.text = last.doses == 1 ? "1 dose brewed" : $"{last.doses} doses brewed";
             resPopulation.text = $"Village population: {meta.Profile.population}";
             string u = "";
             foreach (var b in unlocked) u += $"{b.displayName} can now be built!\n";

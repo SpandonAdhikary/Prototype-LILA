@@ -50,7 +50,9 @@ namespace Hearthwitch
             var cfg = RunContext.Cfg;
             var e = GetPool(def).Get();
             bool boss = def.behavior == EnemyBehavior.Boss;
-            float hpMul = boss ? 1f : 1f + cfg.hpScalePerMinute * minutes;
+            // Per-minute growth (not the boss), times the witch-level bonus above level 10 (everyone, boss too).
+            int witchLevel = RunContext.XP != null ? RunContext.XP.Level : 1;
+            float hpMul = (boss ? 1f : 1f + cfg.hpScalePerMinute * minutes) * cfg.LevelHpMultiplier(witchLevel);
             float dmgMul = boss ? 1f : 1f + cfg.damageScalePerMinute * minutes;
             e.MaxHp = e.Hp = def.maxHP * hpMul;
             e.ContactDamage = def.contactDamage * dmgMul;
@@ -147,6 +149,25 @@ namespace Hearthwitch
                 if (d <= bestD && Targetable(e)) { bestD = d; best = e; }
             }
             return best;
+        }
+
+        /// <summary>Fills results with up to `count` targetable enemies within range, nearest first.</summary>
+        public void GetNearestN(Vector2 pos, float range, int count, List<Enemy> results)
+        {
+            results.Clear();
+            if (count <= 0) return;
+            float r2 = range * range;
+            foreach (var e in Active)
+            {
+                float d = (e.Pos - pos).sqrMagnitude;
+                if (d > r2 || !Targetable(e)) continue;
+                // Keep the list sorted and at most `count` long (count is tiny, so insertion is cheap).
+                int at = results.Count;
+                while (at > 0 && (results[at - 1].Pos - pos).sqrMagnitude > d) at--;
+                if (at >= count) continue;
+                results.Insert(at, e);
+                if (results.Count > count) results.RemoveAt(count);
+            }
         }
 
         public Enemy GetRandom(Vector2 pos, float range)

@@ -5,8 +5,8 @@ namespace Hearthwitch
 {
     /// <summary>
     /// Frostdew Vial: lobs `count` flasks that leave slowing puddles (`radius`, `duration`, `slowPercent`;
-    /// `damage` per tick, 0 for a pure slow). One flask aims at the nearest on-screen enemy; two or more
-    /// use ThrowPatterns rotated by the weapon's `patternRotation`. A `freezeTime` above 0 freezes
+    /// `damage` per tick, 0 for a pure slow), thrown where the witch aims (her movement direction; the
+    /// nearest enemy when she stands still). Two or more use ThrowPatterns turned to face the aim. A `freezeTime` above 0 freezes
     /// everything inside a puddle when it lands (Rimefrost Vial; bosses are immune).
     /// </summary>
     public class PotionWeapon : Weapon
@@ -23,8 +23,16 @@ namespace Hearthwitch
             if (nearest == null) return false; // only throw while something is on screen
 
             int count = Mathf.Clamp(lvl.count, 1, 5);
-            if (count == 1) { Throw(from, nearest.Pos, lvl); return true; }
-            ThrowPatterns.Points(count, from, lvl.throwDistance > 0f ? lvl.throwDistance : 2f, Def.patternRotation, points);
+            float distance = lvl.throwDistance > 0f ? lvl.throwDistance : 2f;
+            bool moving = RunContext.Player.Velocity.sqrMagnitude > 0.01f;
+            Vector2 aim = ThrowPatterns.AimDirection(from, nearest);
+            if (count == 1)
+            {
+                // Moving: lob it ahead along the aim. Standing still: straight onto the nearest enemy.
+                Throw(from, moving ? from + aim * distance : nearest.Pos, lvl);
+                return true;
+            }
+            ThrowPatterns.Points(count, from, distance, ThrowPatterns.RotationFor(aim, Def.patternRotation), points);
             foreach (var p in points) Throw(from, p, lvl);
             return true;
         }

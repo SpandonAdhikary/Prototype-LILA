@@ -15,8 +15,32 @@ namespace Hearthwitch
             public Vector2 Pos, Dir;
             public float Damage, Speed, Life, Radius;
             public int PierceLeft;
+            public float EndBlastRadius, EndBlastDamage; // fragments of evolved missiles explode where they stop
+            public Color EndBlastColor;
+            public float EndCloudRadius, EndCloudLife, EndCloudTick, EndCloudDamage; // ...and leave a damaging puddle
+            public Color EndCloudColor;
             public readonly List<Enemy> Hit = new List<Enemy>(4);
         }
+
+        /// <summary>Spore Missile: homes on its target, detonates on contact or at max range, then bursts into fragments.</summary>
+        class Missile
+        {
+            public SpriteRenderer Sr;
+            public WeaponDef Def;
+            public Enemy Target;
+            public Vector2 Pos, Dir;
+            public float Speed, RangeLeft, LockRange;
+            public float BlastRadius, BlastDamage;
+            public int Fragments;
+            public float FragmentDamage, FragmentRange, ClusterRadius, ClusterDamage;
+            public float PuddleRadius, PuddleLife, PuddleTick, PuddleDamage;
+        }
+
+        const float MissileTurnDegPerSec = 540f;
+        const float MissileHitRadius = 0.25f;
+        const float FragmentSpeed = 9f;
+        Pool<Missile> missilePool;
+        readonly List<Missile> missiles = new List<Missile>(16);
 
         class Flask
         {
@@ -171,6 +195,9 @@ namespace Hearthwitch
             cloudPool = new Pool<Cloud>(
                 () => new Cloud { Sr = ShapeLibrary.MakeSprite("Cloud", ShapeType.Circle, Color.white, 1f, Sorting.Ground, root) },
                 c => c.Sr.gameObject.SetActive(true), c => c.Sr.gameObject.SetActive(false));
+            missilePool = new Pool<Missile>(
+                () => new Missile { Sr = ShapeLibrary.MakeSprite("Missile", ShapeType.Triangle, Color.white, 0.3f, Sorting.Projectiles, root) },
+                m => m.Sr.gameObject.SetActive(true), m => m.Sr.gameObject.SetActive(false));
             ringPool = new Pool<Ring>(
                 () => new Ring { Sr = ShapeLibrary.MakeSprite("NovaRing", ShapeType.Ring, Color.white, 1f, Sorting.Overhead, root) },
                 r => r.Sr.gameObject.SetActive(true), r => r.Sr.gameObject.SetActive(false));
@@ -256,11 +283,102 @@ namespace Hearthwitch
 
         readonly List<Enemy> enemiesHit = new List<Enemy>(64);
 
+        void ClusterBlast(Vector2 pos, float radius, float damage, Color color)
+        {
+            RunContext.Enemies.Query(pos, radius, enemiesHit);
+            for (int k = 0; k < enemiesHit.Count; k++)
+                enemiesHit[k].TakeDamage(new DamageInfo { amount = damage, knockbackDir = enemiesHit[k].Pos - pos, knockback = 0.2f });
+            BlastEffect(pos, radius, color);
+        }
+
         public void Prewarm(int boltCount, int cloudCount)
         {
             boltPool.Prewarm(boltCount);
             cloudPool.Prewarm(cloudCount);
             flaskPool.Prewarm(8);
+            missilePool.Prewarm(4);
+        }
+
+        public void FireMissile(WeaponDef def, Vector2 from, Enemy target, float speed, float lockRange,
+            float blastRadius, float blastDamage, int fragments, float fragmentDamage, float fragmentRange,
+            float clusterRadius, float clusterDamage,
+            float puddleRadius = 0f, float puddleLife = 0f, float puddleTick = 0.5f, float puddleDamage = 0f)
+        {
+            var m = missilePool.Get();
+            m.PuddleRadius = puddleRadius; m.PuddleLife = puddleLife; m.PuddleTick = puddleTick; m.PuddleDamage = puddleDamage;
+            m.Def = def; m.Target = target; m.Pos = from;
+            m.Dir = target != null && (target.Pos - from).sqrMagnitude > 0.0001f ? (target.Pos - from).normalized : Vector2.up;
+            m.Speed = Mathf.Max(1f, speed); m.LockRange = lockRange; m.RangeLeft = lockRange * 1.5f;
+            m.BlastRadius = blastRadius; m.BlastDamage = blastDamage;
+            m.Fragments = fragments; m.FragmentDamage = fragmentDamage; m.FragmentRange = fragmentRange;
+            m.ClusterRadius = clusterRadius; m.ClusterDamage = clusterDamage;
+            m.Sr.sprite = ShapeLibrary.Get(def.projectileShape);
+            m.Sr.color = def.projectileColor;
+            m.Sr.transform.localScale = new Vector3(def.projectileSize * 0.7f, def.projectileSize * 1.4f, 1f);
+            m.Sr.transform.position = from;
+            missiles.Add(m);
+        }
+
+        void UpdateMissiles(float dt)
+        {
+            var enemies = RunContext.Enemies;
+            for (int i = missiles.Count - 1; i >= 0; i--)
+            {
+                var m = missiles[i];
+                // Lost the target: pick the nearest one around the missile, or keep flying straight.
+                if (m.Target == null || !m.Target.Alive) m.Target = enemies.GetNearest(m.Pos, m.LockRange * 0.75f);
+                if (m.Target != null)
+                {
+                    Vector2 want = m.Target.Pos - m.Pos;
+                    if (want.sqrMagnitude > 0.0001f)
+                    {
+                        float cur = Mathf.Atan2(m.Dir.y, m.Dir.x) * Mathf.Rad2Deg;
+                        float tgt = Mathf.Atan2(want.y, want.x) * Mathf.Rad2Deg;
+                        float a = Mathf.MoveTowardsAngle(cur, tgt, MissileTurnDegPerSec * dt) * Mathf.Deg2Rad;
+                        m.Dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+                    }
+                }
+                float step = m.Speed * dt;
+                m.Pos += m.Dir * step;
+                m.RangeLeft -= step;
+                var t = m.Sr.transform;
+                t.position = m.Pos;
+                t.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(m.Dir.y, m.Dir.x) * Mathf.Rad2Deg - 90f);
+
+                enemies.Query(m.Pos, MissileHitRadius, hits);
+                if (hits.Count > 0 || m.RangeLeft <= 0f)
+                {
+                    Detonate(m);
+                    RemoveAt(missiles, i);
+                    missilePool.Release(m);
+                }
+            }
+        }
+
+        void Detonate(Missile m)
+        {
+            RunContext.Enemies.Query(m.Pos, m.BlastRadius, enemiesHit);
+            for (int k = 0; k < enemiesHit.Count; k++)
+            {
+                var e = enemiesHit[k];
+                e.TakeDamage(new DamageInfo { amount = m.BlastDamage, knockbackDir = e.Pos - m.Pos, knockback = 0.4f });
+            }
+            BlastEffect(m.Pos, m.BlastRadius, m.Def.projectileColor);
+            RunContext.CameraRig?.Shake(0.08f, 0.05f);
+
+            // Fragments burst out in a full circle (random start angle) and pierce everything on their path.
+            if (m.Fragments <= 0 || m.FragmentRange <= 0f) return;
+            float start = Random.Range(0f, 360f);
+            float life = m.FragmentRange / FragmentSpeed;
+            for (int k = 0; k < m.Fragments; k++)
+            {
+                float a = (start + 360f * k / m.Fragments) * Mathf.Deg2Rad;
+                FireBolt(m.Def, m.Pos, new Vector2(Mathf.Cos(a), Mathf.Sin(a)), m.FragmentDamage, FragmentSpeed, life, 999, 0.22f);
+                var b = bolts[bolts.Count - 1];
+                b.EndBlastRadius = m.ClusterRadius; b.EndBlastDamage = m.ClusterDamage; b.EndBlastColor = m.Def.projectileColor;
+                b.EndCloudRadius = m.PuddleRadius; b.EndCloudLife = m.PuddleLife; b.EndCloudTick = m.PuddleTick;
+                b.EndCloudDamage = m.PuddleDamage; b.EndCloudColor = m.Def.areaColor;
+            }
         }
 
         public void FireBolt(WeaponDef def, Vector2 from, Vector2 dir, float damage, float speed, float life, int pierce, float size)
@@ -268,6 +386,8 @@ namespace Hearthwitch
             var b = boltPool.Get();
             b.Pos = from; b.Dir = dir; b.Damage = damage; b.Speed = speed; b.Life = life;
             b.PierceLeft = pierce; b.Radius = size * 0.5f;
+            b.EndBlastRadius = 0f; b.EndBlastDamage = 0f;
+            b.EndCloudRadius = 0f; b.EndCloudLife = 0f; b.EndCloudDamage = 0f;
             b.Hit.Clear();
             b.Sr.sprite = ShapeLibrary.Get(def.projectileShape);
             b.Sr.color = def.projectileColor;
@@ -315,6 +435,7 @@ namespace Hearthwitch
             float dt = Time.deltaTime;
             if (dt <= 0f || RunContext.Enemies == null) return;
             UpdateBolts(dt);
+            UpdateMissiles(dt);
             UpdateFlasks(dt);
             UpdateClouds(dt);
             UpdateRings(dt);
@@ -332,6 +453,9 @@ namespace Hearthwitch
                 b.Pos += b.Dir * (b.Speed * dt);
                 b.Sr.transform.position = b.Pos;
                 bool done = b.Life <= 0f;
+                if (done && b.EndBlastRadius > 0f) ClusterBlast(b.Pos, b.EndBlastRadius, b.EndBlastDamage, b.EndBlastColor);
+                if (done && b.EndCloudRadius > 0f && b.EndCloudLife > 0f && b.EndCloudDamage > 0f)
+                    SpawnCloud(b.Pos, b.EndCloudRadius, b.EndCloudLife, b.EndCloudTick, b.EndCloudDamage, b.EndCloudColor);
                 if (!done)
                 {
                     enemies.Query(b.Pos, b.Radius, hits);

@@ -1,16 +1,19 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 namespace Hearthwitch
 {
     /// <summary>
-    /// Menu scene: Main Menu, Village and Cauldron as panels in one scene.
-    /// Opens straight to the Village when coming back from a run's results screen.
+    /// Menu scene: the game opens on the village with a see-through title layer (logo and one Play
+    /// button). Play hands control to the witch; until the first run, intro popups explain the story
+    /// and point to the Meadow Gate. Coming back from a run skips the title and starts at the gate.
+    /// The Cauldron is a full-screen panel opened from the village.
     /// </summary>
     public class MenuController : MonoBehaviour
     {
-        GameObject mainPanel;
-        VillageUI village;
+        GameObject title;
+        VillageWorld village;
         CauldronUI cauldron;
 
         void Start()
@@ -24,70 +27,61 @@ namespace Hearthwitch
             cam.gameObject.AddComponent<AspectCamera>();
 
             var column = UIKit.CreateColumn("MenuCanvas", 0);
-            BuildMainMenu(column);
-
             var services = GameServices.Instance;
-            if (services != null)
-            {
-                village = VillageUI.Create(column, services.Database, services.Meta, ShowMain, StartRun, OpenCauldron);
-                village.SetCauldronAvailable(true, "Cauldron");
-                village.Refresh();
-                cauldron = CauldronUI.Create(column, services.Database, services.Meta, ShowVillage);
-                cauldron.gameObject.SetActive(false);
-            }
+            if (services == null) return;
 
-            if (RunConfig.openVillageOnMenu && village != null) ShowVillage();
-            else ShowMain();
-            RunConfig.openVillageOnMenu = false;
+            village = VillageWorld.Create(services.Database, services.Meta, ShowTitle, StartRun, OpenCauldron);
+            cauldron = CauldronUI.Create(column, services.Database, services.Meta, ShowVillage);
+            cauldron.gameObject.SetActive(false);
+            BuildTitle();
+
+            if (RunConfig.openVillageOnMenu) { RunConfig.openVillageOnMenu = false; ShowVillage(true); }
+            else ShowTitle();
         }
 
-        void BuildMainMenu(RectTransform column)
+        void BuildTitle()
         {
-            var panel = UIKit.Panel(column, "MainMenu", new Color32(0x24, 0x1F, 0x38, 0xFF));
-            mainPanel = panel.gameObject;
-            var title = UIKit.Text(panel.transform, "Hearthwitch", 130, UIKit.TextColor, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UIKit.Place(title.rectTransform, 540, 520, 1000, 200);
-            var sub = UIKit.Text(panel.transform, "Prototype", 56, UIKit.Muted);
-            UIKit.Place(sub.rectTransform, 540, 650, 1000, 80);
+            // Its own canvas above the village HUD. The light tint keeps the village visible behind.
+            var column = UIKit.CreateColumn("TitleCanvas", 20);
+            title = column.parent.gameObject;
+            var panel = UIKit.Panel(column, "Title", new Color(0.05f, 0.04f, 0.1f, 0.25f));
 
-            var play = UIKit.Button(panel.transform, "Play", UIKit.Primary, StartRun, 72);
-            UIKit.Place((RectTransform)play.transform, 540, 1100, 640, 160);
-            var villageBtn = UIKit.Button(panel.transform, "Village", UIKit.Secondary, ShowVillage, 64);
-            UIKit.Place((RectTransform)villageBtn.transform, 540, 1300, 640, 140);
+            var logo = UIKit.Text(panel.transform, "Hearthwitch", 150, UIKit.TextColor, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIKit.Place(logo.rectTransform, 540, 430, 1060, 220);
+            var shadow = logo.gameObject.AddComponent<Outline>();
+            shadow.effectColor = new Color(0.1f, 0.05f, 0.2f, 0.9f);
+            shadow.effectDistance = new Vector2(5, -5);
+            var tagline = UIKit.Text(panel.transform, "Save Briar Meadow from the Blight", 46, UIKit.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIKit.Place(tagline.rectTransform, 540, 580, 1000, 70);
+            tagline.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.85f);
 
-            // Reset progress, with a confirmation step (progress is saved between sessions).
-            var reset = UIKit.Button(panel.transform, "Reset progress", new Color32(0x4A, 0x2E, 0x34, 0xFF), null, 40);
-            UIKit.Place((RectTransform)reset.transform, 540, 1760, 460, 100);
-            var confirm = UIKit.Panel(panel.transform, "ResetConfirm", new Color(0.04f, 0.03f, 0.08f, 0.92f));
-            var q = UIKit.Text(confirm.transform, "Erase all saved progress?\nIngredients, villagers and buildings will be lost.", 52, UIKit.TextColor);
-            UIKit.Place(q.rectTransform, 540, 760, 960, 220);
-            var yes = UIKit.Button(confirm.transform, "Erase", new Color32(0xB0, 0x40, 0x48, 0xFF), () =>
-            {
-                GameServices.Instance?.Meta.ResetProgress();
-                village?.Refresh();
-                confirm.gameObject.SetActive(false);
-            }, 60);
-            UIKit.Place((RectTransform)yes.transform, 540, 1020, 520, 140);
-            var no = UIKit.Button(confirm.transform, "Cancel", UIKit.Secondary, () => confirm.gameObject.SetActive(false), 52);
-            UIKit.Place((RectTransform)no.transform, 540, 1200, 520, 120);
-            confirm.gameObject.SetActive(false);
-            reset.onClick.AddListener(() => { confirm.gameObject.SetActive(true); confirm.transform.SetAsLastSibling(); });
+            var play = UIKit.Button(panel.transform, "Play", UIKit.Primary, OnPlay, 80);
+            UIKit.Place((RectTransform)play.transform, 540, 960, 600, 180);
         }
 
-        void ShowMain()
+        void ShowTitle()
         {
-            mainPanel.SetActive(true);
-            if (village != null) village.gameObject.SetActive(false);
             if (cauldron != null) cauldron.gameObject.SetActive(false);
+            village.Show(false);
+            village.SetControls(false);
+            title.SetActive(true);
         }
 
-        void ShowVillage()
+        void OnPlay()
         {
-            if (village == null) return;
-            mainPanel.SetActive(false);
+            title.SetActive(false);
+            village.SetControls(true);
+            if (GameServices.Instance.Meta.Profile.runsPlayed == 0) village.PlayIntro();
+        }
+
+        void ShowVillage() => ShowVillage(false);
+
+        void ShowVillage(bool atGate)
+        {
+            title.SetActive(false);
             if (cauldron != null) cauldron.gameObject.SetActive(false);
-            village.gameObject.SetActive(true);
-            village.Refresh();
+            village.Show(atGate);
+            village.SetControls(true);
         }
 
         void StartRun() => SceneManager.LoadScene(SceneNames.Run);
@@ -95,8 +89,7 @@ namespace Hearthwitch
         void OpenCauldron()
         {
             if (cauldron == null) return;
-            mainPanel.SetActive(false);
-            village.gameObject.SetActive(false);
+            village.Hide();
             cauldron.gameObject.SetActive(true);
             cauldron.ShowPreBrew();
         }

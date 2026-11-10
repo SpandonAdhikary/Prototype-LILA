@@ -3,12 +3,12 @@ using UnityEngine;
 namespace Hearthwitch
 {
     /// <summary>
-    /// Blightbloom Stag, three phases by HP (GDD section 5, plus spore mines):
-    /// 1 (100-60%): chase, 90-degree fan of spores every fanInterval.
-    /// 2 (60-25%): adds a telegraphed charge (red line, then a dash) every chargeInterval and
-    ///    summons summonCount minions every summonInterval. The fan continues.
-    /// 3 (below 25%): 30% faster, the fan becomes a full ring every ringInterval, and toxic spore
-    ///    mines drop along its path. Charges and summons continue.
+    /// Blightbloom Stag, three phases by HP (GDD section 5, plus spore mines; more aggressive after playtest):
+    /// 1 (100-60%): chase, a telegraphed charge (red line, then a dash) every chargeInterval, and a
+    ///    90-degree fan of spores every fanInterval.
+    /// 2 (60-25%): adds summonCount minions every summonInterval and spore bursts between them.
+    /// 3 (below 25%): moves and attacks phase3SpeedMultiplier faster (every timer shortens), the fan
+    ///    becomes a full ring every ringInterval, and toxic spore mines drop along its path.
     /// Knockback immune (knockbackResist 1), never frozen, slows at half strength (see Enemy).
     /// </summary>
     public class BossController : MonoBehaviour
@@ -92,11 +92,8 @@ namespace Hearthwitch
                     enemy.ContactDamage = def.contactDamage;
                     if (toPlayer.sqrMagnitude > 0.0001f)
                         enemy.Pos = RunContext.ClampToArena(pos + toPlayer.normalized * (def.moveSpeed * speedMul * enemy.MoveFactor * dt), def.Radius);
-                    if (phase >= 2)
-                    {
-                        chargeTimer -= dt;
-                        if (chargeTimer <= 0f) StartTelegraph(pos, toPlayer, speedMul);
-                    }
+                    chargeTimer -= dt;
+                    if (chargeTimer <= 0f) StartTelegraph(pos, toPlayer, speedMul);
                     break;
 
                 case Move.Telegraph:
@@ -117,7 +114,7 @@ namespace Hearthwitch
                     if (stateTimer <= 0f)
                     {
                         move = Move.Chase;
-                        chargeTimer = def.chargeInterval;
+                        chargeTimer = def.chargeInterval / speedMul;
                         enemy.ContactDamage = def.contactDamage;
                     }
                     break;
@@ -127,7 +124,7 @@ namespace Hearthwitch
             fanTimer -= dt;
             if (fanTimer <= 0f && move != Move.Telegraph)
             {
-                if (phase >= 3) { fanTimer = def.ringInterval; FireSpores(toPlayer, 360f, def.ringCount, true); }
+                if (phase >= 3) { fanTimer = def.ringInterval / speedMul; FireSpores(toPlayer, 360f, def.ringCount, true); }
                 else { fanTimer = def.fanInterval; FireSpores(toPlayer, def.fanAngle, def.fanCount, false); }
             }
 
@@ -137,7 +134,7 @@ namespace Hearthwitch
                 summonTimer -= dt;
                 if (summonTimer <= 0f)
                 {
-                    summonTimer = def.summonInterval;
+                    summonTimer = def.summonInterval / speedMul;
                     float minutes = RunContext.Run != null ? RunContext.Run.Clock / 60f : 0f;
                     for (int i = 0; i < def.summonCount; i++)
                     {
@@ -153,7 +150,7 @@ namespace Hearthwitch
                 burstTimer -= dt;
                 if (burstTimer <= 0f)
                 {
-                    burstTimer = def.burstInterval;
+                    burstTimer = def.burstInterval / speedMul;
                     float start = Random.Range(0f, 360f);
                     for (int i = 0; i < def.burstCount; i++)
                     {
@@ -179,7 +176,7 @@ namespace Hearthwitch
         void StartTelegraph(Vector2 pos, Vector2 toPlayer, float speedMul)
         {
             move = Move.Telegraph;
-            stateTimer = def.chargeTelegraph;
+            stateTimer = def.chargeTelegraph / speedMul;
             chargeDir = toPlayer.sqrMagnitude > 0.0001f ? toPlayer.normalized : Vector2.down;
             ClearTelegraph();
             float length = def.chargeSpeed * speedMul * def.chargeDuration + def.Radius;

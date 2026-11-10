@@ -50,6 +50,16 @@ Source: *Hearthwitch Prototype GDD (Unity C#)*, Nov 9, 2026. This file records w
 - Cauldron (M7, one-click brew) opens from the village: pre-brew rows for herbs, mushrooms and crystals (owned, amount used, -/+ within recipe minimum to double, crystals 0 to 5), live potency, doses and villagers it will cure (warns about wasted doses); Brew is disabled until the recipe is met and someone is waiting. The result screen shows Good or Perfect, doses, villagers cured and population counting up, and any building just unlocked, with Village and Brew again.
 - Game feel (M8): damage numbers float up for 0.6 s (at most 60 on screen; `damageNumbers` toggle), gold sparkle bursts on level-ups and victory, plus the existing hit flash, screen shake and green cure flash. Pause "Quit run" returns to the village.
 - Save system: progress (ingredients, population, staffing, infected waiting, building levels, stats) is saved as JSON in PlayerPrefs (IndexedDB in WebGL builds) after every banked run, brew and upgrade, and when the game is hidden or closed; it loads on start. The main menu has a Reset progress button with confirmation.
+- Evolution help: a level-up card that completes an evolution you half-own (a new passive that evolves an owned weapon, or a weapon below its evolve level whose passive you own) is 3x more likely (`evoPartnerWeightMultiplier`). Once a weapon reaches its evolve level without its passive, that passive is always offered while a passive slot is free, rerolls included.
+- Walkable village: the witch walks around the village (joystick or WASD). Walking up to a building shows Upgrade / Staff / Unstaff; the Cauldron shows Brew and the Meadow Gate shows Start Run. Each building level needs a number of villagers: upgrading only checks that many are available (free plus already there) and moves nobody; Staff fills the building from free villagers, Unstaff frees them all. A building gives the buff of the highest level its staff covers, so an unstaffed building gives none (Cat Shelter included). Older saves hand their assigned total to built buildings in order.
+- Aimed throws: Frostdew and Rimefrost Vial throw where the witch aims: her movement direction while moving, the nearest enemy while standing still. A single flask lands `throwDistance` ahead when moving (on the nearest enemy when still); 2 to 5 flasks keep their shapes (up/down, cross, pentagon) turned so the first flask faces the aim. Thorn Bolt and Briar Tempest still auto-aim at the nearest enemy.
+- Title over the village: the game opens on the village with a see-through title layer (logo, tagline, one Play button); the old main menu and the Reset progress button are gone. Play hands control to the witch. Until the first run, 4 intro popups tell the story and point to the Meadow Gate, and a gold arrow bobs over the gate. The village Menu button returns to the title; coming back from a run skips the title and starts at the gate.
+- Spore Missile (replaces Spore Flask; same id, still evolves with Reach): homing missiles lock onto the nearest enemies within range, detonate on contact (or after flying 1.5x the range) and burst into fragments in a full circle that pierce everything for 2.5 u. Levels 1-5: missiles 1/1/2/2/3, range 4/4.75/5.5/6.25/7 u, blast 60/60/80/80/100, fragments 3/3/4/5/6 at 20/20/25/30/35. Evolution Blightbane Barrage: 3 cluster missiles, blast 120, 8 fragments (40 dmg, 3 u) that each explode where they stop (0.9 u, 40 dmg) and leave a 0.9 u toxic puddle dealing 5 every 0.5 s for 2 s.
+- 7-minute run: the boss spawns at 7:00 and "Something is approaching" appears at 6:30 (`bossWarningSeconds` 30). Non-basic enemies spawn 50% more often than the original table (interval / 1.5) and arrive earlier for early-mid variety: Sporelings from 0:20 (was 0:45), Spitters from 0:40 (was 1:00), Rotbrutes from 1:15 (was 2:00). 4:00 to 7:00 escalates with bigger Sporeling and Spitter packs, 2 then 3 Rotbrutes per spawn, and a shambler ring every minute (34 to 42). XP from level 20 to 40 is now 8,000 (was 10,000): a playtest reached the boss with about 5,800 XP (level 26 at 30,000), which now lands around level 33.
+- Aggressive boss and rectangular arena: the boss charges from phase 1 (every 3 s, 0.7 s wind-up, 1 s dash), fans every 3.5 s, summons and bursts every 6 s from phase 2, rings every 2.5 s in phase 3, and moves at 2.9 (was 2.2). Phase 3 also shortens every timer by its speed multiplier (1.3). The arena is a 7 x 12 rectangle that fits the view, and the camera holds on it; touching a wall deals 10 damage and shoves the witch 0.6 u back in, at most every 0.5 s (`arenaSize`, `arenaWallDamage`, `arenaWallCooldown`, `arenaWallPush`).
+- Smaller auras: Dawn Nova radius 1.6 / 1.8 / 1.8 / 1.8 / 2.1 (was 2.5 / 3 / 3 / 3 / 3.75); Sunrise Ward 2.1 (was 4). The top radius matches the outer edge of the Moonlight Wisps (1.6 u orbit + 0.5 u wisp); Reach scales all of them alike.
+- Level-scaled enemy HP: above witch level 10, every enemy spawns with +8% HP per level (`hpScalePerLevel`, `hpLevelThreshold`), multiplied on top of the 20% per minute growth. Level 20 = x1.8, level 33 = x2.84. The boss scales too, from its spawn level (15,000 x2.84 = about 42,600 at level 33).
+- Economy pass: ingredient drop chances cut to a fifth so a run gives about 1.3x what its rescues cost to cure (~37 villagers per 7-minute run need ~74 herbs and ~37 mushrooms; drops now give roughly 90 herbs, 50 mushrooms and 15 crystals, was about 480 / 240 / 45). Shambler 1.2% / 0.6% / 0.1%, Sporeling 0.6% herbs, Rotbrute 2% / 2% / 5%, Spitter 1.6% / 1.6% / 1%. Honey and boss drops unchanged.
 - The Unity AI packages (`com.unity.ai.assistant`, `com.unity.ai.inference`) were removed; App UI, which broke the WebGL link step, went with them. `com.unity.pipeline` stays.
 - Spitter is back in scope as an XP-rich enemy: 30 HP (2 hits), 10 XP, stops at 4 u and fires a spore every 2.5 s (4 damage; GDD 8). Spawns in packs: 3 every 10 s from 1:00, 5 every 8 s from 2:00 to 4:00, and 3 every 15 s during the boss fight.
 - Rotbrute gives 15 XP (GDD 5) and spawns every 15 s from 2:00 (back to the GDD rate).
@@ -97,19 +107,15 @@ Might bonuses (passive and Hearth Cottage) raise bolt damage, so with them a Rot
 
 ## One-click brew
 
-The Cauldron keeps the GDD's pre-brew screen and economy, but the match-3 step is skipped and a Brew button resolves the result at once.
+The match-3 step is skipped and a Brew button resolves the result at once. You pick the number of doses, so nothing is wasted (Nov 10 change; the GDD's potency recipe is gone).
 
-- **Recipe (Disease 1):** at least 20 herbs and 8 mushrooms. Extras up to twice each, plus up to 5 crystals (unchanged).
-- **Potency:** 1 per herb, 2 per mushroom, 4 per crystal (unchanged). The minimum recipe is potency 36.
-- **Doses:** `baseDoses + floor((potency - minPotency) / potencyPerDose)`, capped at `maxDoses`.
-  - First tuning values: `baseDoses = 10`, `potencyPerDose = 6`, `maxDoses = 15`.
-  - Minimum recipe: 10 doses (the GDD's Good potion). Potency 66 or higher: 15 doses (the GDD's Perfect potion).
-- **Quality label:** Good below max doses, Perfect at max doses. Spoiled and Weak cannot happen without the match-3.
-- **Cure:** cures min(doses, infected waiting). Extra doses are lost, as in the GDD. Population rises and the building unlock check runs.
-- **Brew button** is disabled until the recipe is met and at least one infected villager is waiting.
-- **Screens:** Pre-brew, then Result. There is no Brew screen.
-- **Data:** the new fields live on `DiseaseDef`. The match-3 fields stay in the class, unused, so the board can be added later.
-- **Code seam:** `CauldronController` asks an `IBrewResolver` for a `BrewResult`. `InstantBrewResolver` implements it now. A later `Match3BrewResolver` would plug in between Start Brew and Result without changing the village code.
+- **Doses:** one stepper, one dose cures one villager. It starts at the number waiting (or what the ingredients cover) and can't go above either.
+- **Cost (Disease 1):** 2 herbs + 1 mushroom per dose (`herbsPerDose`, `mushroomsPerDose` on `DiseaseDef`).
+- **Crystals (optional):** each saves 2 herbs, up to 5 per brew (`herbsSavedPerCrystal`, `maxCrystalExtra`). If herbs run short, the fewest crystals needed are added automatically.
+- **Quality label:** "Everyone cured!" (Perfect) when the brew cures everyone waiting, otherwise "Potion brewed" (Good).
+- **Brew button** is disabled when nobody is waiting or the ingredients don't cover one dose.
+- **Screens:** Pre-brew, then Result.
+- **Code seam:** the Cauldron asks an `IBrewResolver` for a `BrewResult` from (doses, crystals, waiting). `InstantBrewResolver` implements it now; a match-3 resolver could replace it later.
 
 ## Milestones
 

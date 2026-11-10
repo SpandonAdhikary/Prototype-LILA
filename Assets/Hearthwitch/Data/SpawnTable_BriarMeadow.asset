@@ -26,58 +26,94 @@ MonoBehaviour:
     interval: 1.2
     asPack: 0
   - startTime: 90
-    endTime: 240
+    endTime: 420
     enemy: {fileID: 11400000, guid: bd9a095a8807a714d88607a8b1b068fe, type: 2}
     countPerSpawn: 3
     interval: 1
     asPack: 0
-  - startTime: 45
+  - startTime: 20
     endTime: 120
     enemy: {fileID: 11400000, guid: 103a94d4ae75d0946a2e9770ffcd0107, type: 2}
     countPerSpawn: 6
-    interval: 15
+    interval: 10
     asPack: 1
   - startTime: 120
     endTime: 240
     enemy: {fileID: 11400000, guid: 103a94d4ae75d0946a2e9770ffcd0107, type: 2}
     countPerSpawn: 10
-    interval: 10
+    interval: 6.6666665
     asPack: 1
-  - startTime: 120
+  - startTime: 240
+    endTime: 330
+    enemy: {fileID: 11400000, guid: 103a94d4ae75d0946a2e9770ffcd0107, type: 2}
+    countPerSpawn: 12
+    interval: 6.6666665
+    asPack: 1
+  - startTime: 330
+    endTime: 420
+    enemy: {fileID: 11400000, guid: 103a94d4ae75d0946a2e9770ffcd0107, type: 2}
+    countPerSpawn: 14
+    interval: 5.3333335
+    asPack: 1
+  - startTime: 75
     endTime: 240
     enemy: {fileID: 11400000, guid: 55e22f00f553f3b4cbc858addcc1d040, type: 2}
     countPerSpawn: 1
-    interval: 15
+    interval: 10
     asPack: 0
   - startTime: 240
-    endTime: 9999
-    enemy: {fileID: 11400000, guid: bd9a095a8807a714d88607a8b1b068fe, type: 2}
-    countPerSpawn: 1
-    interval: 1.5
+    endTime: 330
+    enemy: {fileID: 11400000, guid: 55e22f00f553f3b4cbc858addcc1d040, type: 2}
+    countPerSpawn: 2
+    interval: 10
     asPack: 0
-  - startTime: 240
-    endTime: 9999
-    enemy: {fileID: 11400000, guid: 103a94d4ae75d0946a2e9770ffcd0107, type: 2}
-    countPerSpawn: 6
-    interval: 20
-    asPack: 1
-  - startTime: 60
+  - startTime: 330
+    endTime: 420
+    enemy: {fileID: 11400000, guid: 55e22f00f553f3b4cbc858addcc1d040, type: 2}
+    countPerSpawn: 3
+    interval: 10
+    asPack: 0
+  - startTime: 40
     endTime: 120
     enemy: {fileID: 11400000, guid: 34502e18b999ebc4593b0554b36d41e8, type: 2}
     countPerSpawn: 3
-    interval: 10
+    interval: 6.6666665
     asPack: 1
   - startTime: 120
     endTime: 240
     enemy: {fileID: 11400000, guid: 34502e18b999ebc4593b0554b36d41e8, type: 2}
     countPerSpawn: 5
-    interval: 8
+    interval: 5.3333335
     asPack: 1
   - startTime: 240
+    endTime: 330
+    enemy: {fileID: 11400000, guid: 34502e18b999ebc4593b0554b36d41e8, type: 2}
+    countPerSpawn: 6
+    interval: 5.3333335
+    asPack: 1
+  - startTime: 330
+    endTime: 420
+    enemy: {fileID: 11400000, guid: 34502e18b999ebc4593b0554b36d41e8, type: 2}
+    countPerSpawn: 7
+    interval: 4.6666665
+    asPack: 1
+  - startTime: 420
+    endTime: 9999
+    enemy: {fileID: 11400000, guid: bd9a095a8807a714d88607a8b1b068fe, type: 2}
+    countPerSpawn: 1
+    interval: 1.5
+    asPack: 0
+  - startTime: 420
+    endTime: 9999
+    enemy: {fileID: 11400000, guid: 103a94d4ae75d0946a2e9770ffcd0107, type: 2}
+    countPerSpawn: 6
+    interval: 13.333333
+    asPack: 1
+  - startTime: 420
     endTime: 9999
     enemy: {fileID: 11400000, guid: 34502e18b999ebc4593b0554b36d41e8, type: 2}
     countPerSpawn: 3
-    interval: 15
+    interval: 10
     asPack: 1
   rings:
   - time: 90
@@ -95,9 +131,24 @@ MonoBehaviour:
     count: 30
     radius: 7
     gapAngleDegrees: 60
+  - time: 270
+    enemy: {fileID: 11400000, guid: bd9a095a8807a714d88607a8b1b068fe, type: 2}
+    count: 34
+    radius: 7
+    gapAngleDegrees: 55
+  - time: 330
+    enemy: {fileID: 11400000, guid: bd9a095a8807a714d88607a8b1b068fe, type: 2}
+    count: 38
+    radius: 7
+    gapAngleDegrees: 50
+  - time: 390
+    enemy: {fileID: 11400000, guid: bd9a095a8807a714d88607a8b1b068fe, type: 2}
+    count: 42
+    radius: 7
+    gapAngleDegrees: 45
   boss: {fileID: 11400000, guid: 94eeb08509aab35409196c8849e83c0d, type: 2}
-  bossTime: 240
-  victoryTime: 300
+  bossTime: 420
+  victoryTime: 480
   maxAlive: 500
   fillerEnemy: {fileID: 11400000, guid: bd9a095a8807a714d88607a8b1b068fe, type: 2}
   minAliveStart: 12

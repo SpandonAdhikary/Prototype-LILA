@@ -29,20 +29,26 @@ MonoBehaviour:
   xpPerLevel: 8
   levelCap: 40
   xpCurveBreakLevel: 20
-  xpFromBreakToCap: 10000
+  xpFromBreakToCap: 8000
   hpScalePerMinute: 0.2
   damageScalePerMinute: 0.1
+  hpScalePerLevel: 0.08
+  hpLevelThreshold: 10
   spawnRingRadius: 8.6
   relocateDistance: 13.5
   packScatter: 0.8
   enemyMinGap: 0.6
-  bossWarningSeconds: 10
-  arenaRadius: 7
+  bossWarningSeconds: 30
+  arenaSize: {x: 7, y: 12}
+  arenaWallDamage: 10
+  arenaWallCooldown: 0.5
+  arenaWallPush: 0.6
   cameraSize: 6.9
   weightWeaponUpgrade: 4
   weightPassiveUpgrade: 3
   weightNewWeapon: 3
   weightNewPassive: 2
+  evoPartnerWeightMultiplier: 3
   restorativeTeaPercent: 0.4
   postCardInvuln: 0.5
   maxGems: 500

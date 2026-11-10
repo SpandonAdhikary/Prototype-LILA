@@ -13,16 +13,16 @@ MonoBehaviour:
   m_Name: Weapon_spore_flask
   m_EditorClassIdentifier: Hearthwitch::Hearthwitch.WeaponDef
   id: spore_flask
-  displayName: Spore Flask
-  shortName: SF
+  displayName: Spore Missile
+  shortName: SM
   color: {r: 0.43529412, g: 0.8117647, b: 0.30980393, a: 1}
-  kind: 1
-  behavior: 5
+  kind: 0
+  behavior: 7
   targeting: 0
-  targetRange: 8
-  projectileShape: 0
+  targetRange: 7
+  projectileShape: 3
   projectileColor: {r: 0.56078434, g: 0.8784314, b: 0.37254903, a: 1}
-  projectileSize: 0.35
+  projectileSize: 0.4
   areaColor: {r: 0.43529412, g: 0.8117647, b: 0.30980393, a: 0.35}
   startsUnlocked: 1
   usesSlot: 1
@@ -36,92 +36,127 @@ MonoBehaviour:
     cooldown: 2.5
     count: 1
     pierce: 0
-    speed: 0
+    speed: 7
     radius: 1.6
     duration: 0
     tickInterval: 0
-    travelTime: 0.5
+    travelTime: 0
     restTime: 0
     slowPercent: 0
     freezeTime: 0
     knockback: 0
     spreadAngle: 0
-    throwDistance: 2
+    throwDistance: 0
     cloudDamage: 0
     cloudRadius: 0
-    cardText: Throws an explosive flask at the nearest enemy
+    splashPercent: 0
+    range: 4
+    fragments: 3
+    fragmentDamage: 20
+    fragmentRange: 2.5
+    clusterRadius: 0
+    clusterDamage: 0
+    cardText: Fires a homing spore missile that bursts into 3 piercing fragments
   - damage: 60
     cooldown: 2.5
-    count: 2
+    count: 1
     pierce: 0
-    speed: 0
+    speed: 7
     radius: 1.7
     duration: 0
     tickInterval: 0
-    travelTime: 0.5
+    travelTime: 0
     restTime: 0
     slowPercent: 0
     freezeTime: 0
     knockback: 0
     spreadAngle: 0
-    throwDistance: 2
+    throwDistance: 0
     cloudDamage: 0
     cloudRadius: 0
-    cardText: '2 flasks: up and down'
+    splashPercent: 0
+    range: 4.75
+    fragments: 3
+    fragmentDamage: 20
+    fragmentRange: 2.5
+    clusterRadius: 0
+    clusterDamage: 0
+    cardText: Range 4 to 4.75 u, bigger blast
   - damage: 80
     cooldown: 2.5
-    count: 3
+    count: 2
     pierce: 0
-    speed: 0
+    speed: 7
     radius: 1.8
     duration: 0
     tickInterval: 0
-    travelTime: 0.5
+    travelTime: 0
     restTime: 0
     slowPercent: 0
     freezeTime: 0
     knockback: 0
     spreadAngle: 0
-    throwDistance: 2
+    throwDistance: 0
     cloudDamage: 0
     cloudRadius: 0
-    cardText: 3 flasks (adds left), damage 80
+    splashPercent: 0
+    range: 5.5
+    fragments: 4
+    fragmentDamage: 25
+    fragmentRange: 2.5
+    clusterRadius: 0
+    clusterDamage: 0
+    cardText: 2 missiles, blast 80, 4 fragments (25 dmg)
   - damage: 80
     cooldown: 2.5
-    count: 4
+    count: 2
     pierce: 0
-    speed: 0
+    speed: 7
     radius: 1.9
     duration: 0
     tickInterval: 0
-    travelTime: 0.5
+    travelTime: 0
     restTime: 0
     slowPercent: 0
     freezeTime: 0
     knockback: 0
     spreadAngle: 0
-    throwDistance: 2
+    throwDistance: 0
     cloudDamage: 0
     cloudRadius: 0
-    cardText: '4 flasks: up, down, left and right'
+    splashPercent: 0
+    range: 6.25
+    fragments: 5
+    fragmentDamage: 30
+    fragmentRange: 2.5
+    clusterRadius: 0
+    clusterDamage: 0
+    cardText: Range 6.25 u, 5 fragments (30 dmg)
   - damage: 100
     cooldown: 2.5
-    count: 5
+    count: 3
     pierce: 0
-    speed: 0
+    speed: 7
     radius: 2
     duration: 0
     tickInterval: 0
-    travelTime: 0.5
+    travelTime: 0
     restTime: 0
     slowPercent: 0
     freezeTime: 0
     knockback: 0
     spreadAngle: 0
-    throwDistance: 2
+    throwDistance: 0
     cloudDamage: 0
     cloudRadius: 0
-    cardText: 5 flasks in a pentagon, damage 100
+    splashPercent: 0
+    range: 7
+    fragments: 6
+    fragmentDamage: 35
+    fragmentRange: 2.5
+    clusterRadius: 0
+    clusterDamage: 0
+    cardText: 3 missiles, blast 100, range 7 u, 6 fragments (35 dmg)
   evolvesInto: {fileID: 11400000, guid: 73b54702e85c06f4a9c2582ab8f2e74f, type: 2}
   evolutionPassive: {fileID: 11400000, guid: 11b23b8ce262cb44db4b0171ffdd55a8, type: 2}
   evolveAtLevel: 0

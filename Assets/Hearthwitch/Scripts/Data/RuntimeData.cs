@@ -8,9 +8,10 @@ namespace Hearthwitch
     {
         public int herbs, mushrooms, crystals;
         public int population;        // villagers cured, lifetime (never goes down)
-        public int assignedVillagers; // villagers working in buildings; free = population - assigned
+        public int assignedVillagers; // legacy total from older saves; kept equal to the sum of buildingStaff
         public int infectedWaiting;   // rescued but not yet cured
         public int[] buildingLevels = new int[5];
+        public int[] buildingStaff = new int[5]; // villagers working in each building; free = population - sum
         public int runsPlayed, victories, brewsMade;
         public float bestSurvivalSeconds;
     }
@@ -29,7 +30,6 @@ namespace Hearthwitch
     {
         public int diseaseLevel;
         public int herbs, mushrooms, crystals;  // ingredients spent
-        public int potency;
         public PotionQuality quality;
         public int doses, villagersCured;
     }

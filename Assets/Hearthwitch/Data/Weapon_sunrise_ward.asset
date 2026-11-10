@@ -37,7 +37,7 @@ MonoBehaviour:
     count: 0
     pierce: 0
     speed: 0
-    radius: 4
+    radius: 2.1
     duration: 0.25
     tickInterval: 0
     travelTime: 0
@@ -49,6 +49,13 @@ MonoBehaviour:
     throwDistance: 0
     cloudDamage: 0
     cloudRadius: 0
+    splashPercent: 0
+    range: 0
+    fragments: 0
+    fragmentDamage: 0
+    fragmentRange: 0
+    clusterRadius: 0
+    clusterDamage: 0
     cardText: 'Evolved: a steady ward that burns everything inside, 80 damage per second'
   evolvesInto: {fileID: 0}
   evolutionPassive: {fileID: 0}

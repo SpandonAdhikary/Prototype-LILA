@@ -11,6 +11,7 @@ namespace Hearthwitch
         public Vector2 LastMoveDir { get; private set; } = Vector2.right;
 
         Transform visual;
+        float wallTimer;
 
         public void Init(Transform visual) { this.visual = visual; }
 
@@ -24,8 +25,7 @@ namespace Hearthwitch
             float speed = RunContext.Stats.Get(StatType.MoveSpeed);
             Velocity = input * speed;
             transform.position += (Vector3)(Velocity * Time.deltaTime);
-            if (RunContext.ArenaActive)
-                transform.position = RunContext.ClampToArena(transform.position, RunContext.Cfg.witchSize * 0.5f);
+            if (RunContext.ArenaActive) KeepInArena();
 
             if (input.sqrMagnitude > 0.0001f) LastMoveDir = input.normalized;
             if (visual != null && Mathf.Abs(input.x) > 0.01f)
@@ -36,7 +36,23 @@ namespace Hearthwitch
             }
         }
 
-        static Vector2 ReadKeyboard()
+        /// <summary>Keeps the witch inside the boss arena; touching a wall hurts and shoves her back in.</summary>
+        void KeepInArena()
+        {
+            var cfg = RunContext.Cfg;
+            float r = cfg.witchSize * 0.5f;
+            Vector2 p = RunContext.ClampToArena(transform.position, r);
+            wallTimer -= Time.deltaTime;
+            if (RunContext.TouchesArenaWall(p, r, out var inward) && wallTimer <= 0f)
+            {
+                wallTimer = cfg.arenaWallCooldown;
+                RunContext.Health?.TakeDamage(cfg.arenaWallDamage);
+                p = RunContext.ClampToArena(p + inward * cfg.arenaWallPush, r);
+            }
+            transform.position = p;
+        }
+
+        public static Vector2 ReadKeyboard()
         {
             var kb = Keyboard.current;
             if (kb == null) return Vector2.zero;

@@ -23,9 +23,9 @@ MonoBehaviour:
   contactDamage: 15
   xpValue: 15
   knockbackResist: 0.5
-  herbChance: 0.1
-  mushroomChance: 0.1
-  crystalChance: 0.25
+  herbChance: 0.02
+  mushroomChance: 0.02
+  crystalChance: 0.05
   honeyChance: 0.15
   preferredRange: 4
   shotInterval: 2.5
@@ -38,3 +38,25 @@ MonoBehaviour:
   dropHerbs: 10
   dropMushrooms: 6
   dropCrystals: 3
+  phase2At: 0.6
+  phase3At: 0.25
+  phase3SpeedMultiplier: 1.3
+  chargeInterval: 5
+  chargeTelegraph: 1
+  chargeSpeed: 8
+  chargeDuration: 1.5
+  chargeDamage: 25
+  summonEnemy: {fileID: 0}
+  summonInterval: 10
+  summonCount: 6
+  burstInterval: 10
+  burstSpeed: 2.5
+  burstLife: 5
+  burstOffset: 0
+  burstCount: 16
+  ringInterval: 4
+  ringCount: 12
+  mineInterval: 0.8
+  mineRadius: 1.2
+  mineLife: 3
+  mineTickDamage: 5

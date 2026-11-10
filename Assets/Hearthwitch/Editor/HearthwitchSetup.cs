@@ -149,8 +149,7 @@ namespace Hearthwitch.EditorTools
             var flask = Asset<WeaponDef>("Weapon_spore_flask", overwrite, out fill);
             if (fill)
             {
-                flask.id = "spore_flask"; flask.displayName = "Spore Flask"; flask.shortName = "SF";
-                ApplySporeFlaskExplosive(flask);
+                ApplySporeMissile(flask);
             }
             Dirty(flask);
 
@@ -182,15 +181,7 @@ namespace Hearthwitch.EditorTools
                 nova.targeting = TargetRule.Self; nova.startsUnlocked = true;
                 nova.projectileShape = ShapeType.Ring; nova.projectileColor = Hex("FFD966", 0.4f);
                 nova.areaColor = Hex("FFD966", 0.4f);
-                // Persistent aura (Nov 9 request): `cooldown` is the tick interval.
-                nova.levels = new[]
-                {
-                    Pulse(3, 0.5f, 2.5f, 0.3f, "A dawn aura that burns and pushes back nearby enemies"),
-                    Pulse(3, 0.5f, 3.0f, 0.3f, "Aura radius 2.5 to 3.0"),
-                    Pulse(4, 0.5f, 3.0f, 0.3f, "Damage per tick 3 to 4"),
-                    Pulse(4, 0.4f, 3.0f, 0.3f, "Ticks every 0.4 s"),
-                    Pulse(6, 0.4f, 3.75f, 0.5f, "Radius 3.75, damage 6, stronger knockback"),
-                };
+                ApplyDawnNovaLevels(nova);
             }
             Dirty(nova);
 
@@ -230,8 +221,7 @@ namespace Hearthwitch.EditorTools
             var bloom = Asset<WeaponDef>("Weapon_blightbane_bloom", overwrite, out fill);
             if (fill)
             {
-                bloom.id = "blightbane_bloom"; bloom.displayName = "Blightbane Bloom"; bloom.shortName = "BB";
-                ApplyBlightbaneBloomExplosive(bloom);
+                ApplyBlightbaneBarrage(bloom);
             }
             Dirty(bloom);
 
@@ -277,11 +267,12 @@ namespace Hearthwitch.EditorTools
 
             // ---------------- Enemies (GDD section 5)
             // HP tuned so a Thorn Bolt (10 dmg) kills Shamblers and Sporelings in 1 hit and Rotbrutes in 2.
-            var shambler = Enemy("shambler", "Shambler", ShapeType.Circle, "6FA05A", 0.56f, 10, 1.1f, 8, 1, 0f, 0.06f, 0.03f, 0.005f, 0f, overwrite);
-            var sporeling = Enemy("sporeling", "Sporeling", ShapeType.Circle, "C4D84A", 0.35f, 10, 2.0f, 5, 1, 0f, 0.03f, 0f, 0f, 0f, overwrite);
+            // Ingredient drop chances cut to a fifth (Nov 10 economy pass): a run gives about 1.3x what its rescues cost to cure.
+            var shambler = Enemy("shambler", "Shambler", ShapeType.Circle, "6FA05A", 0.56f, 10, 1.1f, 8, 1, 0f, 0.012f, 0.006f, 0.001f, 0f, overwrite);
+            var sporeling = Enemy("sporeling", "Sporeling", ShapeType.Circle, "C4D84A", 0.35f, 10, 2.0f, 5, 1, 0f, 0.006f, 0f, 0f, 0f, overwrite);
             // Rotbrute XP 15 (GDD 5) and Spitter XP 10 (GDD 3) so big enemies are worth hunting (Nov 10 request).
-            var rotbrute = Enemy("rotbrute", "Rotbrute", ShapeType.Square, "7A4A3A", 0.98f, 20, 0.8f, 15, 15, 0.5f, 0.10f, 0.10f, 0.25f, 0.15f, overwrite);
-            var spitter = Enemy("spitter", "Spitter", ShapeType.Diamond, "C46FA0", 0.56f, 30, 0.9f, 4, 10, 0f, 0.08f, 0.08f, 0.05f, 0.03f, overwrite);
+            var rotbrute = Enemy("rotbrute", "Rotbrute", ShapeType.Square, "7A4A3A", 0.98f, 20, 0.8f, 15, 15, 0.5f, 0.02f, 0.02f, 0.05f, 0.15f, overwrite);
+            var spitter = Enemy("spitter", "Spitter", ShapeType.Diamond, "C46FA0", 0.56f, 30, 0.9f, 4, 10, 0f, 0.016f, 0.016f, 0.01f, 0.03f, overwrite);
             if (spitter.behavior != EnemyBehavior.Ranged || overwrite)
             {
                 spitter.behavior = EnemyBehavior.Ranged;
@@ -296,38 +287,18 @@ namespace Hearthwitch.EditorTools
                 boss.fanInterval = 6f; boss.fanCount = 8; boss.fanAngle = 90f;
                 boss.shotDamage = 10f; boss.shotSpeed = 4f; boss.shotLife = 4f;
                 boss.dropHerbs = 10; boss.dropMushrooms = 6; boss.dropCrystals = 3;
+                ApplyBossAggression(boss);
                 Dirty(boss);
             }
-            // Three phases (GDD) plus spore mines; summons are Sporelings. Phase timings use the EnemyDef defaults.
+            // Three phases (GDD) plus spore mines; summons are Sporelings.
             if (boss.summonEnemy == null) { boss.summonEnemy = sporeling; Dirty(boss); }
 
             // ---------------- Spawn table (Spitter and Bloater rows left out of this build)
             var table = Asset<SpawnTable>("SpawnTable_BriarMeadow", overwrite, out fill);
             if (fill)
             {
-                const float End = 9999f;
-                table.entries = new[]
-                {
-                    Entry(0, 30, shambler, 1, 1.2f),
-                    Entry(30, 90, shambler, 2, 1.2f),
-                    Entry(90, 240, shambler, 3, 1.0f),
-                    Entry(45, 120, sporeling, 6, 15f, true),
-                    Entry(120, 240, sporeling, 10, 10f, true),
-                    Entry(120, 240, rotbrute, 1, 15f),
-                    // Spitters arrive in packs (Nov 10 request): XP-rich ranged groups.
-                    Entry(60, 120, spitter, 3, 10f, true),
-                    Entry(120, 240, spitter, 5, 8f, true),
-                    Entry(240, End, spitter, 3, 15f, true),
-                    Entry(240, End, shambler, 1, 1.5f),
-                    Entry(240, End, sporeling, 6, 20f, true),
-                };
-                table.rings = new[]
-                {
-                    new RingEvent { time = 90, enemy = shambler, count = 24, radius = 7f, gapAngleDegrees = 60f },
-                    new RingEvent { time = 150, enemy = shambler, count = 24, radius = 7f, gapAngleDegrees = 60f },
-                    new RingEvent { time = 210, enemy = shambler, count = 30, radius = 7f, gapAngleDegrees = 60f },
-                };
-                table.boss = boss; table.bossTime = 240f; table.victoryTime = 300f; table.maxAlive = 500;
+                ApplyRunTable(table, shambler, sporeling, rotbrute, spitter);
+                table.boss = boss; table.maxAlive = 500;
             }
             Dirty(table);
 
@@ -377,7 +348,7 @@ namespace Hearthwitch.EditorTools
             nova.evolvesInto = ward; nova.evolutionPassive = passives[5]; // Mending
             nova.earlyCardWeightMultiplier = 3f; nova.earlyUntilLevel = 5; Dirty(nova); // offered often early (playtest)
 
-            // Frostdew and Spore Flask are offered more often on level-up cards (Nov 9 request).
+            // Frostdew and Spore Missile are offered more often on level-up cards (Nov 9 request).
             flask.cardWeightMultiplier = 2.5f; Dirty(flask);
             frost.cardWeightMultiplier = 2.5f; Dirty(frost);
 
@@ -416,45 +387,51 @@ namespace Hearthwitch.EditorTools
         };
 
         /// <summary>
-        /// Spore Flask as an explosive (Nov 10 request): flasks per level 1 to 5 (nearest enemy, then
-        /// up/down, + left, + right, then a pentagon), landing 2 u away, blast 60/60/80/80/100 dmg.
+        /// Spore Missile (Nov 10 request, replaces Spore Flask): homing missiles at the nearest enemies that
+        /// detonate on contact and burst into piercing fragments in a full circle. Lock-on range grows 4 to 7 u.
+        /// Missiles 1/1/2/2/3, blast 60/60/80/80/100, fragments 3/3/4/5/6 dealing 20/20/25/30/35.
         /// Public so the live asset can be converted without rebuilding all data.
         /// </summary>
-        public static void ApplySporeFlaskExplosive(WeaponDef flask)
+        public static void ApplySporeMissile(WeaponDef m)
         {
-            flask.id = "spore_flask"; flask.displayName = "Spore Flask"; flask.shortName = "SF";
-            flask.color = Hex("6FCF4F"); flask.kind = WeaponKind.Potion; flask.behavior = WeaponBehavior.Explosive;
-            flask.targeting = TargetRule.Nearest; flask.targetRange = 8f; flask.startsUnlocked = true;
-            flask.projectileShape = ShapeType.Circle; flask.projectileColor = Hex("8FE05F"); flask.projectileSize = 0.35f;
-            flask.areaColor = Hex("6FCF4F", 0.35f);
-            flask.levels = new[]
+            m.id = "spore_flask"; m.displayName = "Spore Missile"; m.shortName = "SM"; // id kept so saves and links stay valid
+            m.color = Hex("6FCF4F"); m.kind = WeaponKind.Spell; m.behavior = WeaponBehavior.Missile;
+            m.targeting = TargetRule.Nearest; m.targetRange = 7f; m.startsUnlocked = true;
+            m.projectileShape = ShapeType.Triangle; m.projectileColor = Hex("8FE05F"); m.projectileSize = 0.4f;
+            m.areaColor = Hex("6FCF4F", 0.35f);
+            m.levels = new[]
             {
-                Blast(60, 1.6f, 1, "Throws an explosive flask at the nearest enemy"),
-                Blast(60, 1.7f, 2, "2 flasks: up and down"),
-                Blast(80, 1.8f, 3, "3 flasks (adds left), damage 80"),
-                Blast(80, 1.9f, 4, "4 flasks: up, down, left and right"),
-                Blast(100, 2.0f, 5, "5 flasks in a pentagon, damage 100"),
+                Missile(60, 1.6f, 1, 4f, 3, 20, "Fires a homing spore missile that bursts into 3 piercing fragments"),
+                Missile(60, 1.7f, 1, 4.75f, 3, 20, "Range 4 to 4.75 u, bigger blast"),
+                Missile(80, 1.8f, 2, 5.5f, 4, 25, "2 missiles, blast 80, 4 fragments (25 dmg)"),
+                Missile(80, 1.9f, 2, 6.25f, 5, 30, "Range 6.25 u, 5 fragments (30 dmg)"),
+                Missile(100, 2.0f, 3, 7f, 6, 35, "3 missiles, blast 100, range 7 u, 6 fragments (35 dmg)"),
             };
         }
 
-        /// <summary>Blightbane Bloom: pentagon of 5 blasts (120 dmg) that each leave a 5 s cloud (10 per 0.5 s).</summary>
-        public static void ApplyBlightbaneBloomExplosive(WeaponDef bloom)
+        static WeaponLevel Missile(float dmg, float radius, int count, float range, int fragments, float fragDmg, string text) => new WeaponLevel
         {
-            bloom.id = "blightbane_bloom"; bloom.displayName = "Blightbane Bloom"; bloom.shortName = "BB";
-            bloom.color = Hex("A6F06F"); bloom.kind = WeaponKind.Potion; bloom.behavior = WeaponBehavior.Explosive;
-            bloom.targeting = TargetRule.Nearest; bloom.targetRange = 8f; bloom.startsUnlocked = false; bloom.isEvolution = true;
-            bloom.projectileShape = ShapeType.Circle; bloom.projectileColor = Hex("C8FF8A"); bloom.projectileSize = 0.4f;
-            bloom.areaColor = Hex("A6F06F", 0.38f);
-            var l = Blast(120, 2.0f, 5, "Evolved: 5 blasts that leave spore clouds for 5 s");
-            l.cooldown = 2f;
-            l.cloudDamage = 10f; l.cloudRadius = 2.2f; l.duration = 5f; l.tickInterval = 0.5f;
-            bloom.levels = new[] { l };
-        }
-
-        static WeaponLevel Blast(float dmg, float radius, int count, string text) => new WeaponLevel
-        {
-            damage = dmg, cooldown = 2.5f, count = count, radius = radius, travelTime = 0.5f, throwDistance = 2f, cardText = text
+            damage = dmg, cooldown = 2.5f, count = count, radius = radius, speed = 7f, range = range,
+            fragments = fragments, fragmentDamage = fragDmg, fragmentRange = 2.5f, cardText = text
         };
+
+        /// <summary>
+        /// Blightbane Barrage (Spore Missile 5 + Reach): cluster missiles. 3 missiles, blast 120, 8 fragments
+        /// (40 dmg, 3 u) that each explode where they stop (0.9 u, 40 dmg) and leave a 0.9 u puddle
+        /// dealing 5 every 0.5 s for 2 s.
+        /// </summary>
+        public static void ApplyBlightbaneBarrage(WeaponDef e)
+        {
+            e.id = "blightbane_bloom"; e.displayName = "Blightbane Barrage"; e.shortName = "BB"; // id kept for saves and links
+            e.color = Hex("A6F06F"); e.kind = WeaponKind.Spell; e.behavior = WeaponBehavior.Missile;
+            e.targeting = TargetRule.Nearest; e.targetRange = 7.5f; e.startsUnlocked = false; e.isEvolution = true;
+            e.projectileShape = ShapeType.Triangle; e.projectileColor = Hex("C8FF8A"); e.projectileSize = 0.5f;
+            e.areaColor = Hex("A6F06F", 0.38f);
+            var l = Missile(120, 2.0f, 3, 7.5f, 8, 40, "Evolved: cluster missiles; every fragment explodes and leaves a toxic puddle");
+            l.cooldown = 2f; l.fragmentRange = 3f; l.clusterRadius = 0.9f; l.clusterDamage = 40f;
+            l.cloudRadius = 0.9f; l.duration = 2f; l.tickInterval = 0.5f; l.cloudDamage = 5f;
+            e.levels = new[] { l };
+        }
 
         static WeaponLevel Cloud(float tick, float cd, int count, float radius, float life, string text) => new WeaponLevel
         {
@@ -534,6 +511,23 @@ namespace Hearthwitch.EditorTools
         /// Sunrise Ward (Dawn Nova 5 + Mending): no pulse, no knockback. A 4 u steady aura that burns
         /// everything inside for 20 damage every 0.25 s (80 per second) from the moment it enters.
         /// </summary>
+        /// <summary>
+        /// Dawn Nova levels. Persistent aura (Nov 9 request): `cooldown` is the tick interval.
+        /// Radius tops out at the outer edge of the Moonlight Wisps (orbit 1.6 u + wisp 0.5 u = 2.1 u) after playtest
+        /// (was 2.5 / 3 / 3 / 3 / 3.75).
+        /// </summary>
+        public static void ApplyDawnNovaLevels(WeaponDef nova)
+        {
+            nova.levels = new[]
+            {
+                Pulse(3, 0.5f, 1.6f, 0.3f, "A dawn aura that burns and pushes back nearby enemies"),
+                Pulse(3, 0.5f, 1.8f, 0.3f, "Aura radius 1.6 to 1.8"),
+                Pulse(4, 0.5f, 1.8f, 0.3f, "Damage per tick 3 to 4"),
+                Pulse(4, 0.4f, 1.8f, 0.3f, "Ticks every 0.4 s"),
+                Pulse(6, 0.4f, 2.1f, 0.5f, "Radius 2.1, damage 6, stronger knockback"),
+            };
+        }
+
         public static void ApplySunriseWard(WeaponDef ward)
         {
             ward.id = "sunrise_ward"; ward.displayName = "Sunrise Ward"; ward.shortName = "SU";
@@ -542,7 +536,7 @@ namespace Hearthwitch.EditorTools
             ward.steadyAura = true;
             ward.projectileShape = ShapeType.Ring; ward.projectileColor = Hex("FFE9A0", 0.4f);
             ward.areaColor = Hex("FFD966", 0.45f);
-            ward.levels = new[] { Pulse(20, 0.25f, 4f, 0f, "Evolved: a steady ward that burns everything inside, 80 damage per second") };
+            ward.levels = new[] { Pulse(20, 0.25f, 2.1f, 0f, "Evolved: a steady ward that burns everything inside, 80 damage per second") }; // radius = wisps' outer edge (was 4)
         }
 
         /// <summary>Rimefrost Vial: Frostdew level 5, but everything inside a puddle on impact freezes for 3 s (not bosses).</summary>
@@ -642,6 +636,70 @@ namespace Hearthwitch.EditorTools
             }
             Dirty(e);
             return e;
+        }
+
+        /// <summary>
+        /// 7-minute run (Nov 10 request): boss at 7:00, the warning 30 s earlier (BalanceConfig).
+        /// Non-basic enemies spawn 50% more often than the original table (interval / 1.5) and arrive earlier
+        /// for more early-mid variety: Sporelings from 0:20, Spitters from 0:40, Rotbrutes from 1:15.
+        /// 4:00 to 7:00 escalates with bigger packs, more Rotbrutes and a ring every minute.
+        /// Public so the live asset can be converted without rebuilding all data.
+        /// </summary>
+        public static void ApplyRunTable(SpawnTable table, EnemyDef shambler, EnemyDef sporeling, EnemyDef rotbrute, EnemyDef spitter)
+        {
+            const float End = 9999f, Boss = 420f, Faster = 1.5f;
+            table.entries = new[]
+            {
+                // Basic Shamblers: unchanged rates, the last phase runs to the boss.
+                Entry(0, 30, shambler, 1, 1.2f),
+                Entry(30, 90, shambler, 2, 1.2f),
+                Entry(90, Boss, shambler, 3, 1.0f),
+                // Sporeling packs (from 0:20, was 0:45)
+                Entry(20, 120, sporeling, 6, 15f / Faster, true),
+                Entry(120, 240, sporeling, 10, 10f / Faster, true),
+                Entry(240, 330, sporeling, 12, 10f / Faster, true),
+                Entry(330, Boss, sporeling, 14, 8f / Faster, true),
+                // Rotbrutes (from 1:15, was 2:00)
+                Entry(75, 240, rotbrute, 1, 15f / Faster),
+                Entry(240, 330, rotbrute, 2, 15f / Faster),
+                Entry(330, Boss, rotbrute, 3, 15f / Faster),
+                // Spitter packs (from 0:40, was 1:00)
+                Entry(40, 120, spitter, 3, 10f / Faster, true),
+                Entry(120, 240, spitter, 5, 8f / Faster, true),
+                Entry(240, 330, spitter, 6, 8f / Faster, true),
+                Entry(330, Boss, spitter, 7, 7f / Faster, true),
+                // After 7:00 (if the boss is not up yet) a light trickle.
+                Entry(Boss, End, shambler, 1, 1.5f),
+                Entry(Boss, End, sporeling, 6, 20f / Faster, true),
+                Entry(Boss, End, spitter, 3, 15f / Faster, true),
+            };
+            table.rings = new[]
+            {
+                new RingEvent { time = 90, enemy = shambler, count = 24, radius = 7f, gapAngleDegrees = 60f },
+                new RingEvent { time = 150, enemy = shambler, count = 24, radius = 7f, gapAngleDegrees = 60f },
+                new RingEvent { time = 210, enemy = shambler, count = 30, radius = 7f, gapAngleDegrees = 60f },
+                new RingEvent { time = 270, enemy = shambler, count = 34, radius = 7f, gapAngleDegrees = 55f },
+                new RingEvent { time = 330, enemy = shambler, count = 38, radius = 7f, gapAngleDegrees = 50f },
+                new RingEvent { time = 390, enemy = shambler, count = 42, radius = 7f, gapAngleDegrees = 45f },
+            };
+            table.bossTime = Boss;
+            table.victoryTime = Boss + 60f;
+        }
+
+        /// <summary>
+        /// More aggressive boss (Nov 10 playtest): charges from phase 1, every attack timer about 40% shorter,
+        /// a 0.7 s charge wind-up, and 30% faster movement. Phase 3 shortens the timers further.
+        /// </summary>
+        public static void ApplyBossAggression(EnemyDef b)
+        {
+            b.moveSpeed = 2.9f;               // was 2.2
+            b.fanInterval = 3.5f;             // was 6
+            b.chargeInterval = 3f;            // was 5
+            b.chargeTelegraph = 0.7f;         // was 1
+            b.chargeDuration = 1f;            // was 1.5: the 7 x 12 arena is small
+            b.summonInterval = 6f;            // was 10
+            b.burstInterval = 6f;             // was 10
+            b.ringInterval = 2.5f;            // was 4
         }
 
         static SpawnEntry Entry(float start, float end, EnemyDef e, int count, float interval, bool pack = false) =>

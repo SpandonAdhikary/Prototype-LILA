@@ -22,6 +22,16 @@ namespace Hearthwitch.Tests
         }
 
         [Test]
+        public void EnemyHp_GrowsEightPercentPerWitchLevelAboveTen()
+        {
+            Assert.AreEqual(1f, cfg.LevelHpMultiplier(1), 1e-4f);
+            Assert.AreEqual(1f, cfg.LevelHpMultiplier(10), 1e-4f);
+            Assert.AreEqual(1.08f, cfg.LevelHpMultiplier(11), 1e-4f);
+            Assert.AreEqual(1.8f, cfg.LevelHpMultiplier(20), 1e-4f);
+            Assert.AreEqual(2.84f, cfg.LevelHpMultiplier(33), 1e-4f);
+        }
+
+        [Test]
         public void BaseStats_MatchGdd()
         {
             var s = new PlayerStats(cfg);

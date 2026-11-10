@@ -64,7 +64,9 @@ namespace Hearthwitch
         void LateUpdate()
         {
             if (target == null) return;
-            var goal = new Vector3(target.position.x, target.position.y, -10f);
+            // During the boss fight the camera holds on the arena, which fits the view.
+            Vector2 focus = RunContext.ArenaActive ? RunContext.ArenaCenter : (Vector2)target.position;
+            var goal = new Vector3(focus.x, focus.y, -10f);
             basePos = Vector3.SmoothDamp(basePos, goal, ref vel, 0.1f);
             Vector3 offset = Vector3.zero;
             if (shakeTime > 0f)

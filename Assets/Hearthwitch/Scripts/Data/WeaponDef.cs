@@ -64,6 +64,12 @@ namespace Hearthwitch
         public float cloudDamage;     // explosives: lingering cloud damage per tick (0 = no cloud)
         public float cloudRadius;     // explosives: lingering cloud radius
         public float splashPercent;   // familiar level 2: share of damage dealt to enemies behind the target (radius = reach)
+        public float range;           // missiles: lock-on range in u (they fly up to 1.5x this before detonating)
+        public int fragments;         // missiles: sub-munitions burst out in a full circle on detonation
+        public float fragmentDamage;  // missiles: damage each fragment deals to every enemy it passes through
+        public float fragmentRange;   // missiles: how far fragments fly, in u
+        public float clusterRadius;   // missiles: small blast where each fragment stops (0 = none)
+        public float clusterDamage;   // missiles: damage of that small blast
         public string cardText;       // one line shown on the level-up card
     }
 }

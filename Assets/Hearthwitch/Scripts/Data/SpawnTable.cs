@@ -9,8 +9,8 @@ namespace Hearthwitch
         public SpawnEntry[] entries;
         public RingEvent[] rings;
         public EnemyDef boss;
-        public float bossTime = 240f;    // 4:00
-        public float victoryTime = 300f; // 5:00
+        public float bossTime = 420f;    // 7:00
+        public float victoryTime = 480f; // unused: the run ends when the boss or the witch dies
         public int maxAlive = 500;
 
         [Header("Minimum population: a gentle start, then an overwhelming ramp")]

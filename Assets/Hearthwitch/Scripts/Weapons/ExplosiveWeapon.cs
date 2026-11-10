@@ -4,9 +4,9 @@ using UnityEngine;
 namespace Hearthwitch
 {
     /// <summary>
-    /// Spore Flask (explosive): each throw lobs `count` flasks that explode on landing for `damage`
-    /// in `radius`. One flask aims at the nearest on-screen enemy; two or more use ThrowPatterns
-    /// around the witch, each landing `throwDistance` away. With `cloudDamage` above 0 (the evolution),
+    /// Lobbed explosive (formerly Spore Flask; no weapon uses it now): each throw lobs `count` flasks that explode on landing for `damage`
+    /// in `radius`, thrown where the witch aims (her movement direction; the nearest enemy when she
+    /// stands still). Two or more use ThrowPatterns turned to face the aim, each landing `throwDistance` away. With `cloudDamage` above 0 (the evolution),
     /// each impact also leaves a cloud that ticks for `duration` seconds.
     /// </summary>
     public class ExplosiveWeapon : Weapon
@@ -24,8 +24,16 @@ namespace Hearthwitch
             if (nearest == null) return false;
 
             int count = Mathf.Clamp(lvl.count, 1, 5);
-            if (count == 1) { Throw(from, nearest.Pos, lvl); return true; }
-            ThrowPatterns.Points(count, from, lvl.throwDistance > 0f ? lvl.throwDistance : 2f, Def.patternRotation, points);
+            float distance = lvl.throwDistance > 0f ? lvl.throwDistance : 2f;
+            bool moving = RunContext.Player.Velocity.sqrMagnitude > 0.01f;
+            Vector2 aim = ThrowPatterns.AimDirection(from, nearest);
+            if (count == 1)
+            {
+                // Moving: lob it ahead along the aim. Standing still: straight onto the nearest enemy.
+                Throw(from, moving ? from + aim * distance : nearest.Pos, lvl);
+                return true;
+            }
+            ThrowPatterns.Points(count, from, distance, ThrowPatterns.RotationFor(aim, Def.patternRotation), points);
             foreach (var p in points) Throw(from, p, lvl);
             return true;
         }

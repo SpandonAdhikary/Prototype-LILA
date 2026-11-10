@@ -13,16 +13,16 @@ MonoBehaviour:
   m_Name: Weapon_blightbane_bloom
   m_EditorClassIdentifier: Hearthwitch::Hearthwitch.WeaponDef
   id: blightbane_bloom
-  displayName: Blightbane Bloom
+  displayName: Blightbane Barrage
   shortName: BB
   color: {r: 0.6509804, g: 0.9411765, b: 0.43529412, a: 1}
-  kind: 1
-  behavior: 5
+  kind: 0
+  behavior: 7
   targeting: 0
-  targetRange: 8
-  projectileShape: 0
+  targetRange: 7.5
+  projectileShape: 3
   projectileColor: {r: 0.78431374, g: 1, b: 0.5411765, a: 1}
-  projectileSize: 0.4
+  projectileSize: 0.5
   areaColor: {r: 0.6509804, g: 0.9411765, b: 0.43529412, a: 0.38}
   startsUnlocked: 0
   usesSlot: 1
@@ -34,22 +34,29 @@ MonoBehaviour:
   levels:
   - damage: 120
     cooldown: 2
-    count: 5
+    count: 3
     pierce: 0
-    speed: 0
+    speed: 7
     radius: 2
-    duration: 5
+    duration: 2
     tickInterval: 0.5
-    travelTime: 0.5
+    travelTime: 0
     restTime: 0
     slowPercent: 0
     freezeTime: 0
     knockback: 0
     spreadAngle: 0
-    throwDistance: 2
-    cloudDamage: 10
-    cloudRadius: 2.2
-    cardText: 'Evolved: 5 blasts that leave spore clouds for 5 s'
+    throwDistance: 0
+    cloudDamage: 5
+    cloudRadius: 0.9
+    splashPercent: 0
+    range: 7.5
+    fragments: 8
+    fragmentDamage: 40
+    fragmentRange: 3
+    clusterRadius: 0.9
+    clusterDamage: 40
+    cardText: 'Evolved: cluster missiles; every fragment explodes and leaves a toxic puddle'
   evolvesInto: {fileID: 0}
   evolutionPassive: {fileID: 0}
   evolveAtLevel: 0

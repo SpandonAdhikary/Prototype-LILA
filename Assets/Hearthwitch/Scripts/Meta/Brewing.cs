@@ -2,43 +2,58 @@ using UnityEngine;
 
 namespace Hearthwitch
 {
-    /// <summary>Turns a chosen ingredient load into a potion. Swap in a match-3 resolver later.</summary>
+    /// <summary>Turns a chosen number of doses (and crystals) into a potion. Swap in a match-3 resolver later.</summary>
     public interface IBrewResolver
     {
-        BrewResult Resolve(DiseaseDef disease, int herbs, int mushrooms, int crystals, int infectedWaiting);
+        BrewResult Resolve(DiseaseDef disease, int doses, int crystals, int infectedWaiting);
     }
 
+    /// <summary>Dose costs: herbs and mushrooms per dose; each crystal saves some herbs.</summary>
     public static class BrewMath
     {
-        public static int Potency(DiseaseDef d, int herbs, int mushrooms, int crystals) =>
-            herbs * d.herbPotency + mushrooms * d.mushroomPotency + crystals * d.crystalPotency;
+        public static int HerbCost(DiseaseDef d, int doses, int crystals) =>
+            Mathf.Max(0, doses * d.herbsPerDose - crystals * d.herbsSavedPerCrystal);
 
-        public static int Doses(DiseaseDef d, int potency)
+        public static int MushroomCost(DiseaseDef d, int doses) => doses * d.mushroomsPerDose;
+
+        /// <summary>Crystals that still save herbs for this many doses, capped by the brew limit and what you own.</summary>
+        public static int MaxCrystals(DiseaseDef d, int doses, int crystalsOwned)
         {
-            if (potency < d.MinPotency) return 0;
-            int extra = (potency - d.MinPotency) / Mathf.Max(1, d.potencyPerDose);
-            return Mathf.Min(d.maxDoses, d.baseDoses + extra);
+            int useful = d.herbsSavedPerCrystal > 0
+                ? Mathf.CeilToInt(doses * d.herbsPerDose / (float)d.herbsSavedPerCrystal)
+                : 0;
+            return Mathf.Max(0, Mathf.Min(useful, Mathf.Min(d.maxCrystalExtra, crystalsOwned)));
         }
 
-        public static bool RecipeMet(DiseaseDef d, int herbs, int mushrooms) =>
-            herbs >= d.recipeHerbs && mushrooms >= d.recipeMushrooms;
+        /// <summary>Most doses you can afford with these crystals, never more than the villagers waiting.</summary>
+        public static int MaxDoses(DiseaseDef d, int herbs, int mushrooms, int crystals, int waiting)
+        {
+            int byMush = d.mushroomsPerDose > 0 ? mushrooms / d.mushroomsPerDose : int.MaxValue;
+            int byHerb = d.herbsPerDose > 0 ? (herbs + crystals * d.herbsSavedPerCrystal) / d.herbsPerDose : int.MaxValue;
+            return Mathf.Max(0, Mathf.Min(waiting, Mathf.Min(byMush, byHerb)));
+        }
+
+        public static bool CanAfford(DiseaseDef d, int doses, int crystals, ProfileData p) =>
+            doses > 0 && p.herbs >= HerbCost(d, doses, crystals) && p.mushrooms >= MushroomCost(d, doses) && p.crystals >= crystals;
     }
 
-    /// <summary>One-click brew: the result follows directly from the ingredients.</summary>
+    /// <summary>One-click brew: exactly the doses you pick, each curing one waiting villager.</summary>
     public class InstantBrewResolver : IBrewResolver
     {
-        public BrewResult Resolve(DiseaseDef d, int herbs, int mushrooms, int crystals, int infectedWaiting)
+        public BrewResult Resolve(DiseaseDef d, int doses, int crystals, int infectedWaiting)
         {
-            int potency = BrewMath.Potency(d, herbs, mushrooms, crystals);
-            int doses = BrewMath.RecipeMet(d, herbs, mushrooms) ? BrewMath.Doses(d, potency) : 0;
+            doses = Mathf.Max(0, doses);
+            int cured = Mathf.Min(doses, Mathf.Max(0, infectedWaiting));
             return new BrewResult
             {
                 diseaseLevel = d.level,
-                herbs = herbs, mushrooms = mushrooms, crystals = crystals,
-                potency = potency,
+                herbs = BrewMath.HerbCost(d, doses, crystals),
+                mushrooms = BrewMath.MushroomCost(d, doses),
+                crystals = crystals,
                 doses = doses,
-                quality = doses <= 0 ? PotionQuality.Spoiled : doses >= d.maxDoses ? PotionQuality.Perfect : PotionQuality.Good,
-                villagersCured = Mathf.Min(doses, Mathf.Max(0, infectedWaiting)),
+                // Perfect when the brew cures everyone waiting.
+                quality = doses <= 0 ? PotionQuality.Spoiled : cured >= infectedWaiting ? PotionQuality.Perfect : PotionQuality.Good,
+                villagersCured = cured,
             };
         }
     }

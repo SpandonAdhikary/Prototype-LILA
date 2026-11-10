@@ -84,12 +84,18 @@ namespace Hearthwitch
         {
             if (c.Passive != null)
             {
+                // Prefer a weapon the player owns, so the hint (and the weight boost) matches their build.
+                WeaponDef match = null;
                 foreach (var w in weapons)
                 {
                     if (w == null || w.isEvolution || w.evolvesInto == null || w.evolutionPassive != c.Passive) continue;
-                    c.EvoHintActive = inventory.Get(w) != null;
-                    c.EvoHint = $"Evolves {w.displayName} into {w.evolvesInto.displayName}" + (c.EvoHintActive ? " (you have it)" : "");
-                    return;
+                    if (match == null || inventory.Get(w) != null) match = w;
+                    if (inventory.Get(w) != null) break;
+                }
+                if (match != null)
+                {
+                    c.EvoHintActive = inventory.Get(match) != null;
+                    c.EvoHint = $"Evolves {match.displayName} into {match.evolvesInto.displayName}" + (c.EvoHintActive ? " (you have it)" : "");
                 }
             }
             else if (c.Weapon != null && c.Weapon.evolvesInto != null && c.Weapon.evolutionPassive != null)
@@ -119,7 +125,46 @@ namespace Hearthwitch
                 if (c.Weapon.earlyUntilLevel > 0 && PlayerLevel <= c.Weapon.earlyUntilLevel)
                     w *= Mathf.Max(0f, c.Weapon.earlyCardWeightMultiplier);
             }
+            if (IsEvoPartner(c)) w *= Mathf.Max(0f, cfg.evoPartnerWeightMultiplier);
             return Mathf.Max(0f, w);
+        }
+
+        /// <summary>
+        /// True when the card brings an evolution closer and the other half is already owned:
+        /// a new passive that evolves an owned weapon, or a weapon (new, or below its evolve level)
+        /// whose evolution passive is owned.
+        /// </summary>
+        bool IsEvoPartner(Card c)
+        {
+            if (!c.EvoHintActive) return false;
+            switch (c.Type)
+            {
+                case CardType.NewPassive:
+                case CardType.NewWeapon:
+                    return true;
+                case CardType.WeaponUpgrade:
+                    var owned = inventory.Get(c.Weapon);
+                    return owned != null && owned.Level < c.Weapon.EvolveLevel;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>
+        /// The missing passive of a weapon already at its evolve level, as a New passive card from the pool
+        /// (needs a free passive slot), or null.
+        /// </summary>
+        Card MissingEvoPassive(List<Card> pool)
+        {
+            foreach (var w in inventory.Weapons)
+            {
+                var d = w.Def;
+                if (d.evolvesInto == null || d.evolutionPassive == null || w.Level < d.EvolveLevel) continue;
+                if (inventory.Get(d.evolutionPassive) != null) continue;
+                var card = pool.Find(c => c.Type == CardType.NewPassive && c.Passive == d.evolutionPassive);
+                if (card != null) return card;
+            }
+            return null;
         }
 
         bool OwnsEvolutionOf(WeaponDef d) => d.evolvesInto != null && inventory.Get(d.evolvesInto) != null;
@@ -142,7 +187,8 @@ namespace Hearthwitch
         }
 
         /// <summary>
-        /// Draws `count` distinct cards by weight; a ready evolution takes the first slot and counts as one.
+        /// Draws `count` distinct cards by weight; a ready evolution takes the first slot and counts as one,
+        /// and a missing evolution passive (weapon already at its evolve level) is always included.
         /// Cards in `avoid` (the previous draw, for rerolls) are skipped when enough others exist.
         /// Any shortfall becomes Restorative Tea.
         /// </summary>
@@ -152,6 +198,9 @@ namespace Hearthwitch
             var picked = new List<Card>(count);
             var evo = EvolutionCard();
             if (evo != null) picked.Add(evo);
+            // A weapon waiting on its passive always gets that passive offered (rerolls included).
+            var needed = picked.Count < count ? MissingEvoPassive(pool) : null;
+            if (needed != null) { picked.Add(needed); pool.Remove(needed); }
             if (avoid != null)
             {
                 var kept = pool.FindAll(c => !avoid.Exists(a => a.SameChoiceAs(c)));
