@@ -28,44 +28,11 @@ MonoBehaviour:
   usesSlot: 0
   patternRotation: 0
   cardWeightMultiplier: 1
+  earlyCardWeightMultiplier: 1
+  earlyUntilLevel: 0
+  steadyAura: 0
   levels:
-  - damage: 12
-    cooldown: 2
-    count: 1
-    pierce: 0
-    speed: 14
-    radius: 0
-    duration: 0
-    tickInterval: 0
-    travelTime: 0
-    restTime: 0
-    slowPercent: 0
-    freezeTime: 0
-    knockback: 0
-    spreadAngle: 0
-    throwDistance: 0
-    cloudDamage: 0
-    cloudRadius: 0
-    cardText: A cat that pounces through enemies
-  - damage: 18
-    cooldown: 2
-    count: 1
-    pierce: 0
-    speed: 14
-    radius: 0
-    duration: 0
-    tickInterval: 0
-    travelTime: 0
-    restTime: 0
-    slowPercent: 0
-    freezeTime: 0
-    knockback: 0
-    spreadAngle: 0
-    throwDistance: 0
-    cloudDamage: 0
-    cloudRadius: 0
-    cardText: Damage 12 to 18
-  - damage: 18
+  - damage: 15
     cooldown: 1.6
     count: 1
     pierce: 0
@@ -82,11 +49,31 @@ MonoBehaviour:
     throwDistance: 0
     cloudDamage: 0
     cloudRadius: 0
-    cardText: Cooldown 2 s to 1.6 s
+    splashPercent: 0
+    cardText: Pounces on one enemy
+  - damage: 18
+    cooldown: 1.6
+    count: 1
+    pierce: 1
+    speed: 14
+    radius: 2
+    duration: 0
+    tickInterval: 0
+    travelTime: 0
+    restTime: 0
+    slowPercent: 0
+    freezeTime: 0
+    knockback: 0
+    spreadAngle: 0
+    throwDistance: 0
+    cloudDamage: 0
+    cloudRadius: 0
+    splashPercent: 0.5
+    cardText: Pounces on one enemy and slashes those behind it
   - damage: 24
-    cooldown: 1.6
+    cooldown: 1.4
     count: 2
-    pierce: 0
+    pierce: 2
     speed: 14
     radius: 0
     duration: 0
@@ -100,25 +87,8 @@ MonoBehaviour:
     throwDistance: 0
     cloudDamage: 0
     cloudRadius: 0
-    cardText: Damage 24, 2 pounces per attack
-  - damage: 30
-    cooldown: 1.2
-    count: 3
-    pierce: 0
-    speed: 14
-    radius: 0
-    duration: 0
-    tickInterval: 0
-    travelTime: 0
-    restTime: 0
-    slowPercent: 0
-    freezeTime: 0
-    knockback: 0
-    spreadAngle: 0
-    throwDistance: 0
-    cloudDamage: 0
-    cloudRadius: 0
-    cardText: Damage 30, 3 pounces, cooldown 1.2 s
+    splashPercent: 0
+    cardText: Pounces through every enemy in its path, twice
   evolvesInto: {fileID: 0}
   evolutionPassive: {fileID: 0}
   evolveAtLevel: 0

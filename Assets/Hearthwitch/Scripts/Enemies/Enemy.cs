@@ -29,6 +29,7 @@ namespace Hearthwitch
         public bool CustomMovement; // the boss moves itself
         public int Index;           // slot in EnemyManager.Active
         public float SlowFactor = 1f, SlowTimer, FreezeTimer;
+        public float ShotTimer;     // ranged enemies: time to next shot
         float lastFlashAt = -1f;
 
         public bool IsAlive => Alive;

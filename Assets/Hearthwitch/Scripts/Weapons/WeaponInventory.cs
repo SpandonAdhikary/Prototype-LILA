@@ -71,6 +71,7 @@ namespace Hearthwitch
             if (i < 0 || !CanEvolve(Weapons[i])) return;
             var evolved = Weapon.Create(from.evolvesInto);
             if (evolved == null) return;
+            Weapons[i].OnRemoved();
             Weapons[i] = evolved;
             Changed?.Invoke();
         }

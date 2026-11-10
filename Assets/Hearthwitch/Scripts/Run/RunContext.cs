@@ -16,10 +16,25 @@ namespace Hearthwitch
         public static WeaponInventory Inventory;
         public static XPSystem XP;
 
+        // Boss arena: while active, the witch and every enemy are kept inside this circle.
+        public static bool ArenaActive;
+        public static UnityEngine.Vector2 ArenaCenter;
+        public static float ArenaRadius;
+
+        /// <summary>Keeps a point inside the arena (minus the body radius). Returns the point unchanged when no arena.</summary>
+        public static UnityEngine.Vector2 ClampToArena(UnityEngine.Vector2 p, float bodyRadius)
+        {
+            if (!ArenaActive) return p;
+            var d = p - ArenaCenter;
+            float max = UnityEngine.Mathf.Max(0f, ArenaRadius - bodyRadius);
+            return d.sqrMagnitude > max * max ? ArenaCenter + d.normalized * max : p;
+        }
+
         public static void Clear()
         {
             Db = null; Cfg = null; Run = null; Player = null; Health = null; Stats = null; CameraRig = null;
             Enemies = null; Combat = null; Pickups = null; Inventory = null; XP = null;
+            ArenaActive = false;
         }
     }
 }

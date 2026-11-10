@@ -59,6 +59,7 @@ namespace Hearthwitch
             e.Knock = Vector2.zero;
             e.Flash = 0f;
             e.SlowFactor = 1f; e.SlowTimer = 0f; e.FreezeTimer = 0f;
+            e.ShotTimer = def.shotInterval * Random.Range(0.5f, 1f); // stagger the first shots
             e.Sr.color = def.color;
             e.Alive = true;
             e.CustomMovement = boss;
@@ -101,6 +102,17 @@ namespace Hearthwitch
         public void CureAll()
         {
             for (int i = Active.Count - 1; i >= 0; i--) Kill(Active[i], false);
+        }
+
+        /// <summary>Cures every regular enemy (not the boss), with drops, when the boss arena forms.</summary>
+        public void CureAllExceptBoss()
+        {
+            for (int i = Active.Count - 1; i >= 0; i--)
+            {
+                if (i >= Active.Count) continue;
+                var e = Active[i];
+                if (e != Boss) Kill(e, true);
+            }
         }
 
         /// <summary>Knocks enemies within 5 u away from a point (revive).</summary>
@@ -237,16 +249,32 @@ namespace Hearthwitch
                 {
                     Vector2 toPlayer = player - pos;
                     float dist2 = toPlayer.sqrMagnitude;
-                    if (dist2 > relocate2)
+                    if (dist2 > relocate2 && !RunContext.ArenaActive)
                     {
                         e.Pos = RunContext.Run.RandomRingPoint();
                         continue;
                     }
                     Vector2 move = dist2 > 0.0001f ? toPlayer / Mathf.Sqrt(dist2) * (e.Speed * e.MoveFactor) : Vector2.zero;
+                    if (e.Def.behavior == EnemyBehavior.Ranged)
+                    {
+                        // Spitter: approach to preferredRange, stop, and fire a spore every shotInterval.
+                        float range = e.Def.preferredRange;
+                        if (dist2 <= range * range) move = Vector2.zero;
+                        if (e.FreezeTimer <= 0f)
+                        {
+                            e.ShotTimer -= dt;
+                            if (e.ShotTimer <= 0f && dist2 <= (range + 1f) * (range + 1f))
+                            {
+                                e.ShotTimer = e.Def.shotInterval;
+                                RunContext.Combat?.FireEnemyShot(pos, toPlayer, e.Def.shotSpeed, e.Def.shotDamage, e.Def.shotLife);
+                            }
+                        }
+                    }
                     // Separation resolves half the overlap each frame (position push, capped to avoid jitter).
                     Vector2 sep = Vector2.ClampMagnitude(Separation(e, pos) * 0.5f, 0.12f);
                     pos += move * dt + e.Knock * dt + sep;
                     e.Knock *= decay;
+                    if (RunContext.ArenaActive) pos = RunContext.ClampToArena(pos, e.Radius);
                     e.Pos = pos;
                 }
 
@@ -262,6 +290,7 @@ namespace Hearthwitch
         Vector2 Separation(Enemy e, Vector2 pos)
         {
             Vector2 push = Vector2.zero;
+            float gap = RunContext.Cfg != null ? RunContext.Cfg.enemyMinGap : 0f;
             int cx = Cell(pos.x), cy = Cell(pos.y);
             for (int y = cy - 1; y <= cy + 1; y++)
             for (int x = cx - 1; x <= cx + 1; x++)
@@ -271,7 +300,8 @@ namespace Hearthwitch
                 {
                     if (o == e) continue;
                     Vector2 d = pos - o.Pos;
-                    float min = (e.Radius + o.Radius) * 0.9f;
+                    // Bodies plus a minimum gap, so there are lanes between enemies.
+                    float min = e.Radius + o.Radius + gap;
                     float m2 = d.sqrMagnitude;
                     if (m2 >= min * min) continue;
                     if (m2 < 0.000001f) { push += Random.insideUnitCircle * 0.05f; continue; }

@@ -28,6 +28,9 @@ MonoBehaviour:
   usesSlot: 1
   patternRotation: 0
   cardWeightMultiplier: 1
+  earlyCardWeightMultiplier: 1
+  earlyUntilLevel: 0
+  steadyAura: 0
   levels:
   - damage: 10
     cooldown: 3.5
@@ -43,7 +46,7 @@ MonoBehaviour:
     freezeTime: 3
     knockback: 0
     spreadAngle: 0
-    throwDistance: 2
+    throwDistance: 3.5
     cloudDamage: 0
     cloudRadius: 0
     cardText: 'Evolved: puddles freeze enemies solid for 3 s, then slow 80%'

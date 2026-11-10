@@ -76,6 +76,63 @@ namespace Hearthwitch
             shots.Add(shot);
         }
 
+        /// <summary>Toxic puddle that damages only the witch (boss spore mines).</summary>
+        class Hazard
+        {
+            public SpriteRenderer Sr;
+            public Vector2 Pos;
+            public float Radius, Life, MaxLife, TickTimer, Damage;
+        }
+
+        static readonly Color HazardColor = new Color32(0x8A, 0x5F, 0xB0, 0x66);
+        readonly List<Hazard> hazards = new List<Hazard>(32);
+        Pool<Hazard> hazardPool;
+
+        public void SpawnHazard(Vector2 pos, float radius, float life, float tickDamage)
+        {
+            if (hazardPool == null)
+                hazardPool = new Pool<Hazard>(
+                    () => new Hazard { Sr = ShapeLibrary.MakeSprite("ToxicPuddle", ShapeType.Circle, HazardColor, 1f, Sorting.Ground, root) },
+                    h => h.Sr.gameObject.SetActive(true), h => h.Sr.gameObject.SetActive(false));
+            var z = hazardPool.Get();
+            z.Pos = pos; z.Radius = radius; z.Life = z.MaxLife = life; z.TickTimer = 0.25f; z.Damage = tickDamage;
+            z.Sr.transform.position = pos;
+            z.Sr.transform.localScale = new Vector3(radius * 2f, radius * 2f, 1f);
+            hazards.Add(z);
+        }
+
+        void UpdateHazards(float dt)
+        {
+            if (RunContext.Player == null) return;
+            Vector2 player = RunContext.Player.Position;
+            for (int i = hazards.Count - 1; i >= 0; i--)
+            {
+                var z = hazards[i];
+                z.Life -= dt;
+                z.TickTimer -= dt;
+                if (z.TickTimer <= 0f)
+                {
+                    z.TickTimer += 0.5f;
+                    float reach = z.Radius + RunContext.Cfg.witchHitRadius;
+                    if ((player - z.Pos).sqrMagnitude < reach * reach) RunContext.Health.TakeDamage(z.Damage);
+                }
+                var c = HazardColor; c.a *= Mathf.Clamp01(z.Life / 0.5f) * Mathf.Clamp01((z.MaxLife - z.Life) / 0.2f);
+                z.Sr.color = c;
+                if (z.Life <= 0f) { RemoveAt(hazards, i); hazardPool.Release(z); }
+            }
+        }
+
+        /// <summary>Charge telegraph: a thin red line from `from` along `dir` for `length` u. Returns it so the boss can hide it.</summary>
+        public SpriteRenderer TelegraphLine(Vector2 from, Vector2 dir, float length, float width)
+        {
+            var line = ShapeLibrary.MakeSprite("ChargeLine", ShapeType.Square, new Color32(0xE0, 0x40, 0x40, 0x80), 1f, Sorting.Ground + 1, root);
+            dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.right;
+            line.transform.position = from + dir * (length * 0.5f);
+            line.transform.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
+            line.transform.localScale = new Vector3(length, width, 1f);
+            return line;
+        }
+
         void UpdateShots(float dt)
         {
             if (RunContext.Player == null) return;
@@ -262,6 +319,7 @@ namespace Hearthwitch
             UpdateClouds(dt);
             UpdateRings(dt);
             UpdateShots(dt);
+            UpdateHazards(dt);
         }
 
         void UpdateBolts(float dt)

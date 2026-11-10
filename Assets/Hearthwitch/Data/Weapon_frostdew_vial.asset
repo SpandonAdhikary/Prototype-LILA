@@ -28,6 +28,9 @@ MonoBehaviour:
   usesSlot: 1
   patternRotation: 0
   cardWeightMultiplier: 2.5
+  earlyCardWeightMultiplier: 1
+  earlyUntilLevel: 0
+  steadyAura: 0
   levels:
   - damage: 3
     cooldown: 3.5
@@ -43,7 +46,7 @@ MonoBehaviour:
     freezeTime: 0
     knockback: 0
     spreadAngle: 0
-    throwDistance: 2
+    throwDistance: 3.5
     cloudDamage: 0
     cloudRadius: 0
     cardText: 'Throws a dew puddle at the nearest enemy: slows 40%'
@@ -61,7 +64,7 @@ MonoBehaviour:
     freezeTime: 0
     knockback: 0
     spreadAngle: 0
-    throwDistance: 2
+    throwDistance: 3.5
     cloudDamage: 0
     cloudRadius: 0
     cardText: 2 puddles, radius 1.85, slow 50%
@@ -79,7 +82,7 @@ MonoBehaviour:
     freezeTime: 0
     knockback: 0
     spreadAngle: 0
-    throwDistance: 2
+    throwDistance: 3.5
     cloudDamage: 0
     cloudRadius: 0
     cardText: 3 puddles, radius 2.1, slow 60%
@@ -97,7 +100,7 @@ MonoBehaviour:
     freezeTime: 0
     knockback: 0
     spreadAngle: 0
-    throwDistance: 2
+    throwDistance: 3.5
     cloudDamage: 0
     cloudRadius: 0
     cardText: 4 puddles, radius 2.35, slow 70%
@@ -115,7 +118,7 @@ MonoBehaviour:
     freezeTime: 0
     knockback: 0
     spreadAngle: 0
-    throwDistance: 2
+    throwDistance: 3.5
     cloudDamage: 0
     cloudRadius: 0
     cardText: 5 puddles in a pentagon, radius 2.6, slow 80%

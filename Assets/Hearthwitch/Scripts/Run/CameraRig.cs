@@ -18,7 +18,7 @@ namespace Hearthwitch
             go.tag = "MainCamera";
             var cam = go.AddComponent<Camera>();
             cam.orthographic = true;
-            cam.orthographicSize = 6f;
+            cam.orthographicSize = RunContext.Cfg != null ? RunContext.Cfg.cameraSize : 6f;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color32(0x3E, 0x6B, 0x3A, 255);
             cam.nearClipPlane = 0.1f;
@@ -46,6 +46,13 @@ namespace Hearthwitch
             float halfW = Cam.orthographicSize * AspectCamera.Aspect - inset;
             Vector2 c = basePos;
             return Mathf.Abs(p.x - c.x) <= halfW && Mathf.Abs(p.y - c.y) <= halfH;
+        }
+
+        /// <summary>The visible world area (centre and half-extents), ignoring shake.</summary>
+        public void ViewBounds(out Vector2 center, out Vector2 halfExtents)
+        {
+            center = basePos;
+            halfExtents = new Vector2(Cam.orthographicSize * AspectCamera.Aspect, Cam.orthographicSize);
         }
 
         public void Shake(float seconds, float strength)

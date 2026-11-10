@@ -17,7 +17,7 @@ MonoBehaviour:
   behavior: 0
   shape: 0
   color: {r: 0.43529412, g: 0.627451, b: 0.3529412, a: 1}
-  size: 0.8
+  size: 0.56
   maxHP: 10
   moveSpeed: 1.1
   contactDamage: 8
@@ -27,6 +27,8 @@ MonoBehaviour:
   mushroomChance: 0.03
   crystalChance: 0.005
   honeyChance: 0
+  preferredRange: 4
+  shotInterval: 2.5
   fanInterval: 6
   fanCount: 8
   fanAngle: 90

@@ -28,6 +28,9 @@ MonoBehaviour:
   usesSlot: 1
   patternRotation: 0
   cardWeightMultiplier: 2.5
+  earlyCardWeightMultiplier: 1
+  earlyUntilLevel: 0
+  steadyAura: 0
   levels:
   - damage: 60
     cooldown: 2.5

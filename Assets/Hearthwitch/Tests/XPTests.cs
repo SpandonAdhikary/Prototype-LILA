@@ -21,6 +21,16 @@ namespace Hearthwitch.Tests
         }
 
         [Test]
+        public void LevelsFromBreak_SumToTarget_AndRiseEveryLevel()
+        {
+            Assert.AreEqual(5 + 8 * 19, XPSystem.XpToNext(19, cfg), "levels before the break are unchanged");
+            int total = XPSystem.CumulativeToReach(cfg.levelCap, cfg) - XPSystem.CumulativeToReach(cfg.xpCurveBreakLevel, cfg);
+            Assert.AreEqual(cfg.xpFromBreakToCap, total, 25, "levels 20 to 40 cost about the target in total");
+            for (int n = cfg.xpCurveBreakLevel; n < cfg.levelCap - 1; n++)
+                Assert.Greater(XPSystem.XpToNext(n + 1, cfg), XPSystem.XpToNext(n, cfg), "each level costs more than the last");
+        }
+
+        [Test]
         public void BigGain_QueuesSeveralLevelUps()
         {
             var xp = new XPSystem(cfg);

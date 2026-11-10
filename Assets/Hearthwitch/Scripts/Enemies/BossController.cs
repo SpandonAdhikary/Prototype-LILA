@@ -3,15 +3,25 @@ using UnityEngine;
 namespace Hearthwitch
 {
     /// <summary>
-    /// Blightbloom Stag, simple version (phase 1 only): chases the witch and fires a fan of spores
-    /// every `fanInterval` seconds. Knockback immune (via knockbackResist 1); slows work at half
-    /// strength (Enemy.ApplySlow). Contact damage is handled by EnemyManager like any enemy.
+    /// Blightbloom Stag, three phases by HP (GDD section 5, plus spore mines):
+    /// 1 (100-60%): chase, 90-degree fan of spores every fanInterval.
+    /// 2 (60-25%): adds a telegraphed charge (red line, then a dash) every chargeInterval and
+    ///    summons summonCount minions every summonInterval. The fan continues.
+    /// 3 (below 25%): 30% faster, the fan becomes a full ring every ringInterval, and toxic spore
+    ///    mines drop along its path. Charges and summons continue.
+    /// Knockback immune (knockbackResist 1), never frozen, slows at half strength (see Enemy).
     /// </summary>
     public class BossController : MonoBehaviour
     {
+        enum Move { Chase, Telegraph, Charge }
+
         Enemy enemy;
         EnemyDef def;
-        float fanTimer;
+        Move move;
+        int phase;
+        float fanTimer, chargeTimer, summonTimer, burstTimer, mineTimer, stateTimer;
+        Vector2 chargeDir;
+        SpriteRenderer telegraph;
 
         public static BossController Attach(Enemy e)
         {
@@ -24,13 +34,19 @@ namespace Hearthwitch
             bc.enemy = e;
             bc.def = e.Def;
             e.Sr.sortingOrder = Sorting.Enemies + 5; // drawn above the swarm
+            bc.phase = 1;
+            bc.move = Move.Chase;
             bc.fanTimer = e.Def.fanInterval * 0.5f; // first fan comes a little sooner
+            bc.chargeTimer = e.Def.chargeInterval;
+            bc.summonTimer = e.Def.summonInterval;
+            bc.burstTimer = e.Def.summonInterval * 0.5f + e.Def.burstOffset; // between summons
+            bc.mineTimer = 0f;
             return bc;
         }
 
         void BuildVisuals(Enemy e)
         {
-            // Children use local units of the parent, whose scale is the boss size (3 u).
+            // Children use local units of the parent, whose scale is the boss size.
             var outline = ShapeLibrary.MakeSprite("Outline", ShapeType.Hexagon, new Color32(0xE0, 0x40, 0x40, 0xFF), 1.1f, Sorting.Enemies + 4, e.Tr);
             outline.transform.localPosition = Vector3.zero;
             var antlerColor = new Color32(0x8A, 0x6A, 0x3A, 0xFF);
@@ -42,32 +58,143 @@ namespace Hearthwitch
             right.transform.localRotation = Quaternion.Euler(0, 0, -20f);
         }
 
+        void OnDisable() => ClearTelegraph();
+
+        void ClearTelegraph()
+        {
+            if (telegraph != null) Destroy(telegraph.gameObject);
+            telegraph = null;
+        }
+
+        int PhaseFor(float hpFraction) => hpFraction <= def.phase3At ? 3 : hpFraction <= def.phase2At ? 2 : 1;
+
         void Update()
         {
-            if (enemy == null || !enemy.Alive || RunContext.Player == null) return;
+            if (enemy == null || !enemy.Alive || RunContext.Player == null) { ClearTelegraph(); return; }
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
 
-            Vector2 pos = enemy.Pos;
-            Vector2 to = RunContext.Player.Position - pos;
-            if (to.sqrMagnitude > 0.0001f)
-                enemy.Pos = pos + to.normalized * (def.moveSpeed * enemy.MoveFactor * dt);
-
-            fanTimer -= dt;
-            if (fanTimer <= 0f)
+            int p = PhaseFor(enemy.Hp / Mathf.Max(1f, enemy.MaxHp));
+            if (p != phase)
             {
-                fanTimer = def.fanInterval;
-                FireFan(to);
+                phase = p;
+                RunContext.CameraRig?.Shake(0.3f, 0.2f);
+                Debug.Log($"Hearthwitch: boss enters phase {phase}.");
+            }
+            float speedMul = phase >= 3 ? def.phase3SpeedMultiplier : 1f;
+
+            Vector2 pos = enemy.Pos;
+            Vector2 toPlayer = RunContext.Player.Position - pos;
+
+            switch (move)
+            {
+                case Move.Chase:
+                    enemy.ContactDamage = def.contactDamage;
+                    if (toPlayer.sqrMagnitude > 0.0001f)
+                        enemy.Pos = RunContext.ClampToArena(pos + toPlayer.normalized * (def.moveSpeed * speedMul * enemy.MoveFactor * dt), def.Radius);
+                    if (phase >= 2)
+                    {
+                        chargeTimer -= dt;
+                        if (chargeTimer <= 0f) StartTelegraph(pos, toPlayer, speedMul);
+                    }
+                    break;
+
+                case Move.Telegraph:
+                    stateTimer -= dt;
+                    if (stateTimer <= 0f)
+                    {
+                        ClearTelegraph();
+                        move = Move.Charge;
+                        stateTimer = def.chargeDuration;
+                        enemy.ContactDamage = def.chargeDamage;
+                        RunContext.CameraRig?.Shake(0.2f, 0.15f);
+                    }
+                    break;
+
+                case Move.Charge:
+                    enemy.Pos = RunContext.ClampToArena(pos + chargeDir * (def.chargeSpeed * speedMul * enemy.MoveFactor * dt), def.Radius);
+                    stateTimer -= dt;
+                    if (stateTimer <= 0f)
+                    {
+                        move = Move.Chase;
+                        chargeTimer = def.chargeInterval;
+                        enemy.ContactDamage = def.contactDamage;
+                    }
+                    break;
+            }
+
+            // Spores: a fan in phases 1-2, a full ring in phase 3. Not while winding up a charge.
+            fanTimer -= dt;
+            if (fanTimer <= 0f && move != Move.Telegraph)
+            {
+                if (phase >= 3) { fanTimer = def.ringInterval; FireSpores(toPlayer, 360f, def.ringCount, true); }
+                else { fanTimer = def.fanInterval; FireSpores(toPlayer, def.fanAngle, def.fanCount, false); }
+            }
+
+            // Summons from phase 2.
+            if (phase >= 2 && def.summonEnemy != null)
+            {
+                summonTimer -= dt;
+                if (summonTimer <= 0f)
+                {
+                    summonTimer = def.summonInterval;
+                    float minutes = RunContext.Run != null ? RunContext.Run.Clock / 60f : 0f;
+                    for (int i = 0; i < def.summonCount; i++)
+                    {
+                        float a = (360f / def.summonCount * i) * Mathf.Deg2Rad;
+                        RunContext.Enemies.Spawn(def.summonEnemy, enemy.Pos + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (def.Radius + 0.6f), minutes);
+                    }
+                }
+            }
+
+            // Spore burst from phase 2: a ring of slow spores, offset from the summons.
+            if (phase >= 2 && def.burstCount > 0)
+            {
+                burstTimer -= dt;
+                if (burstTimer <= 0f)
+                {
+                    burstTimer = def.burstInterval;
+                    float start = Random.Range(0f, 360f);
+                    for (int i = 0; i < def.burstCount; i++)
+                    {
+                        float a = (start + 360f * i / def.burstCount) * Mathf.Deg2Rad;
+                        RunContext.Combat.FireEnemyShot(enemy.Pos, new Vector2(Mathf.Cos(a), Mathf.Sin(a)), def.burstSpeed, def.shotDamage, def.burstLife);
+                    }
+                    RunContext.CameraRig?.Shake(0.12f, 0.08f);
+                }
+            }
+
+            // Spore mines along its path in phase 3.
+            if (phase >= 3)
+            {
+                mineTimer -= dt;
+                if (mineTimer <= 0f)
+                {
+                    mineTimer = def.mineInterval;
+                    RunContext.Combat.SpawnHazard(enemy.Pos, def.mineRadius, def.mineLife, def.mineTickDamage);
+                }
             }
         }
 
-        void FireFan(Vector2 toPlayer)
+        void StartTelegraph(Vector2 pos, Vector2 toPlayer, float speedMul)
+        {
+            move = Move.Telegraph;
+            stateTimer = def.chargeTelegraph;
+            chargeDir = toPlayer.sqrMagnitude > 0.0001f ? toPlayer.normalized : Vector2.down;
+            ClearTelegraph();
+            float length = def.chargeSpeed * speedMul * def.chargeDuration + def.Radius;
+            telegraph = RunContext.Combat.TelegraphLine(pos, chargeDir, length, 0.35f);
+        }
+
+        void FireSpores(Vector2 toPlayer, float arc, int count, bool fullRing)
         {
             float baseAngle = Mathf.Atan2(toPlayer.y, toPlayer.x) * Mathf.Rad2Deg;
-            int n = Mathf.Max(1, def.fanCount);
+            int n = Mathf.Max(1, count);
             for (int i = 0; i < n; i++)
             {
-                float a = baseAngle + (n > 1 ? Mathf.Lerp(-def.fanAngle * 0.5f, def.fanAngle * 0.5f, i / (float)(n - 1)) : 0f);
+                float a = fullRing
+                    ? baseAngle + 360f * i / n
+                    : baseAngle + (n > 1 ? Mathf.Lerp(-arc * 0.5f, arc * 0.5f, i / (float)(n - 1)) : 0f);
                 float r = a * Mathf.Deg2Rad;
                 RunContext.Combat.FireEnemyShot(enemy.Pos, new Vector2(Mathf.Cos(r), Mathf.Sin(r)), def.shotSpeed, def.shotDamage, def.shotLife);
             }

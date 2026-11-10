@@ -28,7 +28,9 @@ namespace Hearthwitch
         List<Card> currentCards;
         int rerollsLeft;
         PauseUI pauseUI;
-        bool bossDefeated, resultBanked;
+        bool bossDefeated, resultBanked, bossWarned;
+        int levelAtBoss, xpAtBoss;
+        GameObject warningUI, arenaWall;
         public bool BossDefeated => bossDefeated;
 
         void Awake()
@@ -76,11 +78,27 @@ namespace Hearthwitch
 
             GameEvents.OnEnemyKilled += OnEnemyKilled;
             GameEvents.OnBossDefeated += OnBossDefeated;
+            GameEvents.OnBossSpawned += OnBossSpawned;
             BuildHud();
             inv.AddWeapon(RunConfig.startingWeapon != null ? RunConfig.startingWeapon : db.startingWeapon);
             if (db.extraStartingWeapons != null)
                 foreach (var w in db.extraStartingWeapons) inv.AddWeapon(w);
+            AddFamiliarFromShelter(db, inv);
             State = RunState.Playing;
+        }
+
+        /// <summary>Ember the Cat joins only once the Cat Shelter is built; its level is the Shelter's level.</summary>
+        static void AddFamiliarFromShelter(GameDatabase db, WeaponInventory inv)
+        {
+            int shelter = GameServices.Instance.Meta.GetBuildingLevel(BuildingId.CatShelter);
+            if (shelter <= 0) return;
+            foreach (var w in db.weapons)
+            {
+                if (w == null || w.usesSlot || w.behavior != WeaponBehavior.Familiar) continue;
+                inv.AddWeapon(w);
+                inv.Get(w)?.SetLevel(shelter);
+                break;
+            }
         }
 
         void OnInventoryChanged()
@@ -101,6 +119,7 @@ namespace Hearthwitch
         {
             GameEvents.OnEnemyKilled -= OnEnemyKilled;
             GameEvents.OnBossDefeated -= OnBossDefeated;
+            GameEvents.OnBossSpawned -= OnBossSpawned;
             if (RunContext.Run == this)
             {
                 RunContext.Clear();
@@ -112,6 +131,70 @@ namespace Hearthwitch
 
         void OnEnemyKilled(EnemyDef def, Vector2 pos) => Kills++;
 
+        /// <summary>Records level and XP when the boss arrives, to tune the XP curve (target: level 30 to 35).</summary>
+        void OnBossSpawned()
+        {
+            levelAtBoss = RunContext.XP.Level;
+            xpAtBoss = RunContext.XP.TotalXp;
+            Debug.Log($"Hearthwitch: boss arrived at {UIKit.Clock(Clock)} with the witch at level {levelAtBoss} ({xpAtBoss} XP, {Kills} kills).");
+            FormArena();
+        }
+
+        /// <summary>
+        /// Locks the witch and boss in a circular arena: regular enemies are cured (their XP flies to the
+        /// witch), normal spawning stops, and the boss is moved inside. Its own summons are the only adds.
+        /// </summary>
+        void FormArena()
+        {
+            if (warningUI != null) Destroy(warningUI);
+            var cfg = RunContext.Cfg;
+            spawner.Stopped = true;
+            RunContext.ArenaActive = true;
+            RunContext.ArenaCenter = RunContext.Player.Position;
+            RunContext.ArenaRadius = cfg.arenaRadius;
+
+            RunContext.Enemies.CureAllExceptBoss();
+            RunContext.Pickups.AttractAll();
+            StartCoroutine(GreenFlash());
+            RunContext.CameraRig.Shake(0.4f, 0.25f);
+
+            var boss = RunContext.Enemies.Boss;
+            if (boss != null)
+                boss.Pos = RunContext.ArenaCenter + Vector2.up * Mathf.Max(1f, cfg.arenaRadius - boss.Radius - 1f);
+
+            // Glowing ring wall. The Ring sprite's band sits at 90% of its half-size, so scale up to put it on the edge.
+            var wall = ShapeLibrary.MakeSprite("ArenaWall", ShapeType.Ring, new Color32(0xE0, 0x50, 0x50, 0xC0), 1f, Sorting.Overhead);
+            float d = cfg.arenaRadius * 2f / 0.9f;
+            wall.transform.position = RunContext.ArenaCenter;
+            wall.transform.localScale = new Vector3(d, d, 1f);
+            arenaWall = wall.gameObject;
+        }
+
+        /// <summary>"Something is approaching" banner with a slow red pulse, until the boss arrives.</summary>
+        System.Collections.IEnumerator BossWarning()
+        {
+            warningUI = new GameObject("BossWarning", typeof(RectTransform));
+            warningUI.transform.SetParent(HudColumn, false);
+            UIKit.Stretch((RectTransform)warningUI.transform);
+            warningUI.transform.SetAsFirstSibling(); // under the HUD and joystick
+            var tint = UIKit.Panel(warningUI.transform, "Tint", new Color(0.8f, 0.1f, 0.1f, 0f));
+            tint.raycastTarget = false;
+            var text = UIKit.Text(warningUI.transform, "Something is approaching...", 76, new Color32(0xFF, 0x7A, 0x7A, 0xFF), TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIKit.Place(text.rectTransform, 540, 640, 1040, 140);
+            var shadow = text.gameObject.AddComponent<Outline>();
+            shadow.effectColor = new Color(0, 0, 0, 0.85f);
+            shadow.effectDistance = new Vector2(4, -4);
+            float t = 0f;
+            while (warningUI != null)
+            {
+                t += Time.deltaTime; // scaled: holds while paused or picking cards
+                float pulse = 0.5f + 0.5f * Mathf.Sin(t * Mathf.PI * 2f);
+                tint.color = new Color(0.8f, 0.1f, 0.1f, 0.08f + 0.1f * pulse);
+                var c = text.color; c.a = 0.55f + 0.45f * pulse; text.color = c;
+                yield return null;
+            }
+        }
+
         /// <summary>
         /// Boss death ends the run in victory (Nov 10 request: no waiting for 5:00). Every remaining
         /// infected is cured at once with a green flash, spawning stops, the boss reward goes straight
@@ -122,6 +205,8 @@ namespace Hearthwitch
             if (bossDefeated) return;
             bossDefeated = true;
             spawner.Stopped = true;
+            RunContext.ArenaActive = false;
+            if (arenaWall != null) Destroy(arenaWall);
             RunContext.Enemies.CureAll();
             var boss = RunContext.Db.spawnTable.boss;
             Herbs += boss.dropHerbs;
@@ -158,6 +243,11 @@ namespace Hearthwitch
             if (RunContext.XP.PendingLevelUps > 0) { OpenLevelUp(); return; }
             float dt = Time.deltaTime;
             Clock += dt;
+            if (!bossWarned && Clock >= RunContext.Db.spawnTable.bossTime - RunContext.Cfg.bossWarningSeconds)
+            {
+                bossWarned = true;
+                StartCoroutine(BossWarning());
+            }
             spawner.Tick(Clock);
             RunContext.Inventory.Tick(dt);
 
@@ -177,6 +267,7 @@ namespace Hearthwitch
         {
             var xp = RunContext.XP;
             int reaching = xp.Level - xp.PendingLevelUps + 1;
+            levelUps.PlayerLevel = reaching;
             currentCards = levelUps.Draw(3, avoid);
             levelUpUI.Show(currentCards, reaching, OnCardPicked, rerollsLeft, OnReroll);
         }
@@ -227,6 +318,7 @@ namespace Hearthwitch
                 seconds = Clock,
                 kills = Kills,
                 level = RunContext.XP.Level,
+                levelAtBoss = levelAtBoss, xpAtBoss = xpAtBoss,
                 herbs = Herbs, mushrooms = Mushrooms, crystals = Crystals,
                 infectedRescued = MetaProgress.RescuedFor(victory, Kills, RunContext.Cfg),
             };

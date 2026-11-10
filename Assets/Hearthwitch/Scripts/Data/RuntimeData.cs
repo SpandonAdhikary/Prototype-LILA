@@ -19,6 +19,7 @@ namespace Hearthwitch
         public bool victory;
         public float seconds;
         public int kills, level;
+        public int levelAtBoss, xpAtBoss;   // 0 if the boss never arrived (for XP-curve tuning)
         public int herbs, mushrooms, crystals;
         public int infectedRescued;
     }

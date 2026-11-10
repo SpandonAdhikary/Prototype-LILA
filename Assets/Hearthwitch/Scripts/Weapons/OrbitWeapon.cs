@@ -72,5 +72,10 @@ namespace Hearthwitch
         }
 
         protected override bool TryFire() => false; // driven entirely by Tick
+
+        public override void OnRemoved()
+        {
+            if (root != null) Object.Destroy(root.gameObject);
+        }
     }
 }

@@ -14,8 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Hearthwitch::Hearthwitch.GameDatabase
   balance: {fileID: 11400000, guid: 5bcce2c3143a3ab4090d579d675b8cc1, type: 2}
   startingWeapon: {fileID: 11400000, guid: 4ad4255b6bc4e7d4fa78cfc956a2243e, type: 2}
-  extraStartingWeapons:
-  - {fileID: 11400000, guid: 40ef42936a768b6459625713d2502f66, type: 2}
+  extraStartingWeapons: []
   weapons:
   - {fileID: 11400000, guid: 4ad4255b6bc4e7d4fa78cfc956a2243e, type: 2}
   - {fileID: 11400000, guid: 4ff8137ac1374ba4fa4569b72f768ffe, type: 2}
@@ -23,10 +22,13 @@ MonoBehaviour:
   - {fileID: 11400000, guid: ae8251854f1b4cb4395f16dd255d96e7, type: 2}
   - {fileID: 11400000, guid: dd4336db8d526494ca2d4e5993b5f3d6, type: 2}
   - {fileID: 11400000, guid: 40ef42936a768b6459625713d2502f66, type: 2}
+  - {fileID: 11400000, guid: 795f3a2a4aae1174c8724e54a7906ea7, type: 2}
   - {fileID: 11400000, guid: 5d902e9519f8222439ab68add9e6504d, type: 2}
   - {fileID: 11400000, guid: 73b54702e85c06f4a9c2582ab8f2e74f, type: 2}
   - {fileID: 11400000, guid: 565952742247e4346ad6d330010f80b0, type: 2}
   - {fileID: 11400000, guid: 73d61d56fffc9c146875a4ed898a9896, type: 2}
+  - {fileID: 11400000, guid: 16eb36b09101bca45b7492290de19b25, type: 2}
+  - {fileID: 11400000, guid: 458e8436fd280a642aff7ae4dcf005de, type: 2}
   passives:
   - {fileID: 11400000, guid: f7d8645ef25d3624389227c7e4b8da6d, type: 2}
   - {fileID: 11400000, guid: 05f1756a1b470b24da13c9eed54c254b, type: 2}
@@ -40,6 +42,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: bd9a095a8807a714d88607a8b1b068fe, type: 2}
   - {fileID: 11400000, guid: 103a94d4ae75d0946a2e9770ffcd0107, type: 2}
   - {fileID: 11400000, guid: 55e22f00f553f3b4cbc858addcc1d040, type: 2}
+  - {fileID: 11400000, guid: 34502e18b999ebc4593b0554b36d41e8, type: 2}
   - {fileID: 11400000, guid: 94eeb08509aab35409196c8849e83c0d, type: 2}
   spawnTable: {fileID: 11400000, guid: ef6f2543ff13ed9429c0272f548baa98, type: 2}
   buildings:

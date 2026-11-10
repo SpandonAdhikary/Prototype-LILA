@@ -59,9 +59,10 @@ namespace Hearthwitch.Tests
         [Test]
         public void RescueFormula_MatchesGdd()
         {
-            Assert.AreEqual(700 / 60 + 5, MetaProgress.RescuedFor(true, 700, cfg));
-            Assert.AreEqual((700 / 60) / 2, MetaProgress.RescuedFor(false, 700, cfg));
-            Assert.AreEqual(0, MetaProgress.RescuedFor(false, 119, cfg));
+            int per = cfg.killsPerRescue;
+            Assert.AreEqual(9600 / per + 5, MetaProgress.RescuedFor(true, 9600, cfg));
+            Assert.AreEqual((9600 / per) / 2, MetaProgress.RescuedFor(false, 9600, cfg));
+            Assert.AreEqual(0, MetaProgress.RescuedFor(false, per * 2 - 1, cfg));
         }
     }
 }

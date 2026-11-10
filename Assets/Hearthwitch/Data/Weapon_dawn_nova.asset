@@ -28,6 +28,9 @@ MonoBehaviour:
   usesSlot: 1
   patternRotation: 0
   cardWeightMultiplier: 1
+  earlyCardWeightMultiplier: 3
+  earlyUntilLevel: 5
+  steadyAura: 0
   levels:
   - damage: 3
     cooldown: 0.5
@@ -119,7 +122,7 @@ MonoBehaviour:
     cloudDamage: 0
     cloudRadius: 0
     cardText: Radius 3.75, damage 6, stronger knockback
-  evolvesInto: {fileID: 0}
-  evolutionPassive: {fileID: 0}
+  evolvesInto: {fileID: 11400000, guid: 16eb36b09101bca45b7492290de19b25, type: 2}
+  evolutionPassive: {fileID: 11400000, guid: 3db30ddf26954a945b116ebfaa9e782b, type: 2}
   evolveAtLevel: 0
   isEvolution: 0

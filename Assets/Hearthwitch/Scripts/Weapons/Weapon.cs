@@ -19,6 +19,9 @@ namespace Hearthwitch
 
         public void LevelUp() { if (!IsMaxLevel) Level++; }
 
+        /// <summary>Sets the level directly (Ember the Cat follows the Cat Shelter's level).</summary>
+        public void SetLevel(int level) => Level = Mathf.Clamp(level, 1, Def.MaxLevel);
+
         public virtual void Tick(float dt)
         {
             cooldown -= dt;
@@ -29,6 +32,9 @@ namespace Hearthwitch
 
         /// <summary>Fire if a target exists. Return false to stay ready.</summary>
         protected abstract bool TryFire();
+
+        /// <summary>Called when the weapon leaves the inventory (evolution): clean up any visuals it owns.</summary>
+        public virtual void OnRemoved() { }
 
         protected static float Damage(float baseDamage) => baseDamage * RunContext.Stats.Might;
         protected static float AreaScale => RunContext.Stats.Area;
@@ -43,6 +49,7 @@ namespace Hearthwitch
                 case WeaponBehavior.Pulse: return new PulseWeapon(def);
                 case WeaponBehavior.Familiar: return new FamiliarWeapon(def);
                 case WeaponBehavior.Explosive: return new ExplosiveWeapon(def);
+                case WeaponBehavior.Bouncer: return new BouncerWeapon(def);
             }
             Debug.LogError("Hearthwitch: no weapon class for behavior " + def.behavior);
             return null;

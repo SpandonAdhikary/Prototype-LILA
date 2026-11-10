@@ -21,6 +21,8 @@ namespace Hearthwitch
         int poundsLeft;
         float gapTimer;
         readonly HashSet<Enemy> hitThisDash = new HashSet<Enemy>();
+        Enemy pounceTarget;
+        Vector2 pounceDir = Vector2.right;
         readonly List<Enemy> hits = new List<Enemy>(16);
 
         public FamiliarWeapon(WeaponDef def) : base(def) { }
@@ -73,7 +75,10 @@ namespace Hearthwitch
             Vector2 dir = target.Pos - pos;
             if (dir.sqrMagnitude < 0.0001f) dir = Vector2.right;
             dir.Normalize();
-            dashEnd = target.Pos + dir * Overshoot;
+            pounceTarget = target;
+            pounceDir = dir;
+            // Pass-through (mode 2+) overshoots the target; single-target modes stop on it.
+            dashEnd = Mode >= 2 ? target.Pos + dir * Overshoot : target.Pos;
             hitThisDash.Clear();
             poundsLeft--;
             state = State.Dash;
@@ -81,22 +86,65 @@ namespace Hearthwitch
             return true;
         }
 
+        /// <summary>
+        /// Pounce mode from the level's `pierce`: 0 = hits only its target, 1 = hits its target and slashes
+        /// enemies up to `radius` behind it for `splashPercent` damage, 2+ = passes through everything on its path.
+        /// </summary>
+        int Mode => Current.pierce;
+
         void DashStep(float dt)
         {
             var lvl = Current;
-            pos = Vector2.MoveTowards(pos, dashEnd, lvl.speed * dt);
-            RunContext.Enemies.Query(pos, Def.projectileSize * 0.5f * AreaScale, hits);
             float damage = Damage(lvl.damage);
-            foreach (var e in hits)
+            if (Mode < 2 && pounceTarget != null && pounceTarget.Alive) dashEnd = pounceTarget.Pos; // home in on the target
+            pos = Vector2.MoveTowards(pos, dashEnd, lvl.speed * dt);
+
+            if (Mode >= 2)
             {
-                if (!hitThisDash.Add(e)) continue;
-                e.TakeDamage(new DamageInfo { amount = damage, knockbackDir = dashEnd - pos });
+                RunContext.Enemies.Query(pos, Def.projectileSize * 0.5f * AreaScale, hits);
+                foreach (var e in hits)
+                {
+                    if (!hitThisDash.Add(e)) continue;
+                    e.TakeDamage(new DamageInfo { amount = damage, knockbackDir = dashEnd - pos });
+                }
             }
-            if ((pos - dashEnd).sqrMagnitude < 0.0004f)
+
+            bool arrived = (pos - dashEnd).sqrMagnitude < 0.0004f;
+            if (Mode < 2 && pounceTarget != null && pounceTarget.Alive)
+            {
+                float reach = pounceTarget.Radius + Def.projectileSize * 0.5f * AreaScale;
+                if ((pounceTarget.Pos - pos).sqrMagnitude <= reach * reach) arrived = true;
+            }
+
+            if (arrived && Mode < 2) StrikeTarget(lvl, damage);
+            if (arrived)
             {
                 cat.transform.rotation = Quaternion.identity;
                 if (poundsLeft > 0) { state = State.Gap; gapTimer = PounceGap; }
                 else state = State.Return;
+            }
+        }
+
+        /// <summary>Single-target hit, plus the level-2 slash through the 2 u strip behind the target.</summary>
+        void StrikeTarget(WeaponLevel lvl, float damage)
+        {
+            var target = pounceTarget;
+            pounceTarget = null;
+            if (target == null || !target.Alive) return;
+            Vector2 origin = target.Pos;
+            target.TakeDamage(new DamageInfo { amount = damage, knockbackDir = pounceDir });
+            if (Mode < 1 || lvl.splashPercent <= 0f || lvl.radius <= 0f) return;
+
+            float reach = lvl.radius, halfWidth = 0.6f;
+            RunContext.Enemies.Query(origin + pounceDir * (reach * 0.5f), reach * 0.5f + halfWidth, hits);
+            foreach (var e in hits)
+            {
+                if (e == target) continue;
+                Vector2 d = e.Pos - origin;
+                float along = Vector2.Dot(d, pounceDir);
+                float across = Mathf.Abs(d.x * pounceDir.y - d.y * pounceDir.x);
+                if (along > 0f && along <= reach && across <= halfWidth + e.Radius)
+                    e.TakeDamage(new DamageInfo { amount = damage * lvl.splashPercent, knockbackDir = pounceDir });
             }
         }
     }

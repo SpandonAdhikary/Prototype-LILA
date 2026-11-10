@@ -25,7 +25,7 @@ MonoBehaviour:
       value: 0.2
       percent: 1
     grantsRevive: 0
-    description: Magnet radius +20%
+    description: Ember the Cat joins you (single-target pounce). Magnet +20%
   - herbs: 0
     mushrooms: 30
     crystals: 30
@@ -37,7 +37,7 @@ MonoBehaviour:
       value: 0.15
       percent: 1
     grantsRevive: 0
-    description: Magnet +20%, Foraging +15%
+    description: 'Cat level 2: also slashes enemies behind its target. Magnet +20%, Foraging +15%'
   - herbs: 0
     mushrooms: 40
     crystals: 50
@@ -52,4 +52,4 @@ MonoBehaviour:
       value: 0.05
       percent: 1
     grantsRevive: 0
-    description: Magnet +30%, Foraging +15%, Move speed +5%
+    description: 'Cat level 3: pounces through every enemy in its path. Magnet +30%, Foraging +15%, Move speed +5%'

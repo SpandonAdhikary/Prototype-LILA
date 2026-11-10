@@ -47,7 +47,7 @@ MonoBehaviour:
     endTime: 240
     enemy: {fileID: 11400000, guid: 55e22f00f553f3b4cbc858addcc1d040, type: 2}
     countPerSpawn: 1
-    interval: 30
+    interval: 15
     asPack: 0
   - startTime: 240
     endTime: 9999
@@ -60,6 +60,24 @@ MonoBehaviour:
     enemy: {fileID: 11400000, guid: 103a94d4ae75d0946a2e9770ffcd0107, type: 2}
     countPerSpawn: 6
     interval: 20
+    asPack: 1
+  - startTime: 60
+    endTime: 120
+    enemy: {fileID: 11400000, guid: 34502e18b999ebc4593b0554b36d41e8, type: 2}
+    countPerSpawn: 3
+    interval: 10
+    asPack: 1
+  - startTime: 120
+    endTime: 240
+    enemy: {fileID: 11400000, guid: 34502e18b999ebc4593b0554b36d41e8, type: 2}
+    countPerSpawn: 5
+    interval: 8
+    asPack: 1
+  - startTime: 240
+    endTime: 9999
+    enemy: {fileID: 11400000, guid: 34502e18b999ebc4593b0554b36d41e8, type: 2}
+    countPerSpawn: 3
+    interval: 15
     asPack: 1
   rings:
   - time: 90

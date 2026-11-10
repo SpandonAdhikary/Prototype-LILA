@@ -6,7 +6,7 @@ namespace Hearthwitch
     /// <summary>
     /// XP gems, ingredients and honey jars. Inside the magnet radius a pickup flies to the witch,
     /// accelerating from 4 to 12 u/s, and is collected within 0.3 u. Pickups never expire.
-    /// Past 300 gems, the oldest gem merges its value into the nearest gem.
+    /// Past the gem cap (500), the oldest uncollected gem disappears (no merging, no auto-attract).
     /// </summary>
     public class PickupManager : MonoBehaviour
     {
@@ -83,7 +83,7 @@ namespace Hearthwitch
 
         public void SpawnGem(Vector2 pos, int value)
         {
-            if (gems.Count >= RunContext.Cfg.maxGems && gems.Count > 1) MergeOldestGem();
+            if (gems.Count >= RunContext.Cfg.maxGems) RemoveOldestGem();
             var g = Spawn(PickupType.Gem, pos, value);
             gems.Add(g);
         }
@@ -104,18 +104,18 @@ namespace Hearthwitch
             g.Sr.transform.localScale = new Vector3(s * 0.8f, s, 1f);
         }
 
-        void MergeOldestGem()
+        /// <summary>
+        /// Over the gem cap, the oldest gem that isn't already flying to the witch disappears and its XP
+        /// is lost. (Merging built jackpot gems; auto-attracting was disabled after playtests.)
+        /// </summary>
+        void RemoveOldestGem()
         {
-            var oldest = gems[0];
-            Pickup nearest = null;
-            float best = float.MaxValue;
-            for (int i = 1; i < gems.Count; i++)
+            foreach (var g in gems)
             {
-                float d = (gems[i].Pos - oldest.Pos).sqrMagnitude;
-                if (d < best) { best = d; nearest = gems[i]; }
+                if (g.Attracted) continue;
+                Remove(g);
+                return;
             }
-            if (nearest != null) { nearest.Value += oldest.Value; SetGemSize(nearest); }
-            Remove(oldest);
         }
 
         void Remove(Pickup k)

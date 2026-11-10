@@ -25,6 +25,11 @@ namespace Hearthwitch
         public float patternRotation;
         [Tooltip("Multiplies this weapon's level-up card weight (new weapon and upgrade). 1 = normal.")]
         public float cardWeightMultiplier = 1f;
+        [Tooltip("Extra card weight multiplier while the level being reached is at most earlyUntilLevel. 1 = none.")]
+        public float earlyCardWeightMultiplier = 1f;
+        public int earlyUntilLevel;
+        [Tooltip("Pulse weapons: burn steadily with no expanding ring (Sunrise Ward).")]
+        public bool steadyAura;
         public WeaponLevel[] levels = new WeaponLevel[5]; // index 0 = level 1
 
         [Header("Evolution")]
@@ -58,6 +63,7 @@ namespace Hearthwitch
         public float throwDistance;   // explosives: how far fixed-pattern flasks land from the witch
         public float cloudDamage;     // explosives: lingering cloud damage per tick (0 = no cloud)
         public float cloudRadius;     // explosives: lingering cloud radius
+        public float splashPercent;   // familiar level 2: share of damage dealt to enemies behind the target (radius = reach)
         public string cardText;       // one line shown on the level-up card
     }
 }

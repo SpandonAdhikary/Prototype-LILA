@@ -208,14 +208,7 @@ namespace Hearthwitch.EditorTools
                 cat.color = Hex("F28C28"); cat.kind = WeaponKind.Familiar; cat.behavior = WeaponBehavior.Familiar;
                 cat.targeting = TargetRule.Nearest; cat.targetRange = 4f; cat.startsUnlocked = true;
                 cat.projectileShape = ShapeType.Triangle; cat.projectileColor = Hex("F28C28"); cat.projectileSize = 0.5f;
-                cat.levels = new[]
-                {
-                    Pounce(12, 2f, 1, "A cat that pounces through enemies"),
-                    Pounce(18, 2f, 1, "Damage 12 to 18"),
-                    Pounce(18, 1.6f, 1, "Cooldown 2 s to 1.6 s"),
-                    Pounce(24, 1.6f, 2, "Damage 24, 2 pounces per attack"),
-                    Pounce(30, 1.2f, 3, "Damage 30, 3 pounces, cooldown 1.2 s"),
-                };
+                ApplyCatLevels(cat);
             }
             Dirty(cat);
 
@@ -241,6 +234,17 @@ namespace Hearthwitch.EditorTools
                 ApplyBlightbaneBloomExplosive(bloom);
             }
             Dirty(bloom);
+
+            var bramble = Asset<WeaponDef>("Weapon_bramble_ball", overwrite, out fill);
+            if (fill) ApplyBrambleBall(bramble);
+            Dirty(bramble);
+            var boulder = Asset<WeaponDef>("Weapon_thornwake_boulder", overwrite, out fill);
+            if (fill) ApplyThornwakeBoulder(boulder);
+            Dirty(boulder);
+
+            var ward = Asset<WeaponDef>("Weapon_sunrise_ward", overwrite, out fill);
+            if (fill) ApplySunriseWard(ward);
+            Dirty(ward);
 
             var rime = Asset<WeaponDef>("Weapon_rimefrost_vial", overwrite, out fill);
             if (fill) ApplyRimefrostVial(rime);
@@ -273,10 +277,19 @@ namespace Hearthwitch.EditorTools
 
             // ---------------- Enemies (GDD section 5)
             // HP tuned so a Thorn Bolt (10 dmg) kills Shamblers and Sporelings in 1 hit and Rotbrutes in 2.
-            var shambler = Enemy("shambler", "Shambler", ShapeType.Circle, "6FA05A", 0.8f, 10, 1.1f, 8, 1, 0f, 0.06f, 0.03f, 0.005f, 0f, overwrite);
-            var sporeling = Enemy("sporeling", "Sporeling", ShapeType.Circle, "C4D84A", 0.5f, 10, 2.0f, 5, 1, 0f, 0.03f, 0f, 0f, 0f, overwrite);
-            var rotbrute = Enemy("rotbrute", "Rotbrute", ShapeType.Square, "7A4A3A", 1.4f, 20, 0.8f, 15, 5, 0.5f, 0.10f, 0.10f, 0.25f, 0.15f, overwrite);
-            var boss = Enemy("blightbloom_stag", "Blightbloom Stag", ShapeType.Hexagon, "4A7A2E", 3.0f, 4000, 1.4f, 20, 0, 1f, 0, 0, 0, 0, overwrite);
+            var shambler = Enemy("shambler", "Shambler", ShapeType.Circle, "6FA05A", 0.56f, 10, 1.1f, 8, 1, 0f, 0.06f, 0.03f, 0.005f, 0f, overwrite);
+            var sporeling = Enemy("sporeling", "Sporeling", ShapeType.Circle, "C4D84A", 0.35f, 10, 2.0f, 5, 1, 0f, 0.03f, 0f, 0f, 0f, overwrite);
+            // Rotbrute XP 15 (GDD 5) and Spitter XP 10 (GDD 3) so big enemies are worth hunting (Nov 10 request).
+            var rotbrute = Enemy("rotbrute", "Rotbrute", ShapeType.Square, "7A4A3A", 0.98f, 20, 0.8f, 15, 15, 0.5f, 0.10f, 0.10f, 0.25f, 0.15f, overwrite);
+            var spitter = Enemy("spitter", "Spitter", ShapeType.Diamond, "C46FA0", 0.56f, 30, 0.9f, 4, 10, 0f, 0.08f, 0.08f, 0.05f, 0.03f, overwrite);
+            if (spitter.behavior != EnemyBehavior.Ranged || overwrite)
+            {
+                spitter.behavior = EnemyBehavior.Ranged;
+                spitter.preferredRange = 4f; spitter.shotInterval = 2.5f;
+                spitter.shotDamage = 4f; spitter.shotSpeed = 4f; spitter.shotLife = 3f; // shot damage: GDD 8, halved after playtest
+                Dirty(spitter);
+            }
+            var boss = Enemy("blightbloom_stag", "Blightbloom Stag", ShapeType.Hexagon, "4A7A2E", 2.1f, 15000, 2.2f, 20, 0, 1f, 0, 0, 0, 0, overwrite);
             if (boss.behavior != EnemyBehavior.Boss || overwrite)
             {
                 boss.behavior = EnemyBehavior.Boss;
@@ -285,6 +298,8 @@ namespace Hearthwitch.EditorTools
                 boss.dropHerbs = 10; boss.dropMushrooms = 6; boss.dropCrystals = 3;
                 Dirty(boss);
             }
+            // Three phases (GDD) plus spore mines; summons are Sporelings. Phase timings use the EnemyDef defaults.
+            if (boss.summonEnemy == null) { boss.summonEnemy = sporeling; Dirty(boss); }
 
             // ---------------- Spawn table (Spitter and Bloater rows left out of this build)
             var table = Asset<SpawnTable>("SpawnTable_BriarMeadow", overwrite, out fill);
@@ -298,7 +313,11 @@ namespace Hearthwitch.EditorTools
                     Entry(90, 240, shambler, 3, 1.0f),
                     Entry(45, 120, sporeling, 6, 15f, true),
                     Entry(120, 240, sporeling, 10, 10f, true),
-                    Entry(120, 240, rotbrute, 1, 30f), // sparser than the GDD's 15 s
+                    Entry(120, 240, rotbrute, 1, 15f),
+                    // Spitters arrive in packs (Nov 10 request): XP-rich ranged groups.
+                    Entry(60, 120, spitter, 3, 10f, true),
+                    Entry(120, 240, spitter, 5, 8f, true),
+                    Entry(240, End, spitter, 3, 15f, true),
                     Entry(240, End, shambler, 1, 1.5f),
                     Entry(240, End, sporeling, 6, 20f, true),
                 };
@@ -331,10 +350,7 @@ namespace Hearthwitch.EditorTools
                     Lvl(0, 20, 5, "Cooldown -3%", B(StatType.Cooldown, -0.03f, true)),
                     Lvl(0, 40, 12, "Cooldown -5%", B(StatType.Cooldown, -0.05f, true)),
                     Lvl(0, 70, 25, "Cooldown -8%", B(StatType.Cooldown, -0.08f, true))),
-                Building(BuildingId.CatShelter, "Cat Shelter", "F28C28", 40, overwrite,
-                    Lvl(0, 20, 15, "Magnet radius +20%", B(StatType.Magnet, 0.20f, true)),
-                    Lvl(0, 30, 30, "Magnet +20%, Foraging +15%", B(StatType.Magnet, 0.20f, true), B(StatType.Foraging, 0.15f, true)),
-                    Lvl(0, 40, 50, "Magnet +30%, Foraging +15%, Move speed +5%", B(StatType.Magnet, 0.30f, true), B(StatType.Foraging, 0.15f, true), B(StatType.MoveSpeed, 0.05f, true))),
+                Building(BuildingId.CatShelter, "Cat Shelter", "F28C28", 40, overwrite, CatShelterLevels()),
             };
 
             // ---------------- Disease 1 (one-click brew)
@@ -348,7 +364,7 @@ namespace Hearthwitch.EditorTools
             if (db == null) { db = ScriptableObject.CreateInstance<GameDatabase>(); AssetDatabase.CreateAsset(db, dbPath); }
             db.balance = balance;
             db.startingWeapon = thorn;
-            db.extraStartingWeapons = new[] { cat }; // Ember the Cat from the start (Nov 9 request)
+            db.extraStartingWeapons = new WeaponDef[0]; // Ember the Cat joins via the Cat Shelter; Dawn Nova is offered early via card weight
             // Evolution links are structure, not tuning, so they are always applied.
             var mightPassive = passives[0];
             var reachPassive = passives[2];
@@ -357,6 +373,9 @@ namespace Hearthwitch.EditorTools
             wisps.evolvesInto = halo; wisps.evolutionPassive = passives[3]; Dirty(wisps); // Swiftness
             frost.evolvesInto = rime; frost.evolutionPassive = passives[7]; Dirty(frost); // Foraging
             cat.usesSlot = false; Dirty(cat); // Ember the Cat is a familiar: active, upgradable, no weapon slot
+            bramble.evolvesInto = boulder; bramble.evolutionPassive = passives[4]; Dirty(bramble); // Vitality
+            nova.evolvesInto = ward; nova.evolutionPassive = passives[5]; // Mending
+            nova.earlyCardWeightMultiplier = 3f; nova.earlyUntilLevel = 5; Dirty(nova); // offered often early (playtest)
 
             // Frostdew and Spore Flask are offered more often on level-up cards (Nov 9 request).
             flask.cardWeightMultiplier = 2.5f; Dirty(flask);
@@ -375,9 +394,9 @@ namespace Hearthwitch.EditorTools
                 Dirty(apothecary);
             }
 
-            db.weapons = new[] { thorn, flask, wisps, nova, frost, cat, tempest, bloom, halo, rime };
+            db.weapons = new[] { thorn, flask, wisps, nova, frost, cat, bramble, tempest, bloom, halo, rime, ward, boulder };
             db.passives = passives;
-            db.enemies = new[] { shambler, sporeling, rotbrute, boss };
+            db.enemies = new[] { shambler, sporeling, rotbrute, spitter, boss };
             db.spawnTable = table;
             db.buildings = buildings;
             db.disease = disease;
@@ -467,6 +486,58 @@ namespace Hearthwitch.EditorTools
             };
         }
 
+        /// <summary>
+        /// Bramble Ball (Nov 10 request): one spiked ball, always out, bouncing off the screen edges.
+        /// Grows each level: 1.4 to 2.2 u wide, 5 to 7 u/s, 25 to 60 damage per hit (each enemy every 0.5 s).
+        /// </summary>
+        public static void ApplyBrambleBall(WeaponDef b)
+        {
+            b.id = "bramble_ball"; b.displayName = "Bramble Ball"; b.shortName = "BR";
+            b.color = Hex("8A6A3A"); b.kind = WeaponKind.Spell; b.behavior = WeaponBehavior.Bouncer;
+            b.targeting = TargetRule.Self; b.startsUnlocked = true;
+            b.projectileShape = ShapeType.Circle; b.projectileColor = Hex("6E8A3A");
+            b.levels = new[]
+            {
+                Ball(25, 0.7f, 5f, "Summons a huge spiked ball that bounces around the screen"),
+                Ball(32, 0.8f, 5.5f, "Bigger and faster, damage 32"),
+                Ball(40, 0.9f, 6f, "Bigger and faster, damage 40"),
+                Ball(50, 1.0f, 6.5f, "Bigger and faster, damage 50"),
+                Ball(60, 1.1f, 7f, "2.2 u wide, damage 60"),
+            };
+        }
+
+        /// <summary>Thornwake Boulder (Bramble Ball 5 + Vitality): bigger ball that leaves a 2 s trail dealing 8 per 0.5 s.</summary>
+        public static void ApplyThornwakeBoulder(WeaponDef b)
+        {
+            b.id = "thornwake_boulder"; b.displayName = "Thornwake Boulder"; b.shortName = "TW";
+            b.color = Hex("B08A4A"); b.kind = WeaponKind.Spell; b.behavior = WeaponBehavior.Bouncer;
+            b.targeting = TargetRule.Self; b.startsUnlocked = false; b.isEvolution = true;
+            b.projectileShape = ShapeType.Circle; b.projectileColor = Hex("8AA048");
+            var l = Ball(70, 1.2f, 7f, "Evolved: leaves a thorny trail that hurts anything standing in it");
+            l.cloudDamage = 8f; l.cloudRadius = 0.7f; l.duration = 2f;
+            b.levels = new[] { l };
+        }
+
+        static WeaponLevel Ball(float dmg, float radius, float speed, string text) => new WeaponLevel
+        {
+            damage = dmg, radius = radius, speed = speed, tickInterval = 0.5f, cardText = text
+        };
+
+        /// <summary>
+        /// Sunrise Ward (Dawn Nova 5 + Mending): no pulse, no knockback. A 4 u steady aura that burns
+        /// everything inside for 20 damage every 0.25 s (80 per second) from the moment it enters.
+        /// </summary>
+        public static void ApplySunriseWard(WeaponDef ward)
+        {
+            ward.id = "sunrise_ward"; ward.displayName = "Sunrise Ward"; ward.shortName = "SU";
+            ward.color = Hex("FFE9A0"); ward.kind = WeaponKind.Spell; ward.behavior = WeaponBehavior.Pulse;
+            ward.targeting = TargetRule.Self; ward.startsUnlocked = false; ward.isEvolution = true;
+            ward.steadyAura = true;
+            ward.projectileShape = ShapeType.Ring; ward.projectileColor = Hex("FFE9A0", 0.4f);
+            ward.areaColor = Hex("FFD966", 0.45f);
+            ward.levels = new[] { Pulse(20, 0.25f, 4f, 0f, "Evolved: a steady ward that burns everything inside, 80 damage per second") };
+        }
+
         /// <summary>Rimefrost Vial: Frostdew level 5, but everything inside a puddle on impact freezes for 3 s (not bosses).</summary>
         public static void ApplyRimefrostVial(WeaponDef rime)
         {
@@ -482,7 +553,7 @@ namespace Hearthwitch.EditorTools
         static WeaponLevel Puddle(int count, float radius, float slow, float tickDamage, float freeze, string text) => new WeaponLevel
         {
             damage = tickDamage, cooldown = 3.5f, count = count, radius = radius, duration = 4f, tickInterval = 0.5f, travelTime = 0.5f,
-            throwDistance = 2f, // GDD cooldown 6 s
+            throwDistance = 3.5f, // lands further out than Spore Flask (2 u); GDD cooldown 6 s
             slowPercent = slow, freezeTime = freeze, cardText = text
         };
 
@@ -490,6 +561,33 @@ namespace Hearthwitch.EditorTools
         {
             damage = dmg, cooldown = cd, count = pounces, speed = 14f, cardText = text
         };
+
+        /// <summary>
+        /// Ember the Cat (Nov 10 request): 3 levels, set by the Cat Shelter's level, never by cards.
+        /// `pierce` picks the pounce mode: 0 single target, 1 + a half-damage slash 2 u behind, 2 pass-through.
+        /// </summary>
+        public static void ApplyCatLevels(WeaponDef cat)
+        {
+            cat.usesSlot = false;
+            var l1 = Pounce(15, 1.6f, 1, "Pounces on one enemy");
+            l1.pierce = 0;
+            var l2 = Pounce(18, 1.6f, 1, "Pounces on one enemy and slashes those behind it");
+            l2.pierce = 1; l2.radius = 2f; l2.splashPercent = 0.5f;
+            var l3 = Pounce(24, 1.4f, 2, "Pounces through every enemy in its path, twice");
+            l3.pierce = 2;
+            cat.levels = new[] { l1, l2, l3 };
+        }
+
+        /// <summary>Cat Shelter levels: each brings the Cat to that level and keeps its stat bonus.</summary>
+        static BuildingLevel[] CatShelterLevels() => new[]
+        {
+            Lvl(0, 20, 15, "Ember the Cat joins you (single-target pounce). Magnet +20%", B(StatType.Magnet, 0.20f, true)),
+            Lvl(0, 30, 30, "Cat level 2: also slashes enemies behind its target. Magnet +20%, Foraging +15%", B(StatType.Magnet, 0.20f, true), B(StatType.Foraging, 0.15f, true)),
+            Lvl(0, 40, 50, "Cat level 3: pounces through every enemy in its path. Magnet +30%, Foraging +15%, Move speed +5%", B(StatType.Magnet, 0.30f, true), B(StatType.Foraging, 0.15f, true), B(StatType.MoveSpeed, 0.05f, true)),
+        };
+
+        /// <summary>Applies the Cat Shelter level descriptions to an existing building asset.</summary>
+        public static void ApplyCatShelter(BuildingDef shelter) => shelter.levels = CatShelterLevels();
 
         static PassiveDef Passive(string id, string name, string shortName, StatType stat, float perLevel, bool percent, string text, string color, bool overwrite)
         {

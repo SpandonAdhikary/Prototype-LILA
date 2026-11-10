@@ -20,14 +20,18 @@ Source: *Hearthwitch Prototype GDD (Unity C#)*, Nov 9, 2026. This file records w
 
 **In (revised Nov 9, about 16.2 h total):** core run loop, WebGL build with a 9:16 page, main menu, pause button and tab-hidden pause, all 6 weapons (Thorn Bolt, Spore Flask, Frostdew Vial, Moonlight Wisps, Dawn Nova, Ember the Cat), both evolutions, rerolls, 8 passives, Shambler, Sporeling and Rotbrute, full wave table with encirclement rings, a simple one-phase boss (chase + spore fan), ingredient and honey drops, village with 5 buildings, one-click brew, game feel (hit flash, damage numbers, shake, sparkles), balance pass.
 
-**Out:** Spitter, Bloater, boss phases 2 and 3, weapon unlocks and the pre-run weapon pick (all 6 weapons are available from the first run), DebugStartState, audio, performance pass.
+**Out:** Spitter, Bloater, weapon unlocks and the pre-run weapon pick (all 6 weapons are available from the first run), DebugStartState, audio, performance pass.
 
 **Run rules added on request:**
 - Weapons only target enemies visible on screen.
 - Enemy cap raised from 150 to 500.
 - A minimum population tops up with Shamblers: a gentle start (12 alive at 0:00 rising to 30 at 2:00), then an overwhelming ramp to 500 by the boss at 4:00, and 200 during the boss fight (`SpawnTable` fields `minAlive*`, `rampStartSeconds`, `rampEndSeconds`, `fillerEnemy`, `maxFillPerSecond`). The wave table and rings still spawn on top.
 - Enemy HP growth is back on at +20% per minute.
-- Ember the Cat is equipped at the start of every run, alongside Thorn Bolt (`GameDatabase.extraStartingWeapons`).
+- Every run starts with Thorn Bolt only. Ember the Cat joins only once the Cat Shelter is built, at the Shelter's level (never from cards): level 1 pounces on one enemy (15 dmg, 1.6 s); level 2 also slashes enemies up to 2 u behind its target for half damage (18 dmg); level 3 pounces through every enemy in its path, twice (24 dmg, 1.4 s). The Shelter keeps its stat bonuses.
+- Dawn Nova is offered 3x as often up to level 5 (`earlyCardWeightMultiplier`, `earlyUntilLevel`): about 48% of early level-ups instead of about 21%.
+- New weapon **Bramble Ball**: one spiked ball, always out, bouncing off the screen edges and hitting each enemy at most every 0.5 s. Grows by level: 1.4 / 1.6 / 1.8 / 2.0 / 2.2 u wide, 5 to 7 u/s, 25 / 32 / 40 / 50 / 60 damage. Takes a weapon slot (6 slot weapons now fill the 6 slots).
+- New evolution **Thornwake Boulder** (Bramble Ball 5 + Vitality): 2.4 u, 70 damage, and a trail of patches that last 2 s and deal 8 per 0.5 s.
+- New evolution **Sunrise Ward** (Dawn Nova 5 + Mending): no pulse or knockback; a 4 u steady aura that burns everything inside for 20 damage every 0.25 s (80 per second).
 - 6 weapon slots and 6 passive slots (GDD: 4 and 4); the HUD shows all 12.
 - Base fire rate +30% for every weapon: the witch's base Cooldown multiplier is 0.77 (`BalanceConfig.baseCooldown`), still floored at 0.4 with Alacrity.
 - Dawn Nova is a persistent aura instead of a 3 s pulse: it ticks every 0.5 s (0.4 s from level 4) for 3 to 6 damage with 0.3 to 0.5 u knockback, radius 2.5 to 3.75 u.
@@ -35,11 +39,19 @@ Source: *Hearthwitch Prototype GDD (Unity C#)*, Nov 9, 2026. This file records w
 - Moonlight Wisps are 1.0 u wide (GDD 0.4 u) and gain a wisp per level (1 to 5). Active / rest per level: 5 / 2, 5.5 / 1.5, 6 / 1, 6.5 / 0.75, 7 / 0.5 s. Damage 12 / 12 / 18 / 18 / 24 (GDD 6 / 6 / 9 / 9 / 12).
 - Spore Flask is an explosive: flasks per level 1 to 5 (nearest enemy; up/down; + left; + right; pentagon with one point up), landing 2 u from the witch, blast damage 60 / 60 / 80 / 80 / 100, radius 1.6 to 2.0 u, cooldown 2.5 s. No lingering cloud.
 - Blightbane Bloom (Spore Flask 5 + Reach): pentagon of 5 blasts at 120 damage, each leaving a 2.2 u cloud that deals 10 per 0.5 s for 5 s.
-- Frostdew Vial uses the same escalating throws and landing spots as Spore Flask (1 to 5 puddles): radius 1.6 / 1.85 / 2.1 / 2.35 / 2.6 u, slow 40 / 50 / 60 / 70 / 80%, damage 3 / 4 / 5 / 6 / 8 per 0.5 s tick, puddles last 4 s, cooldown 3.5 s.
+- Frostdew Vial uses the same escalating throw patterns as Spore Flask (1 to 5 puddles) but lands further out, 3.5 u from the witch (Spore Flask 2 u): radius 1.6 / 1.85 / 2.1 / 2.35 / 2.6 u, slow 40 / 50 / 60 / 70 / 80%, damage 3 / 4 / 5 / 6 / 8 per 0.5 s tick, puddles last 4 s, cooldown 3.5 s.
 - New evolution **Rimefrost Vial** (Frostdew 5 + Foraging): as level 5 with 10 damage per tick, and everything inside a puddle when it lands freezes for 3 s (tinted icy blue). Bosses are never frozen; they take slows at half strength.
-- Level cap 40 (GDD 20), same XP curve.
+- Level cap 40 (GDD 20). Levels 20 to 40 cost 10,000 XP in total (`xpFromBreakToCap`), spread as a smooth climb: each level from 20 costs a little more than the last (about 4,990 total XP for level 30, 7,780 for 35, 11,615 for 40). Target: level 30 to 35 when the boss arrives; the results screen and console report the level and XP at boss arrival.
+- XP gems no longer merge (that built jackpot gems and sudden level jumps) and no longer fly to the witch on their own. Past the 500-gem cap (`maxGems`), the oldest uncollected gem disappears and its XP is lost. Gems only fly in inside the magnet radius, plus the one-time pull when the boss arena forms.
+- One infected villager is rescued per 500 kills (GDD 60), plus 5 on a win: a typical ~9,600-kill victory rescues about 24.
+- Enemies 30% smaller than the GDD (Shambler 0.56 u, Sporeling 0.35, Spitter 0.56, Rotbrute 0.98, boss 2.1) and kept at least 0.6 u apart (`enemyMinGap`) so there are lanes through the swarm. The camera shows about 15% more of the meadow (`cameraSize` 6.9, GDD 6); the spawn ring moved out to 8.6 u (relocate at 13.5 u) to stay off-screen.
+- Village screen (M6) in the Menu scene: top bar (ingredients, villagers cured, infected waiting), five buildings in a 2-1-2 layout (locked silhouette with "Needs N villagers", grey ruins at level 0, coloured and 10% bigger per level, gold when an upgrade is affordable), a building panel with current and next effect, cost and Build/Upgrade, wandering villager dots (cured) and grey dots by the Cauldron (infected). Main menu Village and results Village buttons lead here; Start Run and Back at the bottom. An Editor/development-only button adds test ingredients and villagers, since progress resets each Play.
+- Spitter is back in scope as an XP-rich enemy: 30 HP (2 hits), 10 XP, stops at 4 u and fires a spore every 2.5 s (4 damage; GDD 8). Spawns in packs: 3 every 10 s from 1:00, 5 every 8 s from 2:00 to 4:00, and 3 every 15 s during the boss fight.
+- Rotbrute gives 15 XP (GDD 5) and spawns every 15 s from 2:00 (back to the GDD rate).
 - Level-up cards show evolution pairs: passive cards say which weapon they evolve, weapon cards which passive they need (gold when the other half is owned).
-- Ember the Cat is a familiar: always active and upgradable through cards, shown in its own HUD badge, and not counted against the 6 weapon slots.
+- Ember the Cat is a familiar: shown in its own HUD badge and not counted against the 6 weapon slots.
+- The boss has all three GDD phases plus spore mines, 15,000 HP (GDD 4,000) and chases at 2.2 u/s (GDD 1.4; 2.9 in phase 3). Phase 1 (100-60%): chase and a 90-degree fan of 8 spores every 6 s. Phase 2 (60-25%): adds a charge every 5 s (1 s red warning line, then 8 u/s for 1.5 s, 25 damage) and summons 6 Sporelings every 10 s. Phase 3 (below 25%): 30% faster, a ring of 12 spores every 4 s, and toxic mines dropped along its path (1.2 u, 3 s, 5 per 0.5 s, witch only). Each phase change shakes the screen.
+- Boss arrival: a pulsing "Something is approaching..." banner and red screen pulse start 10 s before (3:50, `bossWarningSeconds`). At 4:00 a 7 u circular arena (`arenaRadius`) forms around the witch with a red ring wall: regular enemies are cured (their XP flies to the witch), normal spawning stops, and the witch and boss can't leave it (the charge stops at the wall). The boss's own Sporeling summons are the only other enemies. Phase 2+ also fires a spore burst (16 slow spores in a ring) every 10 s, offset 5 s from the summons. The arena lifts when the boss dies.
 - The run ends in victory as soon as the boss dies (after a 1.5 s cure flash); the boss reward goes straight into the haul. The 5:00 "wait for dawn" rule is gone.
 - New evolution **Full Moon Halo** (Moonlight Wisps level 5 + Swiftness): 6 wisps, 30 damage, 1.2 u, never rests.
 - Once every weapon slot is full, no new-weapon cards are offered (upgrades for owned weapons continue).

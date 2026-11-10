@@ -28,9 +28,10 @@ namespace Hearthwitch
             var sub = UIKit.Text(dim.transform, r.victory ? "The Blightbloom Stag falls. Briar Meadow is safe." : "The Blight overwhelmed you.", 44, UIKit.Muted);
             UIKit.Place(sub.rectTransform, 540, 450, 1000, 70);
 
-            Row(dim.transform, 600, "Time survived", UIKit.Clock(r.seconds));
-            Row(dim.transform, 690, "Infected cured", r.kills.ToString());
-            Row(dim.transform, 780, "Level reached", r.level.ToString());
+            Row(dim.transform, 560, "Time survived", UIKit.Clock(r.seconds));
+            Row(dim.transform, 635, "Infected cured", r.kills.ToString());
+            Row(dim.transform, 710, "Level reached", r.level.ToString());
+            Row(dim.transform, 785, "Level at boss", r.levelAtBoss > 0 ? $"{r.levelAtBoss}  ({r.xpAtBoss} XP)" : "-");
 
             var gained = UIKit.Text(dim.transform, "Brought home", 48, UIKit.TextColor, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.Place(gained.rectTransform, 540, 920, 1000, 70);
@@ -55,8 +56,8 @@ namespace Hearthwitch
         {
             var l = UIKit.Text(parent, label, 50, UIKit.Muted, TextAnchor.MiddleLeft);
             UIKit.Place(l.rectTransform, 400, y, 520, 70);
-            var v = UIKit.Text(parent, value, 54, UIKit.TextColor, TextAnchor.MiddleRight, FontStyle.Bold);
-            UIKit.Place(v.rectTransform, 760, y, 300, 70);
+            var v = UIKit.Text(parent, value, 50, UIKit.TextColor, TextAnchor.MiddleRight, FontStyle.Bold);
+            UIKit.Place(v.rectTransform, 700, y, 420, 70);
         }
 
         static Text Counter(Transform parent, float x, Color color, ShapeType shape)

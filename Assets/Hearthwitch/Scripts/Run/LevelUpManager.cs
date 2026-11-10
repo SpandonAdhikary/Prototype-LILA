@@ -34,6 +34,9 @@ namespace Hearthwitch
         readonly BalanceConfig cfg;
         readonly System.Random rng;
 
+        /// <summary>The level being reached by this level-up (for early-game card boosts). Set before Draw.</summary>
+        public int PlayerLevel { get; set; } = 1;
+
         public LevelUpManager(WeaponInventory inventory, IList<WeaponDef> weapons, IList<PassiveDef> passives, BalanceConfig cfg, int seed)
         {
             this.inventory = inventory; this.weapons = weapons; this.passives = passives; this.cfg = cfg;
@@ -44,14 +47,14 @@ namespace Hearthwitch
         {
             var list = new List<Card>();
             foreach (var w in inventory.Weapons)
-                if (!w.IsMaxLevel)
+                if (!w.IsMaxLevel && w.Def.usesSlot) // familiars (Ember the Cat) level from the Cat Shelter only
                     list.Add(new Card
                     {
                         Type = CardType.WeaponUpgrade, Weapon = w.Def, Title = w.Def.displayName, ShortName = w.Def.shortName,
                         LevelText = $"Lv {w.Level} to Lv {w.Level + 1}", Description = w.Def.Level(w.Level + 1).cardText, Color = w.Def.color,
                     });
             foreach (var d in weapons)
-                if (d != null && d.startsUnlocked && !d.isEvolution && inventory.CanAdd(d) && !OwnsEvolutionOf(d))
+                if (d != null && d.usesSlot && d.startsUnlocked && !d.isEvolution && inventory.CanAdd(d) && !OwnsEvolutionOf(d))
                         list.Add(new Card
                         {
                             Type = CardType.NewWeapon, Weapon = d, Title = d.displayName, ShortName = d.shortName,
@@ -109,7 +112,13 @@ namespace Hearthwitch
                 case CardType.NewPassive: w = cfg.weightNewPassive; break;
                 default: return 0f;
             }
-            if (c.Weapon != null) w *= Mathf.Max(0f, c.Weapon.cardWeightMultiplier);
+            if (c.Weapon != null)
+            {
+                w *= Mathf.Max(0f, c.Weapon.cardWeightMultiplier);
+                // Early-game boost (e.g. Dawn Nova x3 up to level 5).
+                if (c.Weapon.earlyUntilLevel > 0 && PlayerLevel <= c.Weapon.earlyUntilLevel)
+                    w *= Mathf.Max(0f, c.Weapon.earlyCardWeightMultiplier);
+            }
             return Mathf.Max(0f, w);
         }
 

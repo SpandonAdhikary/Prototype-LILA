@@ -28,18 +28,24 @@ MonoBehaviour:
   xpBase: 5
   xpPerLevel: 8
   levelCap: 40
+  xpCurveBreakLevel: 20
+  xpFromBreakToCap: 10000
   hpScalePerMinute: 0.2
   damageScalePerMinute: 0.1
-  spawnRingRadius: 7.5
-  relocateDistance: 12
+  spawnRingRadius: 8.6
+  relocateDistance: 13.5
   packScatter: 0.8
+  enemyMinGap: 0.6
+  bossWarningSeconds: 10
+  arenaRadius: 7
+  cameraSize: 6.9
   weightWeaponUpgrade: 4
   weightPassiveUpgrade: 3
   weightNewWeapon: 3
   weightNewPassive: 2
   restorativeTeaPercent: 0.4
   postCardInvuln: 0.5
-  maxGems: 300
+  maxGems: 500
   pickupStartSpeed: 4
   pickupMaxSpeed: 12
   pickupAccel: 20
@@ -47,7 +53,7 @@ MonoBehaviour:
   honeyHeal: 20
   bossMagnetMultiplier: 3
   bossMagnetSeconds: 5
-  killsPerRescue: 60
+  killsPerRescue: 500
   victoryRescueBonus: 5
   defeatRescueFactor: 0.5
   reviveHealthPercent: 0.5

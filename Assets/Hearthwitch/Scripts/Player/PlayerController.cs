@@ -24,6 +24,8 @@ namespace Hearthwitch
             float speed = RunContext.Stats.Get(StatType.MoveSpeed);
             Velocity = input * speed;
             transform.position += (Vector3)(Velocity * Time.deltaTime);
+            if (RunContext.ArenaActive)
+                transform.position = RunContext.ClampToArena(transform.position, RunContext.Cfg.witchSize * 0.5f);
 
             if (input.sqrMagnitude > 0.0001f) LastMoveDir = input.normalized;
             if (visual != null && Mathf.Abs(input.x) > 0.01f)

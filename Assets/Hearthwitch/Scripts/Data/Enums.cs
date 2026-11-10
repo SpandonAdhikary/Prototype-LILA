@@ -2,9 +2,9 @@ namespace Hearthwitch
 {
     public enum StatType { MaxHP, Regen, MoveSpeed, Might, Cooldown, Area, Magnet, Foraging, Rerolls }
     public enum WeaponKind { Spell, Potion, Familiar }
-    public enum WeaponBehavior { Projectile, Potion, Orbit, Pulse, Familiar, Explosive }
+    public enum WeaponBehavior { Projectile, Potion, Orbit, Pulse, Familiar, Explosive, Bouncer }
     public enum TargetRule { Nearest, Random, Self }
-    public enum EnemyBehavior { Chase, Boss }
+    public enum EnemyBehavior { Chase, Boss, Ranged }
     public enum IngredientType { Herb, Mushroom, Crystal }
     public enum BuildingId { HearthCottage, HerbalistHut, Apothecary, MoonLibrary, CatShelter }
     public enum ShapeType { Circle, Square, Diamond, Triangle, Hexagon, Ring }
