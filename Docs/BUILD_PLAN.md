@@ -20,7 +20,7 @@ Source: *Hearthwitch Prototype GDD (Unity C#)*, Nov 9, 2026. This file records w
 
 **In (revised Nov 9, about 16.2 h total):** core run loop, WebGL build with a 9:16 page, main menu, pause button and tab-hidden pause, all 6 weapons (Thorn Bolt, Spore Flask, Frostdew Vial, Moonlight Wisps, Dawn Nova, Ember the Cat), both evolutions, rerolls, 8 passives, Shambler, Sporeling and Rotbrute, full wave table with encirclement rings, a simple one-phase boss (chase + spore fan), ingredient and honey drops, village with 5 buildings, one-click brew, game feel (hit flash, damage numbers, shake, sparkles), balance pass.
 
-**Out:** Spitter, Bloater, weapon unlocks and the pre-run weapon pick (all 6 weapons are available from the first run), DebugStartState, audio, performance pass.
+**Out:** Spitter, Bloater, weapon unlocks and the pre-run weapon pick (all 6 weapons are available from the first run), DebugStartState, audio, performance pass. (Saving was later added on request.)
 
 **Run rules added on request:**
 - Weapons only target enemies visible on screen.
@@ -49,6 +49,8 @@ Source: *Hearthwitch Prototype GDD (Unity C#)*, Nov 9, 2026. This file records w
 - Buildings cost villagers instead of ingredients: each level needs a number of villagers to run it (Cottage 0/25/60, Hut 15/50/110, Apothecary 30/80/150, Library 50/120/200, Shelter 80/160/250; `BuildingLevel.villagers`). Upgrading assigns the difference from free villagers; total population never drops and still unlocks buildings. Ingredients are now only for brewing. Maxing everything takes 770 cured villagers.
 - Cauldron (M7, one-click brew) opens from the village: pre-brew rows for herbs, mushrooms and crystals (owned, amount used, -/+ within recipe minimum to double, crystals 0 to 5), live potency, doses and villagers it will cure (warns about wasted doses); Brew is disabled until the recipe is met and someone is waiting. The result screen shows Good or Perfect, doses, villagers cured and population counting up, and any building just unlocked, with Village and Brew again.
 - Game feel (M8): damage numbers float up for 0.6 s (at most 60 on screen; `damageNumbers` toggle), gold sparkle bursts on level-ups and victory, plus the existing hit flash, screen shake and green cure flash. Pause "Quit run" returns to the village.
+- Save system: progress (ingredients, population, staffing, infected waiting, building levels, stats) is saved as JSON in PlayerPrefs (IndexedDB in WebGL builds) after every banked run, brew and upgrade, and when the game is hidden or closed; it loads on start. The main menu has a Reset progress button with confirmation.
+- The Unity AI packages (`com.unity.ai.assistant`, `com.unity.ai.inference`) were removed; App UI, which broke the WebGL link step, went with them. `com.unity.pipeline` stays.
 - Spitter is back in scope as an XP-rich enemy: 30 HP (2 hits), 10 XP, stops at 4 u and fires a spore every 2.5 s (4 damage; GDD 8). Spawns in packs: 3 every 10 s from 1:00, 5 every 8 s from 2:00 to 4:00, and 3 every 15 s during the boss fight.
 - Rotbrute gives 15 XP (GDD 5) and spawns every 15 s from 2:00 (back to the GDD rate).
 - Level-up cards show evolution pairs: passive cards say which weapon they evolve, weapon cards which passive they need (gold when the other half is owned).

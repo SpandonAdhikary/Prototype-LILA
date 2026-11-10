@@ -54,6 +54,24 @@ namespace Hearthwitch
             UIKit.Place((RectTransform)play.transform, 540, 1100, 640, 160);
             var villageBtn = UIKit.Button(panel.transform, "Village", UIKit.Secondary, ShowVillage, 64);
             UIKit.Place((RectTransform)villageBtn.transform, 540, 1300, 640, 140);
+
+            // Reset progress, with a confirmation step (progress is saved between sessions).
+            var reset = UIKit.Button(panel.transform, "Reset progress", new Color32(0x4A, 0x2E, 0x34, 0xFF), null, 40);
+            UIKit.Place((RectTransform)reset.transform, 540, 1760, 460, 100);
+            var confirm = UIKit.Panel(panel.transform, "ResetConfirm", new Color(0.04f, 0.03f, 0.08f, 0.92f));
+            var q = UIKit.Text(confirm.transform, "Erase all saved progress?\nIngredients, villagers and buildings will be lost.", 52, UIKit.TextColor);
+            UIKit.Place(q.rectTransform, 540, 760, 960, 220);
+            var yes = UIKit.Button(confirm.transform, "Erase", new Color32(0xB0, 0x40, 0x48, 0xFF), () =>
+            {
+                GameServices.Instance?.Meta.ResetProgress();
+                village?.Refresh();
+                confirm.gameObject.SetActive(false);
+            }, 60);
+            UIKit.Place((RectTransform)yes.transform, 540, 1020, 520, 140);
+            var no = UIKit.Button(confirm.transform, "Cancel", UIKit.Secondary, () => confirm.gameObject.SetActive(false), 52);
+            UIKit.Place((RectTransform)no.transform, 540, 1200, 520, 120);
+            confirm.gameObject.SetActive(false);
+            reset.onClick.AddListener(() => { confirm.gameObject.SetActive(true); confirm.transform.SetAsLastSibling(); });
         }
 
         void ShowMain()

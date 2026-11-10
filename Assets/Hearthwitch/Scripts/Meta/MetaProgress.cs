@@ -7,9 +7,32 @@ namespace Hearthwitch
     public class MetaProgress
     {
         readonly GameDatabase db;
-        public ProfileData Profile { get; } = new ProfileData();
+        public ProfileData Profile { get; private set; } = new ProfileData();
+
+        /// <summary>When true (the game), every change is saved straight away. Tests leave it off.</summary>
+        public bool AutoSave { get; set; }
 
         public MetaProgress(GameDatabase db) { this.db = db; }
+
+        /// <summary>Loads the saved profile (or a fresh one) and turns on auto-save.</summary>
+        public void LoadSaved()
+        {
+            Profile = SaveSystem.Load();
+            AutoSave = true;
+        }
+
+        public void Save()
+        {
+            if (AutoSave) SaveSystem.Save(Profile);
+        }
+
+        /// <summary>Wipes all progress and the save.</summary>
+        public void ResetProgress()
+        {
+            Profile = new ProfileData();
+            SaveSystem.Delete();
+            Save();
+        }
 
         public int GetBuildingLevel(BuildingId id) => Profile.buildingLevels[(int)id];
 
@@ -44,6 +67,7 @@ namespace Hearthwitch
             if (!CanUpgrade(b)) return false;
             Profile.assignedVillagers += VillagerCostOfNext(b);
             Profile.buildingLevels[(int)b.id]++;
+            Save();
             return true;
         }
 
@@ -91,6 +115,7 @@ namespace Hearthwitch
             Profile.runsPlayed++;
             if (r.victory) Profile.victories++;
             Profile.bestSurvivalSeconds = Mathf.Max(Profile.bestSurvivalSeconds, r.seconds);
+            Save();
         }
 
         /// <summary>Returns buildings that the population change just unlocked.</summary>
@@ -103,6 +128,7 @@ namespace Hearthwitch
             Profile.brewsMade++;
             var unlocked = new List<BuildingDef>();
             foreach (var b in before) if (IsBuildingUnlocked(b)) unlocked.Add(b);
+            Save(); // the brew's ingredient spend and its cures land together
             return unlocked;
         }
     }

@@ -78,6 +78,19 @@ namespace Hearthwitch.Tests
         }
 
         [Test]
+        public void Profile_SurvivesJsonRoundTrip()
+        {
+            var p = new ProfileData { herbs = 12, mushrooms = 7, crystals = 3, population = 40, infectedWaiting = 6, assignedVillagers = 15 };
+            p.buildingLevels[1] = 2;
+            var copy = new ProfileData();
+            JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(p), copy);
+            Assert.AreEqual(12, copy.herbs);
+            Assert.AreEqual(40, copy.population);
+            Assert.AreEqual(15, copy.assignedVillagers);
+            Assert.AreEqual(2, copy.buildingLevels[1]);
+        }
+
+        [Test]
         public void RescueFormula_MatchesGdd()
         {
             int per = cfg.killsPerRescue;

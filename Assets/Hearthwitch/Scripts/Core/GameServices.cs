@@ -34,6 +34,7 @@ namespace Hearthwitch
             Instance = go.AddComponent<GameServices>();
             Instance.Database = db;
             Instance.Meta = new MetaProgress(db);
+            Instance.Meta.LoadSaved(); // progress persists between sessions (PlayerPrefs; IndexedDB on WebGL)
 
             // Black camera behind everything clears the letterbox bars.
             var bars = new GameObject("LetterboxCamera").AddComponent<Camera>();
@@ -49,5 +50,10 @@ namespace Hearthwitch
             es.AddComponent<EventSystem>();
             es.AddComponent<InputSystemUIInputModule>();
         }
+
+        // Save when the page or app is hidden or closed (WebGL needs the flush before the tab goes away).
+        void OnApplicationPause(bool paused) { if (paused) Meta?.Save(); }
+        void OnApplicationFocus(bool focus) { if (!focus) Meta?.Save(); }
+        void OnApplicationQuit() => Meta?.Save();
     }
 }
