@@ -17,18 +17,20 @@ MonoBehaviour:
   color: {r: 0.9490196, g: 0.54901963, b: 0.15686275, a: 1}
   populationRequired: 40
   levels:
-  - herbs: 0
-    mushrooms: 20
-    crystals: 15
+  - villagers: 80
+    herbs: 0
+    mushrooms: 0
+    crystals: 0
     statBonuses:
     - stat: 6
       value: 0.2
       percent: 1
     grantsRevive: 0
     description: Ember the Cat joins you (single-target pounce). Magnet +20%
-  - herbs: 0
-    mushrooms: 30
-    crystals: 30
+  - villagers: 160
+    herbs: 0
+    mushrooms: 0
+    crystals: 0
     statBonuses:
     - stat: 6
       value: 0.2
@@ -38,9 +40,10 @@ MonoBehaviour:
       percent: 1
     grantsRevive: 0
     description: 'Cat level 2: also slashes enemies behind its target. Magnet +20%, Foraging +15%'
-  - herbs: 0
-    mushrooms: 40
-    crystals: 50
+  - villagers: 250
+    herbs: 0
+    mushrooms: 0
+    crystals: 0
     statBonuses:
     - stat: 6
       value: 0.3

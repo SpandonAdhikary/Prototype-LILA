@@ -7,7 +7,8 @@ namespace Hearthwitch
     public class ProfileData
     {
         public int herbs, mushrooms, crystals;
-        public int population;        // villagers cured, lifetime
+        public int population;        // villagers cured, lifetime (never goes down)
+        public int assignedVillagers; // villagers working in buildings; free = population - assigned
         public int infectedWaiting;   // rescued but not yet cured
         public int[] buildingLevels = new int[5];
         public int runsPlayed, victories, brewsMade;

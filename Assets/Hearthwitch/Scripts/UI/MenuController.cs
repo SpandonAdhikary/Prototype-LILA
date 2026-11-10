@@ -4,13 +4,14 @@ using UnityEngine.SceneManagement;
 namespace Hearthwitch
 {
     /// <summary>
-    /// Menu scene: Main Menu and Village as panels in one scene (the Cauldron arrives in M7).
+    /// Menu scene: Main Menu, Village and Cauldron as panels in one scene.
     /// Opens straight to the Village when coming back from a run's results screen.
     /// </summary>
     public class MenuController : MonoBehaviour
     {
         GameObject mainPanel;
         VillageUI village;
+        CauldronUI cauldron;
 
         void Start()
         {
@@ -29,8 +30,10 @@ namespace Hearthwitch
             if (services != null)
             {
                 village = VillageUI.Create(column, services.Database, services.Meta, ShowMain, StartRun, OpenCauldron);
-                village.SetCauldronAvailable(false, "Cauldron (next)");
+                village.SetCauldronAvailable(true, "Cauldron");
                 village.Refresh();
+                cauldron = CauldronUI.Create(column, services.Database, services.Meta, ShowVillage);
+                cauldron.gameObject.SetActive(false);
             }
 
             if (RunConfig.openVillageOnMenu && village != null) ShowVillage();
@@ -57,12 +60,14 @@ namespace Hearthwitch
         {
             mainPanel.SetActive(true);
             if (village != null) village.gameObject.SetActive(false);
+            if (cauldron != null) cauldron.gameObject.SetActive(false);
         }
 
         void ShowVillage()
         {
             if (village == null) return;
             mainPanel.SetActive(false);
+            if (cauldron != null) cauldron.gameObject.SetActive(false);
             village.gameObject.SetActive(true);
             village.Refresh();
         }
@@ -71,7 +76,11 @@ namespace Hearthwitch
 
         void OpenCauldron()
         {
-            // One-click brew arrives in M7.
+            if (cauldron == null) return;
+            mainPanel.SetActive(false);
+            village.gameObject.SetActive(false);
+            cauldron.gameObject.SetActive(true);
+            cauldron.ShowPreBrew();
         }
     }
 }

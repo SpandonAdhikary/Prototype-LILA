@@ -16,7 +16,9 @@ namespace Hearthwitch
     [Serializable]
     public struct BuildingLevel
     {
-        public int herbs, mushrooms, crystals;  // cost to reach this level
+        [Tooltip("Villagers needed to run the building at this level (total). Upgrading assigns the difference from free villagers.")]
+        public int villagers;
+        public int herbs, mushrooms, crystals;  // ingredient cost to reach this level (unused since staffing replaced it)
         public StatBonus[] statBonuses;         // total bonuses at this level
         public bool grantsRevive;
         public string description;

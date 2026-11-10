@@ -35,7 +35,7 @@ namespace Hearthwitch
 
         // Building panel
         GameObject panel;
-        Text panelTitle, panelLevel, panelCurrent, panelNext, panelCostH, panelCostM, panelCostC, panelNote;
+        Text panelTitle, panelLevel, panelCurrent, panelNext, panelCostH, panelNote; // panelCostH: staff line
         Button upgradeButton;
         BuildingDef selected;
 
@@ -80,7 +80,7 @@ namespace Hearthwitch
 
             var title = UIKit.Text(root, "The Village", 84, UIKit.TextColor, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.Place(title.rectTransform, 540, 250, 1000, 110);
-            var hint = UIKit.Text(root, "Tap a building to upgrade it", 38, UIKit.Muted);
+            var hint = UIKit.Text(root, "Cured villagers staff your buildings. Tap one to upgrade it", 34, UIKit.Muted);
             UIKit.Place(hint.rectTransform, 540, 330, 1000, 50);
 
             // Dots under the buildings
@@ -104,17 +104,6 @@ namespace Hearthwitch
             var run = UIKit.Button(root, "Start Run", UIKit.Primary, () => onStartRun?.Invoke(), 60);
             UIKit.Place((RectTransform)run.transform, 720, 1780, 560, 130);
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            // Test helper (Editor and development builds only): progress resets every Play.
-            var dev = UIKit.Button(root, "+ test ingredients & villagers", new Color32(0x55, 0x3A, 0x3A, 0xFF), () =>
-            {
-                var p = meta.Profile;
-                p.herbs += 200; p.mushrooms += 120; p.crystals += 60;
-                p.population += 10; p.infectedWaiting += 10;
-                Refresh();
-            }, 30);
-            UIKit.Place((RectTransform)dev.transform, 540, 1655, 520, 60);
-#endif
             BuildPanel(root);
         }
 
@@ -174,11 +163,12 @@ namespace Hearthwitch
             panelNext = UIKit.Text(c, "", 42, UIKit.TextColor, TextAnchor.UpperLeft);
             UIKit.Place(panelNext.rectTransform, 470, 500, 820, 100);
 
-            var costLabel = UIKit.Text(c, "Cost", 36, UIKit.Muted, TextAnchor.MiddleLeft);
+            var costLabel = UIKit.Text(c, "Villagers needed to run it", 36, UIKit.Muted, TextAnchor.MiddleLeft);
             UIKit.Place(costLabel.rectTransform, 470, 600, 820, 50);
-            panelCostH = PanelCost(c, 180, UIKit.HerbColor, ShapeType.Circle);
-            panelCostM = PanelCost(c, 470, UIKit.MushroomColor, ShapeType.Circle);
-            panelCostC = PanelCost(c, 760, UIKit.CrystalColor, ShapeType.Diamond);
+            var staffIcon = UIKit.Image(c, "StaffIcon", new Color32(0xF2, 0xD0, 0x8A, 0xFF), ShapeLibrary.Get(ShapeType.Circle));
+            UIKit.Place(staffIcon.rectTransform, 90, 670, 54, 54);
+            panelCostH = UIKit.Text(c, "", 46, UIKit.TextColor, TextAnchor.MiddleLeft, FontStyle.Bold);
+            UIKit.Place(panelCostH.rectTransform, 500, 670, 780, 70);
             panelNote = UIKit.Text(c, "", 36, new Color32(0xE8, 0x8A, 0x8A, 0xFF), TextAnchor.MiddleCenter);
             UIKit.Place(panelNote.rectTransform, 470, 750, 880, 50);
 
@@ -189,14 +179,6 @@ namespace Hearthwitch
             panel.SetActive(false);
         }
 
-        static Text PanelCost(Transform parent, float x, Color color, ShapeType shape)
-        {
-            var icon = UIKit.Image(parent, "Icon", color, ShapeLibrary.Get(shape));
-            UIKit.Place(icon.rectTransform, x - 50, 670, 54, 54);
-            var t = UIKit.Text(parent, "0", 50, UIKit.TextColor, TextAnchor.MiddleLeft, FontStyle.Bold);
-            UIKit.Place(t.rectTransform, x + 85, 670, 160, 70);
-            return t;
-        }
 
         void OnEnable()
         {
@@ -209,7 +191,7 @@ namespace Hearthwitch
             herbText.text = p.herbs.ToString();
             mushText.text = p.mushrooms.ToString();
             crystalText.text = p.crystals.ToString();
-            popText.text = $"Villagers cured: {p.population}";
+            popText.text = $"Villagers: {meta.FreeVillagers} free / {p.population}";
             infectedText.text = $"Infected waiting: {p.infectedWaiting}";
             foreach (var t in tiles) RefreshTile(t);
             SyncDots();
@@ -256,34 +238,30 @@ namespace Hearthwitch
             panelTitle.text = b.displayName;
             panelLevel.text = unlocked ? (max ? $"Level {lvl} (max)" : $"Level {lvl} of {b.levels.Length}") : $"Needs {b.populationRequired} villagers";
             panelCurrent.text = lvl > 0 ? b.levels[lvl - 1].description : "Not built yet";
+            int cost = meta.VillagerCostOfNext(b);
+            int free = meta.FreeVillagers;
             if (max)
             {
                 panelNext.text = "Fully upgraded";
-                panelCostH.text = panelCostM.text = panelCostC.text = "-";
+                panelCostH.text = $"{b.levels[lvl - 1].villagers} villagers work here";
+                panelCostH.color = UIKit.TextColor;
             }
             else
             {
                 var next = b.levels[lvl];
                 panelNext.text = next.description;
-                var p = meta.Profile;
-                SetCost(panelCostH, next.herbs, p.herbs);
-                SetCost(panelCostM, next.mushrooms, p.mushrooms);
-                SetCost(panelCostC, next.crystals, p.crystals);
+                panelCostH.text = $"{next.villagers} in total: assigns {cost} more (you have {free} free)";
+                panelCostH.color = free >= cost ? UIKit.TextColor : (Color)new Color32(0xE8, 0x6F, 0x6F, 0xFF);
             }
             bool can = meta.CanUpgrade(b);
             upgradeButton.interactable = can;
             UIKit.ButtonLabel(upgradeButton).text = lvl == 0 ? "Build" : "Upgrade";
             panelNote.text = !unlocked ? $"Cure {b.populationRequired - meta.Profile.population} more villagers to unlock"
-                : max ? "" : can ? "" : "Not enough ingredients";
+                : max ? "" : can ? "" : $"Need {cost - free} more free villagers: rescue and cure more";
             panel.SetActive(true);
             panel.transform.SetAsLastSibling();
         }
 
-        static void SetCost(Text t, int cost, int owned)
-        {
-            t.text = cost.ToString();
-            t.color = owned >= cost ? UIKit.TextColor : (Color)new Color32(0xE8, 0x6F, 0x6F, 0xFF);
-        }
 
         void Upgrade()
         {

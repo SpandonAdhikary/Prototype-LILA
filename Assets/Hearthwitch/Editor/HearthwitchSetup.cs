@@ -398,6 +398,13 @@ namespace Hearthwitch.EditorTools
             db.passives = passives;
             db.enemies = new[] { shambler, sporeling, rotbrute, spitter, boss };
             db.spawnTable = table;
+            // Staffing replaced ingredient costs (Nov 10 request). Applied once, so later tuning survives.
+            foreach (var b in buildings)
+            {
+                int staff = 0;
+                foreach (var l in b.levels) staff += l.villagers;
+                if (staff == 0) { ApplyStaffing(b); Dirty(b); }
+            }
             db.buildings = buildings;
             db.disease = disease;
             Dirty(db);
@@ -585,6 +592,28 @@ namespace Hearthwitch.EditorTools
             Lvl(0, 30, 30, "Cat level 2: also slashes enemies behind its target. Magnet +20%, Foraging +15%", B(StatType.Magnet, 0.20f, true), B(StatType.Foraging, 0.15f, true)),
             Lvl(0, 40, 50, "Cat level 3: pounces through every enemy in its path. Magnet +30%, Foraging +15%, Move speed +5%", B(StatType.Magnet, 0.30f, true), B(StatType.Foraging, 0.15f, true), B(StatType.MoveSpeed, 0.05f, true)),
         };
+
+        /// <summary>
+        /// Villagers needed to run each building at levels 1 to 3 (totals). Upgrading assigns the difference
+        /// from free villagers; total population never drops. Ingredient costs are zeroed: ingredients now only brew.
+        /// </summary>
+        public static void ApplyStaffing(BuildingDef b)
+        {
+            int[] staff;
+            switch (b.id)
+            {
+                case BuildingId.HearthCottage: staff = new[] { 0, 25, 60 }; break;
+                case BuildingId.HerbalistHut: staff = new[] { 15, 50, 110 }; break;
+                case BuildingId.Apothecary: staff = new[] { 30, 80, 150 }; break;
+                case BuildingId.MoonLibrary: staff = new[] { 50, 120, 200 }; break;
+                default: staff = new[] { 80, 160, 250 }; break; // Cat Shelter
+            }
+            for (int i = 0; i < b.levels.Length && i < staff.Length; i++)
+            {
+                b.levels[i].villagers = staff[i];
+                b.levels[i].herbs = b.levels[i].mushrooms = b.levels[i].crystals = 0;
+            }
+        }
 
         /// <summary>Applies the Cat Shelter level descriptions to an existing building asset.</summary>
         public static void ApplyCatShelter(BuildingDef shelter) => shelter.levels = CatShelterLevels();

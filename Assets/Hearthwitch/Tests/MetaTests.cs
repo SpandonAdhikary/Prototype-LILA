@@ -57,6 +57,27 @@ namespace Hearthwitch.Tests
         }
 
         [Test]
+        public void Upgrade_AssignsVillagers_PopulationUnchanged()
+        {
+            var b = ScriptableObject.CreateInstance<BuildingDef>();
+            b.id = BuildingId.HerbalistHut; b.populationRequired = 0;
+            b.levels = new[] { new BuildingLevel { villagers = 15 }, new BuildingLevel { villagers = 50 }, new BuildingLevel { villagers = 110 } };
+            var db = ScriptableObject.CreateInstance<GameDatabase>();
+            db.buildings = new[] { b };
+            var meta = new MetaProgress(db);
+            meta.Profile.population = 40;
+            Assert.IsTrue(meta.TryUpgrade(b));           // level 1 assigns 15
+            Assert.AreEqual(25, meta.FreeVillagers);
+            Assert.AreEqual(35, meta.VillagerCostOfNext(b));
+            Assert.IsFalse(meta.TryUpgrade(b));          // 35 needed, 25 free
+            meta.Profile.population = 50;
+            Assert.IsTrue(meta.TryUpgrade(b));           // level 2 assigns 35 more
+            Assert.AreEqual(50, meta.Profile.population, "population never drops");
+            Assert.AreEqual(0, meta.FreeVillagers);
+            Object.DestroyImmediate(b); Object.DestroyImmediate(db);
+        }
+
+        [Test]
         public void RescueFormula_MatchesGdd()
         {
             int per = cfg.killsPerRescue;

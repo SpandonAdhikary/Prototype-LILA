@@ -20,18 +20,29 @@ namespace Hearthwitch
         public bool CanAfford(int herbs, int mushrooms, int crystals) =>
             Profile.herbs >= herbs && Profile.mushrooms >= mushrooms && Profile.crystals >= crystals;
 
+        /// <summary>Cured villagers not yet working in a building.</summary>
+        public int FreeVillagers => Mathf.Max(0, Profile.population - Profile.assignedVillagers);
+
+        /// <summary>Extra villagers the next level needs on top of the current staff.</summary>
+        public int VillagerCostOfNext(BuildingDef b)
+        {
+            int lvl = GetBuildingLevel(b.id);
+            if (lvl >= b.levels.Length) return 0;
+            int current = lvl > 0 ? b.levels[lvl - 1].villagers : 0;
+            return Mathf.Max(0, b.levels[lvl].villagers - current);
+        }
+
         public bool CanUpgrade(BuildingDef b)
         {
             if (!IsBuildingUnlocked(b) || IsMaxLevel(b)) return false;
-            var next = b.levels[GetBuildingLevel(b.id)];
-            return CanAfford(next.herbs, next.mushrooms, next.crystals);
+            return FreeVillagers >= VillagerCostOfNext(b);
         }
 
+        /// <summary>Upgrades by assigning free villagers to the building. Total population is unchanged.</summary>
         public bool TryUpgrade(BuildingDef b)
         {
             if (!CanUpgrade(b)) return false;
-            var next = b.levels[GetBuildingLevel(b.id)];
-            SpendIngredients(next.herbs, next.mushrooms, next.crystals);
+            Profile.assignedVillagers += VillagerCostOfNext(b);
             Profile.buildingLevels[(int)b.id]++;
             return true;
         }
