@@ -16,11 +16,11 @@ namespace Hearthwitch
         public Color witchColor = new Color32(0x8E, 0x5B, 0xD9, 0xFF);
 
         [Header("XP")]
-        public int xpBase = 5, xpPerLevel = 8, levelCap = 40;
+        public int xpBase = 5, xpPerLevel = 5, levelCap = 40; // xpPerLevel was 8 (GDD); cheaper so a run reaches ~30 by the boss
         [Tooltip("From this level on, levels get steadily more expensive (see xpFromBreakToCap).")]
         public int xpCurveBreakLevel = 20;
         [Tooltip("Total XP to go from xpCurveBreakLevel to levelCap. The extra cost is spread so each level costs a bit more than the last.")]
-        public int xpFromBreakToCap = 8000; // playtest: ~5,800 XP at the 7:00 boss lands around level 33
+        public int xpFromBreakToCap = 5300; // playtest: 2,923 XP at the 4:30 boss -> level 30 (2,400 -> 27, 3,500 -> 32)
 
         [Header("Enemy scaling and spawning")]
         public float hpScalePerMinute = 0.2f, damageScalePerMinute = 0.1f;
@@ -38,14 +38,14 @@ namespace Hearthwitch
 
         [Header("Boss arena")]
         [Tooltip("The 'Something is approaching' warning starts this many seconds before the boss.")]
-        public float bossWarningSeconds = 30f; // warning at 6:30 for the 7:00 boss
-        [Tooltip("Width and height of the rectangular arena that locks the witch and boss in (fits the 7.8 x 13.8 view).")]
-        public Vector2 arenaSize = new Vector2(7f, 12f);
-        [Tooltip("Damage the witch takes when touching the arena wall, at most once per arenaWallCooldown.")]
-        public float arenaWallDamage = 10f;
+        public float bossWarningSeconds = 10f; // warning at 4:20 for the 4:30 boss
+        [Tooltip("Width and height of the rectangular arena that locks the witch and boss in (bigger than the 7.8 x 13.8 view; the camera follows the witch inside it).")]
+        public Vector2 arenaSize = new Vector2(14f, 22f);
+        [Tooltip("Damage the witch takes when touching the arena wall, at most once per arenaWallCooldown. 0 = walls only block.")]
+        public float arenaWallDamage = 0f;
         public float arenaWallCooldown = 0.5f;
-        [Tooltip("How far the wall shoves the witch back inside, in u.")]
-        public float arenaWallPush = 0.6f;
+        [Tooltip("How far a damaging wall shoves the witch back inside, in u (only used when arenaWallDamage is above 0).")]
+        public float arenaWallPush = 0f;
 
         [Header("Camera")]
         [Tooltip("Orthographic size (half the visible height). GDD 6; 6.9 shows about 15% more of the meadow.")]
@@ -56,6 +56,8 @@ namespace Hearthwitch
         [Tooltip("Card weight multiplier when the card completes an evolution pair you half-own (e.g. Might while holding Thorn Bolt).")]
         public float evoPartnerWeightMultiplier = 3f;
         public float restorativeTeaPercent = 0.4f;
+        [Tooltip("Share of max HP restored on every level-up (each level of a multi-level jump heals).")]
+        public float levelUpHealPercent = 0.2f;
         public float postCardInvuln = 0.5f;
 
         [Header("Pickups")]

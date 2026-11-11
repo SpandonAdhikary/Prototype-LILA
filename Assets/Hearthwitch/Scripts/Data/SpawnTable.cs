@@ -9,8 +9,8 @@ namespace Hearthwitch
         public SpawnEntry[] entries;
         public RingEvent[] rings;
         public EnemyDef boss;
-        public float bossTime = 420f;    // 7:00
-        public float victoryTime = 480f; // unused: the run ends when the boss or the witch dies
+        public float bossTime = 270f;    // 4:30
+        public float victoryTime = 330f; // unused: the run ends when the boss or the witch dies
         public int maxAlive = 500;
 
         [Header("Minimum population: a gentle start, then an overwhelming ramp")]
@@ -19,7 +19,7 @@ namespace Hearthwitch
         public int minAliveAtRampStart = 30;     // at rampStartSeconds (end of the gentle phase)
         public float rampStartSeconds = 120f;    // 2:00
         public int minAliveEnd = 500;            // reached at rampEndSeconds
-        public float rampEndSeconds = 240f;      // 4:00
+        public float rampEndSeconds = 270f;      // 4:30, when the boss arrives
         public int minAliveDuringBoss = 200;     // from bossTime until the boss dies
         public float maxFillPerSecond = 60f;     // top-up rate limit so enemies stream in
 

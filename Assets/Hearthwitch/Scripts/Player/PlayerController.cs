@@ -36,14 +36,14 @@ namespace Hearthwitch
             }
         }
 
-        /// <summary>Keeps the witch inside the boss arena; touching a wall hurts and shoves her back in.</summary>
+        /// <summary>Keeps the witch inside the boss arena. Walls only block unless arenaWallDamage is above 0.</summary>
         void KeepInArena()
         {
             var cfg = RunContext.Cfg;
             float r = cfg.witchSize * 0.5f;
             Vector2 p = RunContext.ClampToArena(transform.position, r);
             wallTimer -= Time.deltaTime;
-            if (RunContext.TouchesArenaWall(p, r, out var inward) && wallTimer <= 0f)
+            if (cfg.arenaWallDamage > 0f && wallTimer <= 0f && RunContext.TouchesArenaWall(p, r, out var inward))
             {
                 wallTimer = cfg.arenaWallCooldown;
                 RunContext.Health?.TakeDamage(cfg.arenaWallDamage);

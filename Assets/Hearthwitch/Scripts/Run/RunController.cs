@@ -141,7 +141,7 @@ namespace Hearthwitch
         }
 
         /// <summary>
-        /// Locks the witch and boss in a rectangular arena (walls hurt the witch): regular enemies are cured (their XP flies to the
+        /// Locks the witch and boss in a rectangular arena (bigger than the screen; walls block): regular enemies are cured (their XP flies to the
         /// witch), normal spawning stops, and the boss is moved inside. Its own summons are the only adds.
         /// </summary>
         void FormArena()
@@ -160,7 +160,7 @@ namespace Hearthwitch
 
             var boss = RunContext.Enemies.Boss;
             if (boss != null)
-                boss.Pos = RunContext.ArenaCenter + Vector2.up * Mathf.Max(1f, cfg.arenaSize.y * 0.5f - boss.Radius - 1f);
+                boss.Pos = RunContext.ArenaCenter + Vector2.up * Mathf.Clamp(cfg.arenaSize.y * 0.5f - boss.Radius - 1f, 1f, 5f); // on screen
 
             // Glowing rectangular wall: four bars on the edges.
             var root = new GameObject("ArenaWall").transform;

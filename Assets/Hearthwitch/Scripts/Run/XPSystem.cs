@@ -39,7 +39,7 @@ namespace Hearthwitch
             return Mathf.Max(0f, extra / (m * (m + 1) / 2f));
         }
 
-        /// <summary>Total XP needed to reach a level from level 1: (L - 1)(4L + 5) with the GDD values.</summary>
+        /// <summary>Total XP needed to reach a level from level 1 (below the break: (L - 1)(xpBase + xpPerLevel * L / 2)).</summary>
         public static int CumulativeToReach(int level, BalanceConfig cfg)
         {
             int total = 0;

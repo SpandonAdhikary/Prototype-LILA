@@ -26,10 +26,10 @@ MonoBehaviour:
   witchHitRadius: 0.35
   witchColor: {r: 0.5568628, g: 0.35686275, b: 0.8509804, a: 1}
   xpBase: 5
-  xpPerLevel: 8
+  xpPerLevel: 5
   levelCap: 40
   xpCurveBreakLevel: 20
-  xpFromBreakToCap: 8000
+  xpFromBreakToCap: 5300
   hpScalePerMinute: 0.2
   damageScalePerMinute: 0.1
   hpScalePerLevel: 0.08
@@ -38,11 +38,11 @@ MonoBehaviour:
   relocateDistance: 13.5
   packScatter: 0.8
   enemyMinGap: 0.6
-  bossWarningSeconds: 30
-  arenaSize: {x: 7, y: 12}
-  arenaWallDamage: 10
+  bossWarningSeconds: 10
+  arenaSize: {x: 14, y: 22}
+  arenaWallDamage: 0
   arenaWallCooldown: 0.5
-  arenaWallPush: 0.6
+  arenaWallPush: 0
   cameraSize: 6.9
   weightWeaponUpgrade: 4
   weightPassiveUpgrade: 3

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Hearthwitch
 {
-    /// <summary>HP, regeneration, invulnerability frames, white flash and the one revive.</summary>
+    /// <summary>HP, regeneration, invulnerability frames, white flash, the one revive, and a heal on every level-up.</summary>
     public class PlayerHealth : MonoBehaviour
     {
         public float Current { get; private set; }
@@ -25,6 +25,16 @@ namespace Hearthwitch
             Max = RunContext.Stats.Get(StatType.MaxHP);
             Current = Max;
             UpdateBar();
+            GameEvents.OnLevelUp -= OnLevelUp;
+            GameEvents.OnLevelUp += OnLevelUp;
+        }
+
+        void OnDestroy() => GameEvents.OnLevelUp -= OnLevelUp;
+
+        /// <summary>Every level gained restores levelUpHealPercent of max HP (20%).</summary>
+        void OnLevelUp(int level)
+        {
+            if (cfg != null && cfg.levelUpHealPercent > 0f) Heal(Max * cfg.levelUpHealPercent);
         }
 
         /// <summary>When max HP rises, current HP rises by the same amount.</summary>

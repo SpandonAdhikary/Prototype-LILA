@@ -1,6 +1,6 @@
 # Hearthwitch: Prototype GDD (Unity / C#)
 
-Nov 9, 2026 · @AsteroidDestroyer · updated Nov 11, 2026 to match the built prototype
+Nov 9, 2026 · @AsteroidDestroyer · updated Nov 11, 2026 to match the built prototype (4:30 run)
 
 > **About this revision.** This version describes the game as it is built in `D:\Prototype-LILA`, after the Nov 9 to Nov 11 playtest and tuning passes. Values match the live data assets. The day-by-day change log is in `Docs/BUILD_PLAN.md`. Ideas from the original GDD that were cut or deferred are listed at the end of each section and in section 15.
 
@@ -13,7 +13,7 @@ Hearthwitch is a one-thumb, 2D top-down survivor-like for the browser in which a
 - **One thumb.** Only movement is manual. Weapons fire on their own, so skill lives in positioning and build choices.
 - **Every run feeds the village.** Ingredients cure villagers, and villagers staff buildings, so even a lost run moves the game forward.
 - **Cozy but pressured.** Herbs, potions and a cat familiar against an overwhelming horde. Infected enemies are cured, not slaughtered.
-- **Short sessions.** A run is 7 minutes plus the boss fight.
+- **Short sessions.** A run is 4.5 minutes plus the boss fight.
 
 **Prototype scope (as built)**
 
@@ -21,7 +21,7 @@ Hearthwitch is a one-thumb, 2D top-down survivor-like for the browser in which a
 | --- | --- |
 | Platform | Web browser (Unity WebGL), desktop first. A portrait 9:16 column centred on the page. A mouse drag acts as the joystick and WASD also works. |
 | Engine | Unity 6 (6000.6.8f1), URP, C#, Input System. All UI is uGUI built from code. |
-| Session | One stage (Briar Meadow). The boss warning comes at 6:30 and the boss at 7:00 inside a walled arena. The run is won when the boss dies. |
+| Session | One stage (Briar Meadow). The boss warning comes at 4:20 and the boss at 4:30 inside a walled arena. The run is won when the boss dies. |
 | Content | 1 witch, 7 weapons (Thorn Bolt, Spore Missile, Frostdew Vial, Moonlight Wisps, Dawn Nova, Bramble Ball, and Ember the Cat as a familiar), 6 evolutions, 8 passives, 4 enemy types, 1 three-phase boss, 3 ingredients plus honey, 5 village buildings, 1 disease. |
 | Meta | A walkable village with villager-staffed buildings, and a one-click brew at the Cauldron (the match-3 is deferred). |
 | Saving | Progress is saved as JSON in PlayerPrefs (IndexedDB in WebGL builds). |
@@ -33,7 +33,7 @@ Hearthwitch is a one-thumb, 2D top-down survivor-like for the browser in which a
 
 ## 2. Core loops
 
-A run is a 7-minute fight plus a boss, whose loot and rescued villagers feed the Cauldron and the village, and those make the next run stronger.
+A run is a 4.5-minute fight plus a boss, whose loot and rescued villagers feed the Cauldron and the village, and those make the next run stronger.
 
 **Run loop (one run)**
 
@@ -41,7 +41,7 @@ A run is a 7-minute fight plus a boss, whose loot and rescued villagers feed the
 2. The witch moves with the joystick. Weapons fire on their own at enemies on screen.
 3. Defeated infected drop XP gems and sometimes ingredients or honey. The witch collects them by walking near them.
 4. Each level-up pauses the game and offers 3 cards: a new weapon, a weapon upgrade, a passive, or an evolution.
-5. At 6:30 a warning appears. At 7:00 the boss arrives and the witch and boss are locked in a walled arena. The run is won the moment the boss dies, and lost when HP reaches 0 (after the revive, if owned).
+5. At 4:20 a warning appears. At 4:30 the boss arrives and the witch and boss are locked in a walled arena. The run is won the moment the boss dies, and lost when HP reaches 0 (after the revive, if owned).
 6. The results screen banks the ingredients and the infected villagers rescued, then the witch is back at the village gate.
 
 **Village loop (between runs)**
@@ -58,7 +58,7 @@ A run is a 7-minute fight plus a boss, whose loot and rescued villagers feed the
 | Victory | Everything collected, plus the boss reward (10 herbs, 6 mushrooms, 3 crystals) | floor(kills / 250) + 5 |
 | Defeat | Everything collected, no boss reward | floor(floor(kills / 250) / 2) |
 
-A typical 7-minute victory has about 8,000 kills and rescues about 37 villagers.
+A typical victory has about 5,000 kills and rescues about 25 villagers.
 
 ## 3. Player and controls
 
@@ -85,9 +85,9 @@ The witch is steered with one floating joystick and has nine stats that weapons,
 - **Keyboard.** WASD or arrow keys. The larger deflection of keyboard and joystick wins.
 - **Facing.** The witch sprite flips to match movement direction. Movement direction is also her **aim** for Frostdew throws (section 4).
 
-**Camera.** Orthographic, size 6.9. It follows the witch with 0.1 s smoothing and holds still on the arena during the boss fight. The meadow is endless: a tiled background re-centres under the witch.
+**Camera.** Orthographic, size 6.9. It follows the witch with 0.1 s smoothing and stays inside the arena during the boss fight. The meadow is endless: a tiled background re-centres under the witch.
 
-**Taking damage.** Enemy contact, enemy spores, boss mines and the arena wall deal damage. After any hit the witch is invulnerable for 0.6 s and flashes. At 0 HP the run ends in defeat unless the Herbalist's Hut revive is available.
+**Taking damage.** Enemy contact, enemy spores and boss mines deal damage (the arena walls only block). After any hit the witch is invulnerable for 0.6 s and flashes. At 0 HP the run ends in defeat unless the Herbalist's Hut revive is available.
 
 **Pause.** A pause button sits top-left. The run also pauses when the browser tab loses focus or is hidden.
 
@@ -183,34 +183,28 @@ Enemies keep at least 0.6 u apart, so there are always lanes through the swarm.
 
 - Enemies appear on a ring 8.6 u from the witch, just outside the screen. An enemy more than 13.5 u away is moved back to the ring.
 - At most 500 enemies are alive.
-- A minimum population tops up with Shamblers (up to 60 per second): 12 alive at 0:00 rising to 30 at 2:00, then an overwhelming ramp to 500 by 4:00, held until the boss. The wave table and rings spawn on top.
+- A minimum population tops up with Shamblers (up to 60 per second): 12 alive at 0:00 rising to 30 at 2:00, then a steady climb to 500 when the boss arrives at 4:30. The wave table and rings spawn on top.
 
-**Wave table** (non-basic enemies spawn 50% more often than the original GDD rates)
+**Wave table** (non-basic enemies spawn 20% more often than the original GDD rates)
 
 | Time | Enemy | Per spawn | Every (s) |
 | --- | --- | --- | --- |
 | 0:00 to 0:30 | Shambler | 1 | 1.2 |
 | 0:30 to 1:30 | Shambler | 2 | 1.2 |
-| 1:30 to 7:00 | Shambler | 3 | 1.0 |
-| 0:20 to 2:00 | Sporeling pack | 6 | 10 |
-| 2:00 to 4:00 | Sporeling pack | 10 | 6.7 |
-| 4:00 to 5:30 | Sporeling pack | 12 | 6.7 |
-| 5:30 to 7:00 | Sporeling pack | 14 | 5.3 |
-| 0:40 to 2:00 | Spitter pack | 3 | 6.7 |
-| 2:00 to 4:00 | Spitter pack | 5 | 5.3 |
-| 4:00 to 5:30 | Spitter pack | 6 | 5.3 |
-| 5:30 to 7:00 | Spitter pack | 7 | 4.7 |
-| 1:15 to 4:00 | Rotbrute | 1 | 10 |
-| 4:00 to 5:30 | Rotbrute | 2 | 10 |
-| 5:30 to 7:00 | Rotbrute | 3 | 10 |
+| 1:30 to 4:30 | Shambler | 3 | 1.0 |
+| 0:45 to 2:00 | Sporeling pack | 6 | 12.5 |
+| 2:00 to 4:30 | Sporeling pack | 10 | 8.3 |
+| 1:00 to 2:00 | Spitter pack | 3 | 8.3 |
+| 2:00 to 4:30 | Spitter pack | 5 | 6.7 |
+| 2:00 to 4:30 | Rotbrute | 1 | 12.5 |
 
-**Encirclement rings.** A ring of Shamblers closes in from 7 u, always leaving a gap to escape: 24 at 1:30 and 2:30 (60 degree gap), 30 at 3:30, 34 at 4:30 (55 degrees), 38 at 5:30 (50 degrees) and 42 at 6:30 (45 degrees).
+**Encirclement rings.** A ring of Shamblers closes in from 7 u, leaving a 60 degree gap to escape: 24 at 1:30 and 2:30, 30 at 3:30.
 
 **Boss arrival**
 
-- **6:30:** "Something is approaching..." pulses on screen over a faint red tint until the boss arrives.
-- **7:00:** a 7 x 12 u rectangular arena forms around the witch with red walls. Every regular enemy is cured at once with a green flash (their XP flies to the witch), normal spawning stops, and the camera holds on the arena, which fits the screen. The boss appears near the top wall.
-- **Walls:** the witch and boss cannot leave the arena. Touching a wall deals 10 damage and shoves the witch 0.6 u back in, at most every 0.5 s.
+- **4:20:** "Something is approaching..." pulses on screen over a faint red tint until the boss arrives.
+- **4:30:** a 14 x 22 u rectangular arena (about 1.6x the screen each way) forms around the witch with red walls. Every regular enemy is cured at once with a green flash (their XP flies to the witch) and normal spawning stops. The camera keeps following the witch but never shows past the walls. The boss appears 5 u above her.
+- **Walls:** the witch and boss cannot leave the arena. Walls only block; they deal no damage.
 
 **Boss: the Blightbloom Stag**
 
@@ -230,27 +224,27 @@ Each phase change shakes the screen.
 
 ## 6. In-run progression and pickups
 
-XP gems drive level-ups, each level-up is a choice of 3 cards, and the XP curve is tuned for about level 31 to 34 when the boss arrives at 7:00.
+XP gems drive level-ups, each level-up is a choice of 3 cards, and the XP curve is tuned for about level 30 when the boss arrives at 4:30.
 
-**XP curve.** XP from level n to n+1 is 5 + 8n up to level 20 (the GDD curve). From level 20, levels get steadily more expensive so that levels 20 to 40 cost 8,000 XP in total. Level cap is 40.
+**XP curve.** XP from level n to n+1 is 5 + 5n up to level 20 (the original GDD used 5 + 8n; it was made cheaper after playtests). From level 20, levels get steadily more expensive so that levels 20 to 40 cost 5,300 XP in total. Level cap is 40.
 
 | Level | Cumulative XP |
 | --- | --- |
-| 5 | 100 |
-| 10 | 405 |
-| 15 | 910 |
-| 20 | 1,615 |
-| 25 | 2,747 |
-| 30 | 4,457 |
-| 33 | 5,762 |
-| 35 | 6,747 |
-| 40 | 9,615 |
+| 5 | 70 |
+| 10 | 270 |
+| 15 | 595 |
+| 20 | 1,045 |
+| 25 | 1,781 |
+| 30 | 2,909 |
+| 33 | 3,775 |
+| 35 | 4,431 |
+| 40 | 6,345 |
 
-A playtest reached the boss with about 5,800 XP. The results screen and the console report the level and XP at boss arrival for tuning.
+A Nov 11 playtest reached the boss with 2,923 XP (most XP gems are never collected), which now lands on level 30; 2,400 XP gives 27 and 3,500 gives 32. The results screen and the console report the level and XP at boss arrival for tuning.
 
 **Level-up flow**
 
-1. The game pauses and shows 3 cards. Several level-ups in a row show one after another.
+1. Every level gained restores 20% of max HP (`levelUpHealPercent`). The game pauses and shows 3 cards. Several level-ups in a row show one after another.
 2. Eligible cards: an upgrade for each owned weapon below max, a new weapon (only with a free weapon slot), an upgrade for each owned passive below level 5, and a new passive (only with a free passive slot). Ember the Cat is never offered.
 3. Cards are drawn by weight: weapon upgrade 4, passive upgrade 3, new weapon 3, new passive 2. No card repeats in one draw. Weight modifiers:
    - Spore Missile and Frostdew Vial cards x2.5.
@@ -396,7 +390,7 @@ Every object is a flat-coloured shape generated at runtime (circle, square, diam
 | Enemy spore shot | Circle | 0.3 | #B3E04A |
 | Boss mine | Circle | 1.2 | #8A5FB0, 40% opacity |
 | Boss charge line | Thin rectangle | charge length | #E04040, 50% opacity |
-| Arena wall | Four bars | 0.18 thick, 7 x 12 | #E05050 |
+| Arena wall | Four bars | 0.18 thick, 14 x 22 | #E05050 |
 
 Background: a green meadow tile (#3E6B3A with lighter and darker specks), 4 x 4 u, tiled. The village uses the same meadow with a dirt plaza and paths (#8A6E4A) and dark green trees.
 
@@ -510,7 +504,7 @@ public class EnemyDef : ScriptableObject {
 
 public class SpawnTable : ScriptableObject {
   public SpawnEntry[] entries; public RingEvent[] rings; public EnemyDef boss;
-  public float bossTime = 420f; public int maxAlive = 500;
+  public float bossTime = 270f; public int maxAlive = 500;
   public EnemyDef fillerEnemy;                  // minimum-population top-up
   public int minAliveStart, minAliveAtRampStart, minAliveEnd, minAliveDuringBoss;
   public float rampStartSeconds, rampEndSeconds, maxFillPerSecond;
@@ -529,11 +523,11 @@ public class DiseaseDef : ScriptableObject {
 
 public class BalanceConfig : ScriptableObject {
   // Witch: baseMaxHP 100, baseMoveSpeed 3.2, baseMagnet 1.2, baseCooldown 0.77, weaponSlots 6, passiveSlots 6
-  // XP: xpBase 5, xpPerLevel 8, levelCap 40, xpCurveBreakLevel 20, xpFromBreakToCap 8000
+  // XP: xpBase 5, xpPerLevel 5, levelCap 40, xpCurveBreakLevel 20, xpFromBreakToCap 5300
   // Enemies: hpScalePerMinute 0.2, damageScalePerMinute 0.1, hpScalePerLevel 0.08, hpLevelThreshold 10,
   //          spawnRingRadius 8.6, relocateDistance 13.5, enemyMinGap 0.6
-  // Boss arena: bossWarningSeconds 30, arenaSize (7, 12), arenaWallDamage 10, arenaWallCooldown 0.5, arenaWallPush 0.6
-  // Cards: weights 4 / 3 / 3 / 2, evoPartnerWeightMultiplier 3, restorativeTeaPercent 0.4
+  // Boss arena: bossWarningSeconds 10, arenaSize (14, 22), arenaWallDamage 0 (walls only block), arenaWallPush 0
+  // Cards: weights 4 / 3 / 3 / 2, evoPartnerWeightMultiplier 3, restorativeTeaPercent 0.4, levelUpHealPercent 0.2
   // Pickups and village: maxGems 500, killsPerRescue 250, victoryRescueBonus 5, defeatRescueFactor 0.5
   // Camera and feel: cameraSize 6.9, damageNumbers, shake
 }
@@ -590,7 +584,7 @@ Spore Missile and Blightbane Barrage keep their old ids so saves and evolution l
 
 **Saving.** The profile is saved after every banked run, brew, upgrade and staffing change, and when the page is hidden or closed (`PlayerPrefs.Save` flushes it to IndexedDB in WebGL). Old saves that only stored a total of assigned villagers hand it out to built buildings in order. **Hearthwitch > Clear Data** in the Editor wipes the save (in Play mode it also resets the running game).
 
-**Tests.** 29 edit-mode tests cover stats, XP, level-up cards and evolution help, brewing costs, staffing and saving.
+**Tests.** 31 edit-mode tests cover stats, XP, level-up cards and evolution help, brewing costs, staffing and saving.
 
 **Performance.** Distance checks on the spatial grid instead of colliders, pooled objects, and runtime-generated sprites. The target is 60 FPS in desktop browsers with 500 enemies; a performance pass is still to do.
 
@@ -616,7 +610,7 @@ The prototype was built in milestones, each playable in the Editor and committed
 
 **Balance targets**
 
-- The witch reaches the boss at 7:00 around level 31 to 34.
+- The witch reaches the boss at 4:30 around level 30.
 - A run gives about 1.3x the herbs and mushrooms needed to cure the villagers it rescues.
 - The boss fight feels aggressive: a charge every 3 s and a new attack every few seconds.
 - A full village (770 villagers) takes many winning runs; the first buildings come within the first few.
@@ -642,7 +636,7 @@ The prototype was built in milestones, each playable in the Editor and committed
 - [ ] A run can be won and lost; results show the right time, kills, level, ingredients and villagers rescued, banked once.
 - [ ] The joystick works with mouse and touch, ignores a second finger, and does not stick after pause or level-up.
 - [ ] Every weapon, passive and evolution matches section 4; evolution cards appear only when earned, and a missing evolution passive is always offered.
-- [ ] The boss warning shows at 6:30, the arena forms at 7:00, walls hurt and push back, and every boss phase works.
+- [ ] The boss warning shows at 4:20, the arena forms at 4:30, walls block without hurting, the camera stays inside the arena, and every boss phase works.
 - [ ] Upgrade, Staff and Unstaff follow the staffing rules; unstaffed buildings give no bonus in the next run, including the Cat.
 - [ ] A brew makes exactly the chosen doses, spends the right ingredients, never cures more than are waiting, and unlocks buildings at the population thresholds.
 - [ ] Progress survives closing and reopening the game; Clear Data resets it.

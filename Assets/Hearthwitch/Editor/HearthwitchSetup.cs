@@ -639,36 +639,29 @@ namespace Hearthwitch.EditorTools
         }
 
         /// <summary>
-        /// 7-minute run (Nov 10 request): boss at 7:00, the warning 30 s earlier (BalanceConfig).
-        /// Non-basic enemies spawn 50% more often than the original table (interval / 1.5) and arrive earlier
-        /// for more early-mid variety: Sporelings from 0:20, Spitters from 0:40, Rotbrutes from 1:15.
-        /// 4:00 to 7:00 escalates with bigger packs, more Rotbrutes and a ring every minute.
-        /// Public so the live asset can be converted without rebuilding all data.
+        /// Short run (Nov 11 playtest: the early game was too hard): boss at 4:30, warning 10 s earlier
+        /// (BalanceConfig). Non-basic enemies are back to their original start times (Sporelings 0:45,
+        /// Spitters 1:00, Rotbrutes 2:00) at the original rates +20% (interval / 1.2). The swarm ramp reaches
+        /// 500 at 4:30 instead of 4:00. Public so the live asset can be converted without rebuilding all data.
         /// </summary>
         public static void ApplyRunTable(SpawnTable table, EnemyDef shambler, EnemyDef sporeling, EnemyDef rotbrute, EnemyDef spitter)
         {
-            const float End = 9999f, Boss = 420f, Faster = 1.5f;
+            const float End = 9999f, Boss = 270f, Faster = 1.2f;
             table.entries = new[]
             {
-                // Basic Shamblers: unchanged rates, the last phase runs to the boss.
+                // Basic Shamblers: unchanged rates.
                 Entry(0, 30, shambler, 1, 1.2f),
                 Entry(30, 90, shambler, 2, 1.2f),
                 Entry(90, Boss, shambler, 3, 1.0f),
-                // Sporeling packs (from 0:20, was 0:45)
-                Entry(20, 120, sporeling, 6, 15f / Faster, true),
-                Entry(120, 240, sporeling, 10, 10f / Faster, true),
-                Entry(240, 330, sporeling, 12, 10f / Faster, true),
-                Entry(330, Boss, sporeling, 14, 8f / Faster, true),
-                // Rotbrutes (from 1:15, was 2:00)
-                Entry(75, 240, rotbrute, 1, 15f / Faster),
-                Entry(240, 330, rotbrute, 2, 15f / Faster),
-                Entry(330, Boss, rotbrute, 3, 15f / Faster),
-                // Spitter packs (from 0:40, was 1:00)
-                Entry(40, 120, spitter, 3, 10f / Faster, true),
-                Entry(120, 240, spitter, 5, 8f / Faster, true),
-                Entry(240, 330, spitter, 6, 8f / Faster, true),
-                Entry(330, Boss, spitter, 7, 7f / Faster, true),
-                // After 7:00 (if the boss is not up yet) a light trickle.
+                // Sporeling packs
+                Entry(45, 120, sporeling, 6, 15f / Faster, true),
+                Entry(120, Boss, sporeling, 10, 10f / Faster, true),
+                // Rotbrutes
+                Entry(120, Boss, rotbrute, 1, 15f / Faster),
+                // Spitter packs
+                Entry(60, 120, spitter, 3, 10f / Faster, true),
+                Entry(120, Boss, spitter, 5, 8f / Faster, true),
+                // After 4:30 (if the boss is not up yet) a light trickle.
                 Entry(Boss, End, shambler, 1, 1.5f),
                 Entry(Boss, End, sporeling, 6, 20f / Faster, true),
                 Entry(Boss, End, spitter, 3, 15f / Faster, true),
@@ -678,12 +671,12 @@ namespace Hearthwitch.EditorTools
                 new RingEvent { time = 90, enemy = shambler, count = 24, radius = 7f, gapAngleDegrees = 60f },
                 new RingEvent { time = 150, enemy = shambler, count = 24, radius = 7f, gapAngleDegrees = 60f },
                 new RingEvent { time = 210, enemy = shambler, count = 30, radius = 7f, gapAngleDegrees = 60f },
-                new RingEvent { time = 270, enemy = shambler, count = 34, radius = 7f, gapAngleDegrees = 55f },
-                new RingEvent { time = 330, enemy = shambler, count = 38, radius = 7f, gapAngleDegrees = 50f },
-                new RingEvent { time = 390, enemy = shambler, count = 42, radius = 7f, gapAngleDegrees = 45f },
             };
             table.bossTime = Boss;
             table.victoryTime = Boss + 60f;
+            // Minimum population: gentle to 2:00, then a slower climb to 500 by the boss (was 4:00).
+            table.rampStartSeconds = 120f;
+            table.rampEndSeconds = Boss;
         }
 
         /// <summary>

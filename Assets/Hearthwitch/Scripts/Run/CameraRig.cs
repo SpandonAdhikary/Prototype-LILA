@@ -64,8 +64,15 @@ namespace Hearthwitch
         void LateUpdate()
         {
             if (target == null) return;
-            // During the boss fight the camera holds on the arena, which fits the view.
-            Vector2 focus = RunContext.ArenaActive ? RunContext.ArenaCenter : (Vector2)target.position;
+            // Follows the witch; during the boss fight it stays inside the arena so the view never goes past the walls.
+            Vector2 focus = target.position;
+            if (RunContext.ArenaActive && Cam != null)
+            {
+                float viewH = Cam.orthographicSize, viewW = viewH * AspectCamera.Aspect;
+                Vector2 c = RunContext.ArenaCenter, h = RunContext.ArenaHalfSize;
+                focus.x = h.x > viewW ? Mathf.Clamp(focus.x, c.x - (h.x - viewW), c.x + (h.x - viewW)) : c.x;
+                focus.y = h.y > viewH ? Mathf.Clamp(focus.y, c.y - (h.y - viewH), c.y + (h.y - viewH)) : c.y;
+            }
             var goal = new Vector3(focus.x, focus.y, -10f);
             basePos = Vector3.SmoothDamp(basePos, goal, ref vel, 0.1f);
             Vector3 offset = Vector3.zero;
