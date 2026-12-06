@@ -1,6 +1,6 @@
 # Hearthwitch: Prototype GDD (Unity / C#)
 
-Nov 9, 2026 · @AsteroidDestroyer · updated Nov 11, 2026 to match the built prototype (4:30 run)
+Nov 9, 2026 · @AsteroidDestroyer · updated Nov 11, 2026 to match the built prototype (4:30 run) · Dec 7, 2026: evolution power-up designed (section 6), not built yet
 
 > **About this revision.** This version describes the game as it is built in `D:\Prototype-LILA`, after the Nov 9 to Nov 11 playtest and tuning passes. Values match the live data assets. The day-by-day change log is in `Docs/BUILD_PLAN.md`. Ideas from the original GDD that were cut or deferred are listed at the end of each section and in section 15.
 
@@ -254,9 +254,20 @@ A Nov 11 playtest reached the boss with 2,923 XP (most XP gems are never collect
 5. Once a weapon has reached its evolve level without its passive, that passive is always offered while a passive slot is free (rerolls included).
 6. If fewer than 3 cards are eligible, the rest are Restorative Tea (heals 40% of max HP).
 7. Reroll redraws all 3 cards, avoiding the previous ones when possible.
-8. Choosing a card resumes play with 0.5 s of invulnerability.
+8. Choosing a card resumes play with 0.5 s of invulnerability. Choosing an evolution card plays the evolution power-up first (below).
 
 Each card shows an icon, a name, the level change, a one-line effect and, where relevant, the evolution pair (for example "Evolves at Lv 5 with Might", gold when the other half is owned).
+
+**Evolution power-up** *(designed Dec 7, 2026; not built yet. Animated reference: the "Witch animations" boards in the art style frames.)*
+
+An evolution is the biggest moment in a run, so it gets a short beat of its own that also clears space around the witch. Ordinary cards just resume play. All times are real seconds from the moment the card is picked.
+
+1. **Trigger.** Only an evolution card. If more level-ups are queued, their cards show first and the power-up plays once, after the last pick (two evolutions in one chain still play it once).
+2. **Time nearly stops.** Game time eases from x1 to x0.03 over 0.2 s, holds, then eases back to x1 between 2.6 s and 3.1 s. The witch's animation, the ring and the screen effects run on real time, so she moves at full speed in a frozen world. She can't move until she lands at 2.6 s.
+3. **She rises.** She gathers for 0.42 s, then bursts: she lifts about 0.6 u off the ground, hovers with her hair floating, and drifts down to land at 2.6 s. Her hair glows bright teal from the burst until 3.8 s, then fades by 4.6 s. The lift is visual only; her hit position stays on the ground.
+4. **The ring.** At the burst (0.42 s) a teal ring sweeps out along the floor from her feet, reaching 3.6 u to each side and 2.2 u up and down (an ellipse that matches the floor perspective) in 0.5 s. It fades out by 0.75 s after the burst.
+5. **Knockback.** The ring pushes every enemy it reaches out to its edge, leaving a clear space around her. Each pushed enemy also gets a parting knockback of about 1 u, reduced by `knockbackResist` (half for Rotbrutes), which plays out once time returns. The boss is never pushed, and enemies inside the arena stay inside its walls. Enemy spore shots the ring touches are destroyed. The ring deals no damage.
+6. **Safety.** The witch can't be hurt from the pick until 0.5 s after time is back to x1 (3.6 s). This replaces the usual 0.5 s of invulnerability.
 
 **Pickups**
 
@@ -576,6 +587,8 @@ Spore Missile and Blightbane Barrage keep their old ids so saves and evolution l
 - `PotionWeapon`: throws `count` flasks using fixed patterns (1; up/down; + left; cross; pentagon) turned to face the aim (movement direction, or the nearest enemy when standing still), `throwDistance` from the witch. Each lands as a slowing, damaging puddle; `freezeTime` freezes everything inside on impact.
 - `OrbitWeapon`, `PulseWeapon`, `BouncerWeapon`, `FamiliarWeapon` as in section 4. A `steadyAura` pulse (Sunrise Ward) burns continuously with no ring or knockback.
 
+**Evolution power-up (not built yet).** `Time.timeScale` gives the slow-down, with a floor of 0.03 rather than 0, so the world still drifts. The witch's animation, the ring, its push and the hair glow run on unscaled time. While the ring grows, the push moves enemies straight to the ring's edge every frame instead of going through `DamageInfo`, so it works while game time is almost stopped. The parting knockback goes through normal knockback, so `knockbackResist` applies. The push measures distance in the ring's flattened ellipse (vertical distance divided by 0.62).
+
 **Spawner.** Each entry spawns on its own timer between `startTime` and `endTime`; packs scatter within 0.8 u of one point on the ring. Rings place enemies evenly around 360 degrees minus the gap. The population top-up adds Shamblers up to `MinAliveAt(t)`. At `bossTime` the boss spawns once and the arena forms.
 
 **Boss.** `BossController` runs Chase, Telegraph and Charge states with a phase from current HP. Each attack has its own timer, divided by the phase 3 speed multiplier in phase 3.
@@ -624,6 +637,7 @@ The prototype was built in milestones, each playable in the Editor and committed
 | Level-up pace | `xpFromBreakToCap`, `xpBase`, `xpPerLevel`, `levelCap` | `BalanceConfig` |
 | Weapon power | Level entries, card weights | `WeaponDef` |
 | Evolution frequency | `evoPartnerWeightMultiplier` | `BalanceConfig` |
+| Evolution power-up (not built yet) | `evoTimeScale` (0.03), `evoSlowIn` (0.2 s), `evoHold` (2.6 s), `evoSlowOut` (0.5 s), `evoRingRadius` (3.6 u), `evoRingSweep` (0.5 s), `evoKnockback` (1 u) | `BalanceConfig` |
 | Ingredient income | Drop chances | `EnemyDef` |
 | Brew cost | `herbsPerDose`, `mushroomsPerDose`, `herbsSavedPerCrystal` | `DiseaseDef` |
 | Boss fight | HP, attack timers, speed | boss `EnemyDef` |
@@ -636,6 +650,7 @@ The prototype was built in milestones, each playable in the Editor and committed
 - [ ] A run can be won and lost; results show the right time, kills, level, ingredients and villagers rescued, banked once.
 - [ ] The joystick works with mouse and touch, ignores a second finger, and does not stick after pause or level-up.
 - [ ] Every weapon, passive and evolution matches section 4; evolution cards appear only when earned, and a missing evolution passive is always offered.
+- [ ] Only an evolution pick plays the power-up (section 6): time nearly stops, the ring clears space around the witch, the boss is not pushed, arena walls hold, she takes no damage until 0.5 s after time returns, and the joystick works afterwards.
 - [ ] The boss warning shows at 4:20, the arena forms at 4:30, walls block without hurting, the camera stays inside the arena, and every boss phase works.
 - [ ] Upgrade, Staff and Unstaff follow the staffing rules; unstaffed buildings give no bonus in the next run, including the Cat.
 - [ ] A brew makes exactly the chosen doses, spends the right ingredients, never cures more than are waiting, and unlocks buildings at the population thresholds.
