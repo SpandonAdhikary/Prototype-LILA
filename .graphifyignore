@@ -1,0 +1,8 @@
+# What graphify leaves out of graphify-out/graph.json (gitignore syntax; .gitignore applies too).
+# The graph is for the game: Assets/Hearthwitch, Docs (GDD, design), Tools/pixelfx, production/.
+# Claude Code Game Studios tooling, its tests and the engine reference docs would drown the game code.
+.claude/
+studio-tests/
+Docs/engine-reference/
+Docs/WORKFLOW-GUIDE.md
+Packages/packages-lock.json
