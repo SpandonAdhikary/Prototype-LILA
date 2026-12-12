@@ -75,6 +75,10 @@ namespace Hearthwitch
 
         [Header("Feel")]
         public float hitFlashSeconds = 0.1f;
+        [Tooltip("Draw the witch, horde and Stag with the baked character art (Resources/Characters). Off: the placeholder shapes.")]
+        public bool useCharacterArt = true;
+        [Tooltip("Which witch to draw with the character art: the hat, or the full mane.")]
+        public WitchLook witchLook = WitchLook.Hat;
         public bool damageNumbers = true;
         public float shakeSeconds = 0.2f, shakeStrength = 0.15f;
     }

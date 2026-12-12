@@ -5,6 +5,7 @@ namespace Hearthwitch
     public enum WeaponBehavior { Projectile, Potion, Orbit, Pulse, Familiar, Explosive, Bouncer, Missile }
     public enum TargetRule { Nearest, Random, Self }
     public enum EnemyBehavior { Chase, Boss, Ranged }
+    public enum WitchLook { Hat, NoHat }
     public enum IngredientType { Herb, Mushroom, Crystal }
     public enum BuildingId { HearthCottage, HerbalistHut, Apothecary, MoonLibrary, CatShelter }
     public enum ShapeType { Circle, Square, Diamond, Triangle, Hexagon, Ring }

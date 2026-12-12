@@ -23,6 +23,9 @@ namespace Hearthwitch
             cam.backgroundColor = new Color32(0x3E, 0x6B, 0x3A, 255);
             cam.nearClipPlane = 0.1f;
             cam.farClipPlane = 50f;
+            // Sprites in the same sorting order draw back to front by height on screen (top-down depth).
+            cam.transparencySortMode = TransparencySortMode.CustomAxis;
+            cam.transparencySortAxis = Vector3.up;
             go.AddComponent<AspectCamera>();
             var rig = go.AddComponent<CameraRig>();
             rig.Cam = cam;

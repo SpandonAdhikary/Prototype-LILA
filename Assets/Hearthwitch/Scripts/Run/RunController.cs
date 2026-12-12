@@ -303,6 +303,14 @@ namespace Hearthwitch
             RunContext.Health.GrantInvulnerability(RunContext.Cfg.postCardInvuln);
         }
 
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+        /// <summary>Art capture: takes the first level-up card so a scripted run never stalls (development builds only).</summary>
+        public void DebugPickFirstCard()
+        {
+            if (State == RunState.LevelUp && currentCards != null && currentCards.Count > 0) OnCardPicked(currentCards[0]);
+        }
+#endif
+
         /// <summary>A random point on the spawn ring around the witch, just outside the screen.</summary>
         public Vector2 RandomRingPoint()
         {
@@ -352,10 +360,24 @@ namespace Hearthwitch
             var root = new GameObject("Witch");
             var visual = new GameObject("Visual").transform;
             visual.SetParent(root.transform, false);
-            var body = ShapeLibrary.MakeSprite("Body", ShapeType.Circle, cfg.witchColor, cfg.witchSize, Sorting.Player, visual);
-            var hat = ShapeLibrary.MakeSprite("Hat", ShapeType.Triangle, new Color32(0x3C, 0x2A, 0x5E, 0xFF), 1f, Sorting.Player + 1, visual);
-            hat.transform.localPosition = new Vector3(0.08f, cfg.witchSize * 0.62f, 0f);
-            hat.transform.localScale = new Vector3(cfg.witchSize * 0.65f, cfg.witchSize * 0.6f, 1f);
+            var sheet = cfg.useCharacterArt ? CharacterSheet.Load(cfg.witchLook == WitchLook.NoHat ? "witch_nohat" : "witch_hat") : null;
+            SpriteRenderer body;
+            if (sheet != null)
+            {
+                // the baked witch: feet on her position, every facing drawn (no mirroring)
+                body = new GameObject("Body").AddComponent<SpriteRenderer>();
+                body.transform.SetParent(visual, false);
+                body.sortingOrder = Sorting.Player;
+                body.sharedMaterial = SpriteFx.Witch;
+                body.color = SpriteFx.None;
+            }
+            else
+            {
+                body = ShapeLibrary.MakeSprite("Body", ShapeType.Circle, cfg.witchColor, cfg.witchSize, Sorting.Player, visual);
+                var hat = ShapeLibrary.MakeSprite("Hat", ShapeType.Triangle, new Color32(0x3C, 0x2A, 0x5E, 0xFF), 1f, Sorting.Player + 1, visual);
+                hat.transform.localPosition = new Vector3(0.08f, cfg.witchSize * 0.62f, 0f);
+                hat.transform.localScale = new Vector3(cfg.witchSize * 0.65f, cfg.witchSize * 0.6f, 1f);
+            }
 
             // World HP bar: 0.9 u wide, under the witch, not part of the flipped visual.
             var barBg = ShapeLibrary.MakeSprite("HPBack", ShapeType.Square, new Color(0.1f, 0.08f, 0.12f, 0.85f), 1f, Sorting.Overhead, root.transform);
@@ -368,6 +390,12 @@ namespace Hearthwitch
             var controller = root.AddComponent<PlayerController>();
             controller.Init(visual);
             var health = root.AddComponent<PlayerHealth>();
+            if (sheet != null)
+            {
+                controller.FlipVisual = false;
+                health.FlashColor = SpriteFx.FlashB;
+                WitchAnimator.Attach(root, sheet, body, controller);
+            }
             RunContext.Player = controller;
             RunContext.Health = health;
             health.Init(cfg, body, barFill);

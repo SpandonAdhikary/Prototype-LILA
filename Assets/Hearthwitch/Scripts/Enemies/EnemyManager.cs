@@ -35,7 +35,9 @@ namespace Hearthwitch
                 {
                     var sr = ShapeLibrary.MakeSprite(def.id, def.shape, def.color, def.size, Sorting.Enemies, root);
                     sr.sprite = ShapeLibrary.GetOutlined(def.shape);
-                    return new Enemy { Def = def, Go = sr.gameObject, Tr = sr.transform, Sr = sr };
+                    var e = new Enemy { Def = def, Go = sr.gameObject, Tr = sr.transform, Sr = sr };
+                    EnemyArt.Setup(e);
+                    return e;
                 },
                 e => e.Go.SetActive(true),
                 e => e.Go.SetActive(false));
@@ -62,7 +64,8 @@ namespace Hearthwitch
             e.Flash = 0f;
             e.SlowFactor = 1f; e.SlowTimer = 0f; e.FreezeTimer = 0f;
             e.ShotTimer = def.shotInterval * Random.Range(0.5f, 1f); // stagger the first shots
-            e.Sr.color = def.color;
+            e.Sr.color = e.Art != null ? SpriteFx.None : def.color;
+            EnemyArt.OnSpawn(e);
             e.Alive = true;
             e.CustomMovement = boss;
             e.Pos = pos;
@@ -253,17 +256,27 @@ namespace Hearthwitch
                 var e = Active[i];
                 Vector2 pos = e.Pos;
 
-                if (e.Flash > 0f)
+                if (e.Art != null)
                 {
-                    e.Flash -= dt;
-                    if (e.Flash <= 0f) e.Sr.color = e.Def.color;
+                    // character art: EnemyArt sets sprite and colour (flash, frost) from these timers
+                    if (e.Flash > 0f) e.Flash -= dt;
+                    if (e.SlowTimer > 0f) e.SlowTimer -= dt;
+                    if (e.FreezeTimer > 0f) e.FreezeTimer -= dt;
                 }
-                if (e.SlowTimer > 0f) e.SlowTimer -= dt;
-                if (e.FreezeTimer > 0f)
+                else
                 {
-                    e.FreezeTimer -= dt;
-                    // Frozen enemies are tinted icy blue; the tint clears when the freeze ends.
-                    if (e.Flash <= 0f) e.Sr.color = e.FreezeTimer > 0f ? Color.Lerp(e.Def.color, FrozenTint, 0.65f) : e.Def.color;
+                    if (e.Flash > 0f)
+                    {
+                        e.Flash -= dt;
+                        if (e.Flash <= 0f) e.Sr.color = e.Def.color;
+                    }
+                    if (e.SlowTimer > 0f) e.SlowTimer -= dt;
+                    if (e.FreezeTimer > 0f)
+                    {
+                        e.FreezeTimer -= dt;
+                        // Frozen enemies are tinted icy blue; the tint clears when the freeze ends.
+                        if (e.Flash <= 0f) e.Sr.color = e.FreezeTimer > 0f ? Color.Lerp(e.Def.color, FrozenTint, 0.65f) : e.Def.color;
+                    }
                 }
 
                 if (!e.CustomMovement)
@@ -293,6 +306,7 @@ namespace Hearthwitch
                     }
                     // Separation resolves half the overlap each frame (position push, capped to avoid jitter).
                     Vector2 sep = Vector2.ClampMagnitude(Separation(e, pos) * 0.5f, 0.12f);
+                    if (e.Art != null) EnemyArt.Tick(e, move, toPlayer, dt);
                     pos += move * dt + e.Knock * dt + sep;
                     e.Knock *= decay;
                     if (RunContext.ArenaActive) pos = RunContext.ClampToArena(pos, e.Radius);
