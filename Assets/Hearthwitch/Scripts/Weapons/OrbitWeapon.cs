@@ -10,6 +10,8 @@ namespace Hearthwitch
     public class OrbitWeapon : Weapon
     {
         readonly List<SpriteRenderer> wisps = new List<SpriteRenderer>();
+        readonly List<SpriteRenderer> glows = new List<SpriteRenderer>(); // art: each wisp's light (null until dressed)
+        SpriteRenderer haloBack, haloFront; // art: Full Moon Halo's ring
         readonly Dictionary<Enemy, float> lastHit = new Dictionary<Enemy, float>();
         readonly List<Enemy> hits = new List<Enemy>(16);
         readonly List<Enemy> stale = new List<Enemy>(16);
@@ -23,8 +25,21 @@ namespace Hearthwitch
         {
             if (root == null) root = new GameObject("Wisps").transform;
             while (wisps.Count < count)
+            {
                 wisps.Add(ShapeLibrary.MakeSprite("Wisp", Def.projectileShape, Def.projectileColor, Def.projectileSize, Sorting.Projectiles, root));
+                glows.Add(null);
+            }
             for (int i = 0; i < wisps.Count; i++) wisps[i].gameObject.SetActive(active && i < count);
+            bool halo = PowerArt.On && active && Def.id == "full_moon_halo";
+            if (halo && haloBack == null)
+            {
+                haloBack = new GameObject("HaloBack").AddComponent<SpriteRenderer>();
+                haloFront = new GameObject("HaloFront").AddComponent<SpriteRenderer>();
+                haloBack.transform.SetParent(root, false); haloFront.transform.SetParent(root, false);
+                haloBack.sharedMaterial = haloFront.sharedMaterial = SpriteFx.Fx;
+                haloBack.sortingOrder = Sorting.Player - 1; haloFront.sortingOrder = Sorting.Projectiles - 1;
+            }
+            if (haloBack != null) { haloBack.gameObject.SetActive(halo); haloFront.gameObject.SetActive(halo); }
         }
 
         public override void Tick(float dt)
@@ -51,8 +66,16 @@ namespace Hearthwitch
                 float a = (angle + 360f * i / count) * Mathf.Deg2Rad;
                 Vector2 p = center + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius;
                 var t = wisps[i].transform;
-                t.position = p;
-                t.localScale = new Vector3(size, size, 1f);
+                if (PowerArt.On)
+                {
+                    if (glows[i] == null) glows[i] = PowerArt.Dress(wisps[i]);
+                    PowerLooks.Wisp(wisps[i], glows[i], Def.isEvolution, angle + 360f * i / count, p + new Vector2(0f, PowerArt.Lift), dt);
+                }
+                else
+                {
+                    t.position = p;
+                    t.localScale = new Vector3(size, size, 1f);
+                }
                 RunContext.Enemies.Query(p, hitRadius, hits);
                 foreach (var e in hits)
                 {
@@ -61,6 +84,8 @@ namespace Hearthwitch
                     e.TakeDamage(new DamageInfo { amount = damage, knockbackDir = p - center });
                 }
             }
+
+            if (haloBack != null && haloBack.gameObject.activeSelf) PowerLooks.Halo(haloBack, haloFront, center, radius);
 
             // Forget enemies that died or were recycled so the table does not grow.
             if (lastHit.Count > 200)

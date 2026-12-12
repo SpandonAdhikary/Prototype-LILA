@@ -16,7 +16,8 @@ namespace Hearthwitch
         static readonly Color TrailColor = new Color(0.45f, 0.36f, 0.2f, 0.38f);
 
         Transform ball, spikes;
-        SpriteRenderer body;
+        SpriteRenderer body, art, artGlow; // art: the baked ball, rolled by frame instead of spun
+        float roll;
         Vector2 pos, vel;
         bool placed;
         float trailTimer;
@@ -75,6 +76,23 @@ namespace Hearthwitch
             ball.position = pos;
             ball.localScale = new Vector3(r * 2f, r * 2f, 1f);
             spikes.Rotate(0f, 0f, -lvl.speed * 60f * dt);
+            bool drawArt = PowerArt.On;
+            body.enabled = !drawArt; spikes.gameObject.SetActive(!drawArt);
+            if (drawArt)
+            {
+                if (art == null)
+                {
+                    art = new GameObject("BallArt").AddComponent<SpriteRenderer>();
+                    art.sortingOrder = Sorting.Enemies; art.spriteSortPoint = SpriteSortPoint.Pivot;
+                    artGlow = PowerArt.Dress(art);
+                }
+                art.gameObject.SetActive(true);
+                art.transform.position = pos;
+                // it rolls the way it travels: the engine's rot += |v| / core * 0.5 rad/s
+                roll += lvl.speed / Mathf.Max(0.1f, r * 0.6f) * 0.5f * Mathf.Sign(vel.x == 0f ? 1f : vel.x) * dt;
+                PowerLooks.Ball(art, artGlow, Def.isEvolution, pos, r, roll, dt);
+            }
+            else if (art != null) art.gameObject.SetActive(false);
 
             // Hit everything it overlaps, each enemy at most once per tickInterval.
             float now = Time.time, gap = lvl.tickInterval > 0f ? lvl.tickInterval : 0.5f;
@@ -85,6 +103,7 @@ namespace Hearthwitch
                 if (lastHit.TryGetValue(e, out float last) && now - last < gap) continue;
                 lastHit[e] = now;
                 e.TakeDamage(new DamageInfo { amount = damage, knockbackDir = e.Pos - pos, knockback = 0.3f });
+                if (drawArt) PowerLooks.BallHit(e.Pos);
             }
             if (lastHit.Count > 300)
             {
@@ -100,7 +119,8 @@ namespace Hearthwitch
                 if (trailTimer <= 0f)
                 {
                     trailTimer = TrailDropInterval;
-                    RunContext.Combat.SpawnCloud(pos, lvl.cloudRadius * AreaScale, lvl.duration, 0.5f, Damage(lvl.cloudDamage), TrailColor);
+                    RunContext.Combat.SpawnCloud(pos, lvl.cloudRadius * AreaScale, lvl.duration, 0.5f, Damage(lvl.cloudDamage), TrailColor,
+                        look: PowerLooks.Area.Stakes, heading: vel);
                 }
             }
         }
@@ -110,6 +130,7 @@ namespace Hearthwitch
         public override void OnRemoved()
         {
             if (ball != null) Object.Destroy(ball.gameObject);
+            if (art != null) Object.Destroy(art.gameObject);
         }
     }
 }

@@ -39,6 +39,7 @@ namespace Hearthwitch
         public float PixelsPerUnit { get; private set; }
         Vector2[] lantern;
         readonly Dictionary<string, int> index = new Dictionary<string, int>();
+        readonly Dictionary<Sprite, int> frameOf = new Dictionary<Sprite, int>();
 
         /// <summary>Loads (once) a baked sheet. Returns null if it is missing, so callers fall back to the placeholders.</summary>
         public static CharacterSheet Load(string name)
@@ -62,6 +63,7 @@ namespace Hearthwitch
                 s.Frames[i] = Sprite.Create(tex, new Rect(f.x, f.y, f.w, f.h), new Vector2(f.px, f.py), d.ppu, 0, SpriteMeshType.FullRect);
                 s.Frames[i].name = $"{name}_{i}";
                 s.lantern[i] = new Vector2(f.lx, f.ly) / d.ppu;
+                s.frameOf[s.Frames[i]] = i;
             }
             for (int i = 0; i < s.Clips.Length; i++) s.index[s.Clips[i].name] = i;
             cache[name] = s;
@@ -85,6 +87,9 @@ namespace Hearthwitch
 
         /// <summary>The lantern's offset from the feet, in u (witch frames only).</summary>
         public Vector2 Lantern(int clip, int dir, int frame) => lantern[FrameIndex(clip, dir, frame)];
+
+        /// <summary>The lantern offset of a frame of this sheet (zero for other sprites).</summary>
+        public Vector2 LanternOf(Sprite s) => s != null && frameOf.TryGetValue(s, out var i) ? lantern[i] : Vector2.zero;
 
         /// <summary>
         /// Loops per second for a walk at `speed` u/s: the feet plant as they did in the approved style
@@ -118,7 +123,7 @@ namespace Hearthwitch
         /// <summary>Frost-tinted (frozen enemies).</summary>
         public static readonly Color Frozen = new Color(1f, 0f, 1f, 1f);
 
-        static Material witch, horde;
+        static Material witch, horde, fx, add;
 
         static Material Make(string name, Color flashB)
         {
@@ -133,6 +138,31 @@ namespace Hearthwitch
 
         /// <summary>Her material: hit flicker is pure white, as the art bible's "her damage" row says.</summary>
         public static Material Witch => witch != null ? witch : (witch = Make("WitchSprite", Color.white));
+
+        /// <summary>Her powers' bodies (no flash; colour.a fades them).</summary>
+        public static Material Fx
+        {
+            get
+            {
+                if (fx != null) return fx;
+                fx = Make("FxSprite", Color.white);
+                // translucent effect pixels: closer to how they looked composited in sRGB by the art engine
+                if (fx != null && QualitySettings.activeColorSpace == ColorSpace.Linear) fx.SetFloat("_AlphaCurve", 1.4f);
+                return fx;
+            }
+        }
+
+        /// <summary>The light layer: added onto what is below (the engine's light buffer).</summary>
+        public static Material Add
+        {
+            get
+            {
+                if (add != null) return add;
+                var shader = Resources.Load<Shader>("Shaders/SpriteAdd");
+                if (shader == null) { Debug.LogWarning("Hearthwitch: SpriteAdd shader missing."); return null; }
+                return add = new Material(shader) { name = "FxLight" };
+            }
+        }
 
         /// <summary>The horde's material: hits flash Flame White, then Parchment.</summary>
         public static Material Horde => horde != null ? horde : (horde = Make("HordeSprite", new Color32(0xD9, 0xC9, 0xA3, 0xFF)));

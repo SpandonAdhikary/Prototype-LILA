@@ -9,6 +9,7 @@ Shader "Hearthwitch/SpriteFlash"
         _FlashA ("Flash A", Color) = (1, 0.949, 0.839, 1)
         _FlashB ("Flash B", Color) = (1, 1, 1, 1)
         _Frozen ("Frozen tint", Color) = (0.722, 0.91, 1, 1)
+        _AlphaCurve ("Alpha curve (effects: see SpriteFx.Fx)", Float) = 1
     }
     SubShader
     {
@@ -33,6 +34,7 @@ Shader "Hearthwitch/SpriteFlash"
                 half4 _FlashA;
                 half4 _FlashB;
                 half4 _Frozen;
+                half _AlphaCurve;
             CBUFFER_END
 
             Varyings vert(Attributes v)
@@ -54,7 +56,9 @@ Shader "Hearthwitch/SpriteFlash"
                 half lum = dot(t.rgb, half3(0.3h, 0.59h, 0.11h));
                 t.rgb = lerp(t.rgb, saturate(lum * 1.35h) * _Frozen.rgb, frozen * 0.65h);
                 t.rgb = lerp(t.rgb, lerp(_FlashA.rgb, _FlashB.rgb, i.color.b), flash);
-                t.a *= i.color.a;
+                // effects were composited in sRGB by the art engine; blended here in linear, faint fills read much
+                // stronger, so their alpha is curved down (opaque pixels stay opaque)
+                t.a = pow(max(t.a, 1e-4h), _AlphaCurve) * i.color.a;
                 return t;
             }
             ENDHLSL

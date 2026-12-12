@@ -20,6 +20,10 @@ namespace Hearthwitch
             public float EndCloudRadius, EndCloudLife, EndCloudTick, EndCloudDamage; // ...and leave a damaging puddle
             public Color EndCloudColor;
             public readonly List<Enemy> Hit = new List<Enemy>(4);
+            // art (PowerLooks): the light child and which look; None keeps the placeholder
+            public SpriteRenderer Glow;
+            public PowerLooks.Bolt Look;
+            public PowerLooks.Area EndCloudLook;
         }
 
         /// <summary>Spore Missile: homes on its target, detonates on contact or at max range, then bursts into fragments.</summary>
@@ -34,6 +38,8 @@ namespace Hearthwitch
             public int Fragments;
             public float FragmentDamage, FragmentRange, ClusterRadius, ClusterDamage;
             public float PuddleRadius, PuddleLife, PuddleTick, PuddleDamage;
+            public SpriteRenderer Glow; // art: Spore Missile / Blightbane Barrage
+            public bool Evo;
         }
 
         const float MissileTurnDegPerSec = 540f;
@@ -52,6 +58,9 @@ namespace Hearthwitch
             public bool Explosive;
             public float BlastRadius, BlastDamage;
             public Color BlastColor;
+            public SpriteRenderer Glow; // art: Frostdew / Rimefrost vial
+            public PowerLooks.Area Look;
+            public float Elapsed;
         }
 
         class Cloud
@@ -60,6 +69,9 @@ namespace Hearthwitch
             public Vector2 Pos;
             public float Radius, Life, MaxLife, TickInterval, TickTimer, Damage, Slow;
             public Color Color;
+            public SpriteRenderer Glow; // art: ice sheet, spore cloud or the boulder's stakes
+            public PowerLooks.Area Look;
+            public PowerLooks.AreaArt Extra;
         }
 
         class Ring
@@ -70,6 +82,8 @@ namespace Hearthwitch
             public bool Follow;    // Dawn Nova rings follow the witch; blasts stay where they landed
             public bool Filled;    // filled flash instead of an outline ring
             public Vector2 Pos;
+            public SpriteRenderer Glow; // art: Dawn Nova's pulse
+            public bool Art;
         }
 
         readonly List<Ring> rings = new List<Ring>(8);
@@ -218,6 +232,9 @@ namespace Hearthwitch
             r.Sr.color = color;
             r.Sr.transform.position = pos;
             r.Sr.transform.localScale = Vector3.zero;
+            r.Art = follow && PowerArt.On;
+            if (r.Art) { if (r.Glow == null) r.Glow = PowerArt.Dress(r.Sr); else PowerArt.Redress(r.Sr, r.Glow); r.Sr.sortingOrder = Sorting.Ground + 1; r.Glow.sortingOrder = Sorting.Ground + 2; }
+            else if (r.Glow != null) { PowerArt.Undress(r.Sr, r.Glow); r.Sr.sortingOrder = Sorting.Overhead; }
             rings.Add(r);
         }
 
@@ -239,8 +256,14 @@ namespace Hearthwitch
                 r.Age += dt;
                 float t = Mathf.Clamp01(r.Age / r.Duration);
                 // Filled flashes pop to full size at once; rings expand.
-                float d = r.Radius * 2f * (r.Filled ? Mathf.Lerp(0.6f, 1f, t) : t);
                 r.Sr.transform.position = r.Follow ? c : r.Pos;
+                if (r.Art)
+                {
+                    PowerLooks.NovaPulse(r.Sr, r.Glow, r.Age, r.Radius);
+                    if (r.Age >= r.Duration) { RemoveAt(rings, i); ringPool.Release(r); }
+                    continue;
+                }
+                float d = r.Radius * 2f * (r.Filled ? Mathf.Lerp(0.6f, 1f, t) : t);
                 r.Sr.transform.localScale = new Vector3(d, d, 1f);
                 var col = r.Color; col.a = r.Color.a * (1f - t * (r.Filled ? 1f : 0.6f)); r.Sr.color = col;
                 if (r.Age >= r.Duration) { RemoveAt(rings, i); ringPool.Release(r); }
@@ -260,6 +283,8 @@ namespace Hearthwitch
             f.Explosive = true; f.BlastRadius = blastRadius; f.BlastDamage = blastDamage; f.BlastColor = def.projectileColor;
             f.CloudRadius = cloudRadius; f.CloudLife = cloudLife; f.CloudTick = cloudTick; f.CloudDamage = cloudDamage;
             f.CloudSlow = 0f; f.CloudFreeze = 0f; f.CloudColor = def.areaColor;
+            f.Look = PowerLooks.Area.None;
+            if (f.Glow != null) { PowerArt.Undress(f.Sr, f.Glow); f.Glow = null; }
             f.Sr.sprite = ShapeLibrary.Get(def.projectileShape);
             f.Sr.color = def.projectileColor;
             f.Sr.transform.position = from;
@@ -288,7 +313,7 @@ namespace Hearthwitch
             RunContext.Enemies.Query(pos, radius, enemiesHit);
             for (int k = 0; k < enemiesHit.Count; k++)
                 enemiesHit[k].TakeDamage(new DamageInfo { amount = damage, knockbackDir = enemiesHit[k].Pos - pos, knockback = 0.2f });
-            BlastEffect(pos, radius, color);
+            if (PowerArt.On) PowerLooks.Gas(pos, radius, true, true); else BlastEffect(pos, radius, color);
         }
 
         public void Prewarm(int boltCount, int cloudCount)
@@ -316,6 +341,9 @@ namespace Hearthwitch
             m.Sr.color = def.projectileColor;
             m.Sr.transform.localScale = new Vector3(def.projectileSize * 0.7f, def.projectileSize * 1.4f, 1f);
             m.Sr.transform.position = from;
+            m.Evo = PowerLooks.Evolved(def);
+            if (PowerArt.On) { if (m.Glow == null) m.Glow = PowerArt.Dress(m.Sr); else PowerArt.Redress(m.Sr, m.Glow); }
+            else if (m.Glow != null) { PowerArt.Undress(m.Sr, m.Glow); m.Glow = null; }
             missiles.Add(m);
         }
 
@@ -342,8 +370,17 @@ namespace Hearthwitch
                 m.Pos += m.Dir * step;
                 m.RangeLeft -= step;
                 var t = m.Sr.transform;
-                t.position = m.Pos;
-                t.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(m.Dir.y, m.Dir.x) * Mathf.Rad2Deg - 90f);
+                if (m.Glow != null)
+                {
+                    Vector2 vis = m.Pos + new Vector2(0f, PowerArt.Lift);
+                    t.position = vis; t.rotation = Quaternion.identity; t.localScale = Vector3.one;
+                    PowerLooks.Missile(m.Sr, m.Glow, m.Evo, vis, m.Dir, m.Speed, dt);
+                }
+                else
+                {
+                    t.position = m.Pos;
+                    t.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(m.Dir.y, m.Dir.x) * Mathf.Rad2Deg - 90f);
+                }
 
                 enemies.Query(m.Pos, MissileHitRadius, hits);
                 if (hits.Count > 0 || m.RangeLeft <= 0f)
@@ -363,7 +400,7 @@ namespace Hearthwitch
                 var e = enemiesHit[k];
                 e.TakeDamage(new DamageInfo { amount = m.BlastDamage, knockbackDir = e.Pos - m.Pos, knockback = 0.4f });
             }
-            BlastEffect(m.Pos, m.BlastRadius, m.Def.projectileColor);
+            if (m.Glow != null) PowerLooks.Gas(m.Pos, m.BlastRadius, m.Evo, false); else BlastEffect(m.Pos, m.BlastRadius, m.Def.projectileColor);
             RunContext.CameraRig?.Shake(0.08f, 0.05f);
 
             // Fragments burst out in a full circle (random start angle) and pierce everything on their path.
@@ -378,6 +415,7 @@ namespace Hearthwitch
                 b.EndBlastRadius = m.ClusterRadius; b.EndBlastDamage = m.ClusterDamage; b.EndBlastColor = m.Def.projectileColor;
                 b.EndCloudRadius = m.PuddleRadius; b.EndCloudLife = m.PuddleLife; b.EndCloudTick = m.PuddleTick;
                 b.EndCloudDamage = m.PuddleDamage; b.EndCloudColor = m.Def.areaColor;
+                b.EndCloudLook = m.Glow != null ? PowerLooks.Area.Spore : PowerLooks.Area.None;
             }
         }
 
@@ -395,6 +433,15 @@ namespace Hearthwitch
             t.position = from;
             t.localScale = new Vector3(size * 0.7f, size * 1.3f, 1f); // a slim thorn
             t.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f);
+            b.Look = PowerLooks.BoltLook(def);
+            b.EndCloudLook = PowerLooks.Area.None;
+            if (b.Look != PowerLooks.Bolt.None)
+            {
+                if (b.Glow == null) b.Glow = PowerArt.Dress(b.Sr); else PowerArt.Redress(b.Sr, b.Glow);
+                t.localScale = Vector3.one; t.rotation = Quaternion.identity; t.position = from + new Vector2(0f, PowerArt.Lift);
+                PowerLooks.BoltStart(b.Sr, b.Glow, b.Look, dir);
+            }
+            else if (b.Glow != null) { PowerArt.Undress(b.Sr, b.Glow); b.Glow = null; }
             bolts.Add(b);
         }
 
@@ -411,12 +458,28 @@ namespace Hearthwitch
             f.Sr.sprite = ShapeLibrary.Get(def.projectileShape);
             f.Sr.color = def.projectileColor;
             f.Sr.transform.position = from;
+            f.Elapsed = 0f;
+            f.Look = !PowerArt.On ? PowerLooks.Area.None : def.id == "rimefrost_vial" ? PowerLooks.Area.Rime : def.id == "frostdew_vial" ? PowerLooks.Area.Frost : PowerLooks.Area.None;
+            if (f.Look != PowerLooks.Area.None) { if (f.Glow == null) f.Glow = PowerArt.Dress(f.Sr); else PowerArt.Redress(f.Sr, f.Glow); }
+            else if (f.Glow != null) { PowerArt.Undress(f.Sr, f.Glow); f.Glow = null; }
             flasks.Add(f);
         }
 
-        public void SpawnCloud(Vector2 pos, float radius, float life, float tick, float damage, Color color, float slow = 0f, float freeze = 0f)
+        public void SpawnCloud(Vector2 pos, float radius, float life, float tick, float damage, Color color, float slow = 0f, float freeze = 0f,
+            PowerLooks.Area look = PowerLooks.Area.None, Vector2 heading = default)
         {
             var c = cloudPool.Get();
+            c.Look = PowerArt.On ? look : PowerLooks.Area.None;
+            if (c.Look != PowerLooks.Area.None)
+            {
+                if (c.Glow == null) c.Glow = PowerArt.Dress(c.Sr); else PowerArt.Redress(c.Sr, c.Glow);
+                bool stands = c.Look == PowerLooks.Area.Spore || c.Look == PowerLooks.Area.Stakes;
+                c.Sr.sortingOrder = stands ? Sorting.Enemies : Sorting.Ground; c.Glow.sortingOrder = c.Sr.sortingOrder + 1;
+                c.Sr.spriteSortPoint = stands ? SpriteSortPoint.Pivot : SpriteSortPoint.Center;
+                if (c.Look == PowerLooks.Area.Stakes) PowerLooks.AreaHeading(ref c.Extra, heading);
+                PowerLooks.AreaHide(c.Extra, true);
+            }
+            else if (c.Glow != null) { PowerArt.Undress(c.Sr, c.Glow); c.Glow = null; c.Sr.sortingOrder = Sorting.Ground; c.Sr.spriteSortPoint = SpriteSortPoint.Center; PowerLooks.AreaHide(c.Extra, false); }
             c.Pos = pos; c.Radius = radius; c.Life = c.MaxLife = life; c.TickInterval = Mathf.Max(0.05f, tick);
             c.TickTimer = 0f; c.Damage = damage; c.Color = color; c.Slow = slow;
             if (freeze > 0f)
@@ -424,9 +487,13 @@ namespace Hearthwitch
                 RunContext.Enemies.Query(pos, radius, hits);
                 foreach (var e in hits) e.Freeze(freeze);
             }
-            c.Sr.color = color;
-            c.Sr.transform.position = pos;
-            c.Sr.transform.localScale = new Vector3(radius * 2f, radius * 2f, 1f);
+            if (c.Look == PowerLooks.Area.None)
+            {
+                c.Sr.color = color;
+                c.Sr.transform.position = pos;
+                c.Sr.transform.localScale = new Vector3(radius * 2f, radius * 2f, 1f);
+            }
+            else PowerLooks.AreaDraw(c.Sr, c.Glow, ref c.Extra, c.Look, pos, radius, 0f, life, 0f);
             clouds.Add(c);
         }
 
@@ -451,11 +518,14 @@ namespace Hearthwitch
                 var b = bolts[i];
                 b.Life -= dt;
                 b.Pos += b.Dir * (b.Speed * dt);
-                b.Sr.transform.position = b.Pos;
+                bool art = b.Look != PowerLooks.Bolt.None;
+                Vector2 vis = art ? b.Pos + new Vector2(0f, PowerArt.Lift) : b.Pos;
+                b.Sr.transform.position = vis;
+                if (art) PowerLooks.BoltFly(b.Look, vis, b.Dir, b.Speed, dt);
                 bool done = b.Life <= 0f;
                 if (done && b.EndBlastRadius > 0f) ClusterBlast(b.Pos, b.EndBlastRadius, b.EndBlastDamage, b.EndBlastColor);
                 if (done && b.EndCloudRadius > 0f && b.EndCloudLife > 0f && b.EndCloudDamage > 0f)
-                    SpawnCloud(b.Pos, b.EndCloudRadius, b.EndCloudLife, b.EndCloudTick, b.EndCloudDamage, b.EndCloudColor);
+                    SpawnCloud(b.Pos, b.EndCloudRadius, b.EndCloudLife, b.EndCloudTick, b.EndCloudDamage, b.EndCloudColor, look: b.EndCloudLook);
                 if (!done)
                 {
                     enemies.Query(b.Pos, b.Radius, hits);
@@ -464,7 +534,9 @@ namespace Hearthwitch
                         if (b.Hit.Contains(e)) continue;
                         b.Hit.Add(e);
                         e.TakeDamage(new DamageInfo { amount = b.Damage, knockbackDir = b.Dir });
-                        if (--b.PierceLeft < 0) { done = true; break; }
+                        bool last = --b.PierceLeft < 0;
+                        if (art) PowerLooks.BoltHit(b.Look, vis, b.Dir, b.Speed, last);
+                        if (last) { done = true; break; }
                     }
                 }
                 if (done) { RemoveAt(bolts, i); boltPool.Release(b); }
@@ -481,12 +553,27 @@ namespace Hearthwitch
                 Vector2 p = Vector2.Lerp(f.From, f.To, t);
                 float arc = Mathf.Sin(t * Mathf.PI);
                 f.Sr.transform.position = p + Vector2.up * (arc * 0.6f);
-                float s = f.BaseSize * (1f + arc * 0.5f);
-                f.Sr.transform.localScale = new Vector3(s, s, 1f);
+                if (f.Look != PowerLooks.Area.None)
+                {
+                    // drawn from her lantern height down to the floor, spinning end over end
+                    f.Elapsed += dt;
+                    Vector2 vis = p + Vector2.up * (arc * 0.6f + (1f - t) * 0.63f);
+                    f.Sr.transform.position = vis; f.Sr.transform.localScale = Vector3.one;
+                    PowerLooks.Vial(f.Sr, f.Glow, f.Look == PowerLooks.Area.Rime, vis, f.Elapsed, dt);
+                }
+                else
+                {
+                    float s = f.BaseSize * (1f + arc * 0.5f);
+                    f.Sr.transform.localScale = new Vector3(s, s, 1f);
+                }
                 if (f.T >= 1f)
                 {
                     if (f.Explosive) Explode(f);
-                    else SpawnCloud(f.To, f.CloudRadius, f.CloudLife, f.CloudTick, f.CloudDamage, f.CloudColor, f.CloudSlow, f.CloudFreeze);
+                    else
+                    {
+                        if (f.Look != PowerLooks.Area.None) PowerLooks.VialLand(f.To, f.Look == PowerLooks.Area.Rime);
+                        SpawnCloud(f.To, f.CloudRadius, f.CloudLife, f.CloudTick, f.CloudDamage, f.CloudColor, f.CloudSlow, f.CloudFreeze, f.Look);
+                    }
                     RemoveAt(flasks, i);
                     flaskPool.Release(f);
                 }
@@ -514,9 +601,13 @@ namespace Hearthwitch
                 }
                 // Fade in over 0.15 s and out over the last 0.4 s.
                 float age = c.MaxLife - c.Life;
-                float a = c.Color.a * Mathf.Clamp01(age / 0.15f) * Mathf.Clamp01(c.Life / 0.4f);
-                var col = c.Color; col.a = a; c.Sr.color = col;
-                if (c.Life <= 0f) { RemoveAt(clouds, i); cloudPool.Release(c); }
+                if (c.Look != PowerLooks.Area.None) PowerLooks.AreaDraw(c.Sr, c.Glow, ref c.Extra, c.Look, c.Pos, c.Radius, age, c.MaxLife, dt);
+                else
+                {
+                    float a = c.Color.a * Mathf.Clamp01(age / 0.15f) * Mathf.Clamp01(c.Life / 0.4f);
+                    var col = c.Color; col.a = a; c.Sr.color = col;
+                }
+                if (c.Life <= 0f) { PowerLooks.AreaHide(c.Extra, false); RemoveAt(clouds, i); cloudPool.Release(c); }
             }
         }
 
