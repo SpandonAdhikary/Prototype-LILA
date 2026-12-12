@@ -98,6 +98,56 @@ reveals it and burns it. The Blight's only light is its attack, in violet.
   the Blight burns out. Black ichor and ash rise with the steam, then the
   villager stands, scarred, in their own colours. The most violent and the
   brightest moment in the village.
+- Construction (approved 2026-12-12): built the way farming RPGs build a town,
+  never their assets or look. Front-facing buildings with big shingle, thatch
+  or moss roofs; a 1 px dark outline on every baked sprite; a 16 px tile ground
+  (dead-olive grass with tufts, worn dirt, flagstone paths gate → cobbled
+  Cauldron square → every door); a fenced herb garden; dense makeshift props;
+  three rows of dark firs and dead oaks outside the stakes. Dusk and grim stay.
+  Locked buildings are roofless charred walls, black rafters, a standing stone
+  chimney and orange coals (never white). No spore fog inside the stakes.
+- Day zero, before the first run (approved 2026-12-12): population 0, so no
+  villagers and no infected. All five buildings are ruins. Three lights only:
+  the Cauldron, the two gate braziers, her lantern; lantern posts cold. Half
+  the flagstones gone, the garden dead behind a fallen fence, no tents or
+  stores. One pale thing in the dark: new planks and stakes by the Hearth
+  Cottage ruin, the first building she can raise.
+- Brewing in the world (approved 2026-12-12; Unity's brew is one click, one
+  dose per waiting villager, all at once): she throws in herb, mushroom and a
+  teal crystal; the pot rattles and boils over; it roars a jagged gold-white
+  column of fire and steam (light kept inside the square, the dark holds);
+  tendrils of her fire arc to each villager in turn; each convulses, flashing
+  her gold-white over Blight violet (never pink), black ichor ripped up into
+  the column with ash and violet embers that burn to gold; then a collapse to
+  the knees inside a gold ring as their colours return, and they stand. No
+  wanderers cross the brew.
+- Rebuild stages (approved 2026-12-12; Unity: three levels, footprint
+  2 + 0.25 u per level). Locked: ruin with the chimney standing and live coals.
+  Level 1: desaturated about 50% and dimmed (lit panes stay gold), half the
+  old charred boards still up, a burnt roof hole with bare rafters and a
+  lashed tarp, one window boarded and dark, chimney cold with thin smoke.
+  Level 2: about 20% desaturated, roof whole with a newer slate patch, lit
+  dormer, both windows lit, door lantern, chimney burning, a pale brace.
+  Level 3: full colour, porch on new posts with two lanterns, herb wreath,
+  braces both sides. Scorch and pale patches never go.
+- Staffed vs idle (Unity "working" / "idle, no buff"): idle is the same
+  building gone dark: black panes, cold chimney, no lantern, no light pool.
+- Villagers up close (approved 2026-12-12): drawn at shambler height (about
+  40 px against her 60), never smaller. Each is the person under one horde
+  type and wears its villager piece: straw hat (Shambler A, farmer, hoes),
+  bonnet and apron (Shambler B, cook, sweeps), belt, boots and beard
+  (Rotbrute, smith, splits wood), eared fur hood (Sporeling, child, carries
+  kindling). Infected: hunched, arms hanging, colours at 20% saturation or
+  less, hollow black eyes, violet Blight patches, ichor at the mouth, no
+  spurs, jaws or sacs; still, with a convulsion and faint violet pulse every
+  few seconds. Cured: upright, own colours, a cheek scar and a bandage, a
+  working loop with a hit beat (dirt puff, wood chips). The villager piece is
+  the same object on both sides. The run's cure (approved 2026-12-12) uses
+  the same people kneeling (about 24 px): Shambler A gives the farmer, Shambler B the cook,
+  breathing for 1.7 s before the gold streak home. The village scenes use
+  them too (approved 2026-12-12): cured walk the paths on an 8-frame cycle
+  and stand when they pause, infected wait hunched at the Cauldron, and the
+  brew drops each to their knees for about 1.4 s before they stand.
 - Ruin fires follow the "loose fire" rule in Section 4 (matches the FTUE build's
   burning rubble).
 
@@ -239,9 +289,10 @@ reveals it and burns it. The Blight's only light is its attack, in violet.
   is breadth. Villager piece: belt or boots.
 - **Spitter:** long neck, split jaw, a swelling throat sac that lights violet when
   it stops. The warning lives in the trait.
-- **Blightbloom Stag:** gaunt, crooked bone antlers burning violet, ribcage
-  growing outside its body. More bone and more violet each phase. Lowering its
-  head is the charge wind-up.
+- **Blightbloom Stag:** a bone wraith built to ram. Heavy, hunched old bone
+  with thick legs; a wide crown of antlers with burning tines; an open ribcage
+  with Blight fire inside; rotting flesh hanging in strips. More bone and more
+  violet each phase. Lowering its head is the charge wind-up (Section 5).
 
 **Her spiky weapons must not read as Blight**
 
@@ -323,8 +374,9 @@ screenshot.
 | Family | Colour | Hex | L* | Used on |
 |---|---|---|---|---|
 | Teal (her magic) | Witch Teal | #22B8A8 | 68 | cloak, HP |
-| | Spore Teal | #5FE0C0 | 82 | Spore Missile |
-| | Ice Cyan | #8FD8E8 at 35% | — | Frostdew puddles |
+| Lime (her spores) | Spore Lime | #A8E83A | 85 | Spore Missile family (was Spore Teal #5FE0C0 until 2026-12-09) |
+| | Ice Cyan | #8FD8E8 | — | Frostdew vial, rims, snowflakes, frozen crystals |
+| | Frost Blue | #0B2441 → #A6D6FF, sheet at 30–40% | — | Frostdew ice sheet only (decided 2026-12-09); hue ~210, kept well short of Blight violet |
 | | Moon White | #E6F4F2 | 95 | Wisps, with a teal edge |
 | | Pale teal | — | — | Glowcap |
 | Gold (her fire) | Hearth Gold | #FFC857 | 84 | lantern, light pool, XP, home light |
@@ -337,12 +389,45 @@ screenshot.
   lantern and hat band. Each spell uses one family, never both.
 - Her teal is mid-lightness (68) with dark shading. Her cool spells are lighter
   (82–95) or translucent on the ground: Wisps are orbiting moon-white orbs with a
-  teal edge; Frostdew is pale ice on the ground layer and never reaches sprite
-  lightness.
+  teal edge; Frostdew is jagged pale ice on the ground layer and never reaches
+  sprite lightness.
 - Gold XP gems are small faceted diamonds that sit still, bob and glint with a
   star. Her gold is one lantern point plus a hat band, at screen centre.
 - Dawn Nova is a gold ring with a fill of 20% or less, so gems inside it stay
   readable.
+- Evolved powers are the one exception to "one family per spell" (decided
+  2026-12-08). An evolution keeps its base shape and colour and gains a white-hot
+  core with a teal edge on one side and a gold edge on the other, like the
+  evolution cards: white-hot means evolved. White-hot goes on cores, rims and tips
+  only. Fills stay faint (ground fills at 20% or less). Frozen enemies (Rimefrost)
+  sit in a see-through jagged crystal with shards jutting out. Reference: the "Powers and evolutions" board.
+- Lime green (`#1F3308` → `#DBFF8A`) belongs to the Spore Missile family only
+  (decided 2026-12-09): missile, trail, gas burst, fragments and spore clouds
+  are all one lime, base and evolved alike; the evolved form adds only a
+  white-hot core and flash. Missiles are pointed (pointed reads as dangerous).
+  Bursts are gas, never rings and never sparks. Spore clouds are tiny and
+  see-through, hovering over their own shadow, never a flat floor disc. Lime is
+  never used for the cure, the Blight or the UI.
+- Thornwake Boulder leaves rows of sharp wooden stakes (decided 2026-12-11): two
+  or three per row across its path, leaning back like caltrops, dark wood with a
+  gold point and a white-hot tip glinting teal or gold; they punch up, then crumble
+  into splinters after about 1.6 s. No scorched patches or sprigs.
+- Thornwake stakes stay readable on dark ground (decided 2026-12-11): pale lit
+  bark (#9A6A3A) on one side and a gold rim light down that edge, ink on the
+  shadow edge. The ball's own thorns are solid Thorn Gold (picked over dark wood,
+  bone and ember), short and thick: about half the old length, about 1.6x wider at the base
+  (the hit size is unchanged).
+- Frostdew is jagged ice (decided 2026-12-09): the vial is an icicle shard that
+  spins on its arc and shatters into ice shards and tiny pixel snowflakes, never
+  sparks or dots. The puddle is a thin, see-through slab of Frost Blue ice sized to its real
+  radius: a saw-tooth edge all the way round (no smooth stretches) with a solid
+  pale rim and white frost rime, and a longer spike here and there; it is cold
+  and glossy (paler at the back, slow sliding glare streaks, low mist) so it reads
+  as slippery, snow keeps falling on it, and enemies leave pale skid marks, a dark side face along its front
+  edge, a sheen band and faint cracks (cracks stay quiet, never bright lines).
+  Evolved, clusters of short ice crystals stand up at the edge, and frozen
+  enemies sit in a crystal with slender crystals growing out of it that bursts
+  into shards and snowflakes on thaw. Jagged reads as dangerous; round ice reads as soft.
 
 **Dark-on-dark mud: the main risk and the rules that prevent it**
 
@@ -429,9 +514,9 @@ Where the UI breaks from the world:
    bright core vs her even glow; lumpy pustules vs crisp shapes; spores fly at
    her, wisps orbit her, she is always at screen centre; a sound cue for the
    Spitter wind-up (request from audio).
-2. **Boss mines vs Frostdew puddles** (both circles on the ground). Mines are
+2. **Boss mines vs Frostdew puddles** (both on the ground). Mines are
    raised, opaque, with a countdown pulse that speeds up. Puddles are flat,
-   translucent, splash-edged and never pulse.
+   translucent slabs of ice with a saw-tooth edge and never pulse.
 3. **The gold family: XP gems vs Thorn Bolt vs Ember's markings vs ruin
    smoulder** (red-green colourblindness merges orange and yellow). Gems are
    faceted, still and bobbing; Thorn Bolt is a moving needle; Ember has a cat
@@ -447,12 +532,12 @@ Where the UI breaks from the world:
 | Element | Target |
 |---|---|
 | Shambler, Sporeling, Rotbrute, Spitter | Rot Pallor + Blight Bone + Ichor Black outline (Spitter's sac turns violet while charging) |
-| Blightbloom Stag | Pallor and bone with violet antler fire; drop the red outline |
+| Blightbloom Stag | Old bone `#3D372C → #B3A888`, dark-mauve rot `#170E15 → #634259` (never red), dark horn hooves, Blight violet `#3A0A48 → #F0B8FF` for fire, eyes and ribs; drop the red outline |
 | Enemy spore shot, boss mine, charge line | Two-tone violet |
 | Arena wall | Ring of Blight ribs; violet inner edge only if touching it hurts |
 | Witch (#8E5BD9) | Witch Teal + Hearth Gold + light pool |
 | Ground and village dirt | Ashfield; trodden dark earth |
-| Thorn Bolt, Spore Missile, Wisp, Bramble Ball, Dawn Nova | Thorn Gold, Spore Teal, Moon White, charred wood with gold tips, gold ring |
+| Thorn Bolt, Spore Missile, Wisp, Bramble Ball, Dawn Nova | Thorn Gold, Spore Lime, Moon White, charred wood with gold tips, gold ring |
 | Ember | Coal-black with Ember Orange markings (proposed) |
 
 **Open questions for the technical artist** (answered in Section 8)
@@ -530,6 +615,77 @@ At a proposed 32 art pixels per unit (Section 8 confirms):
 | Witch | 0.8 | ~26 px | hat band, lantern, cloak fold, eyes |
 | Rotbrute | 0.98 | ~31 px | ribcage outside the body, belt or boots |
 | Blightbloom Stag | 2.1 | ~67 px | full detail; growth increases each phase |
+
+**Blightbloom Stag (approved 2026-12-11; mock on the "Effects, part 2" board)**
+
+- Body: a stag skeleton in old, dirty bone, hunched, with heavy bones (legs,
+  hooves and neck 1.45× a plain skeleton). A heavy brow, hollow sockets lit
+  violet, a hanging jaw of jagged teeth, tall spine spurs.
+- Flesh: dark-mauve rot hangs off the back, neck and thighs in long torn strips
+  and drips ichor. Never red.
+- Antlers: a wide crown, four jagged tines a side, every tip burning violet.
+- Fire: violet flame on every tine, flames licking up from the back between
+  the spurs, Blight fire breathing inside the open ribs. A hit flares the ribs;
+  no pale whole-body flash.
+- Faces eight ways, so a charge can come straight at the camera; the eyes draw
+  over the crown so the face reads head-on.
+- Motion at Unity speed: a loping run with the head half down while it chases
+  (2.9 u/s); never a walk.
+- Charge wind-up (0.7 s): braced wide, head down, the crown pitched fully
+  forward like a battering ram. It tosses its skull, paws the dirt, snorts
+  violet breath and trembles, and its fire flares, while the violet lane fills
+  on the ground with chevrons running toward her.
+- Charge (1 s, 8 u/s on average): a violet shockwave and a heavy screen jolt at
+  launch, fastest off the mark, a flexing gallop. It rams like a bull: head
+  ducked, then a violent hook up and to one side every stride, alternating
+  sides. Violet afterimages, dust, and a skid at the end that throws dirt ahead.
+- Spores (approved 2026-12-12): pointed violet barbs, never round. A dart
+  along its flight: dark ichor rim, violet body, hot violet core, white-violet
+  point, a violet vapour trail and a glow; a spent barb bursts into vapour.
+  Before every volley the Stag inhales for 0.4 s (its fire flares), then the
+  barbs erupt from its body with a puff of violet vapour and a violet ground
+  flash. Fan: 8 over 90° at her. Phase 3: rings of 12, plus the slow ring of 16.
+- Summons (approved 2026-12-12): each Sporeling comes from a thorn bud. For
+  0.8 s violet cracks spread and a dark knot swells with four hooked violet
+  thorns, then it splits (violet vapour, ichor shards, small shake) and leaves
+  a husk of four pointed petals that fades over 1.6 s.
+- Sporeling (redrawn 2026-12-12): not a small stag. A crawling lump of dark
+  mauve rotting flesh (`#170E15 → #634259`) with tumours, two jagged bone
+  splinters, and five violet boils glowing through the skin. The boils throb
+  like a fuse, faster and hotter as it nears her; on death it bursts (violet
+  flash, spore vapour, flesh chunks). Unity has no explosion yet: the look
+  promises one.
+- Toxic mines, phase 3 (approved 2026-12-12): a spore pod, not a puddle. A
+  pointed rot-flesh seed with three bone barbs and violet slits that blink
+  like a fuse as it swells for 0.45 s, then explodes (white-violet flash,
+  light spikes, violet shockwave, shards, vapour, hard shake). It leaves a
+  toxic pool: violet, hotter centre, a hard glowing edge exactly at the
+  damage radius, splash spikes thrown outward; fades over its last 0.5 s.
+  Unity damages at spawn: the fuse means damage should start at the blast.
+- Phase breaks (approved 2026-12-12): at 60% and 25% HP, a 1 s break that is
+  look only (it keeps moving and attacking). 0.4 s flare and shudder, then a
+  burst: solid violet shockwave ring, hard shake, flesh and bone thrown, jagged
+  violet ground cracks fading over 2.4 s. It stays hotter after: phase 2,
+  glowing cracks through its bones and higher fire; phase 3, a bigger burst,
+  violet drips bleeding from its ribs, vapour streaming off its back.
+- Warning and rib arena (approved 2026-12-12): replaces Unity's red tint, red
+  text, red walls and green cure flash. Warning (10 s from 4:20): a heartbeat
+  that shakes harder each beat, a dark violet pulse closing in from the
+  screen edges, jagged Blight veins cracking down toward her from where it
+  comes, "SOMETHING IS APPROACHING" in pale violet (final type in the UI
+  pass). At 4:30 it erupts 5 u above her in violet, flesh and bone; a wave of
+  curved bone ribs bursts up from that point both ways round a full
+  14 × 22 u arena (larger than the 7.8 × 13.8 u screen, which follows her),
+  leaning inward in a glowing Blight seam, some broken, some burning violet
+  at the tip. At the same moment a gold wave from her cures the whole horde.
+- Its fall and the mass cure (approved 2026-12-12): replaces Unity's green
+  flash. Killing blow: 0.55 s lock-up, shudder growing, fire flaring, gold
+  sparks breaking out of its bones. Then the Blight burns out of it in gold,
+  pixel by pixel; flesh and bone thrown wide; its violet fire rises off as
+  vapour and is gone. A soft gold flash fills the screen and a gold wave rolls
+  out from where it fell: each Sporeling burns away in gold (no explosion, no
+  drops) and the ribs crumble to dust as it passes. Left behind: its skull and
+  antler crown in a heap of bones, the violet in its sockets going dark.
 
 - Below 16 px: no interior lines except the villager piece.
 - Shading: 3 tones per material (shadow, base, light) plus outline. Her sprites
