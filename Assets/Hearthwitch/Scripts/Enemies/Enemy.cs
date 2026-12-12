@@ -32,6 +32,8 @@ namespace Hearthwitch
         public float ShotTimer;     // ranged enemies: time to next shot
         // character art (EnemyArt): null keeps the placeholder shape
         public CharacterSheet Art;
+        public SpriteRenderer Shell; // PowerArt: the frost crystal over a frozen enemy
+        public float ShellAge;
         public int Clip = -1, HotClip = -1, Face = 1, Dir;
         public float AnimPhase, TurnT;
         float lastFlashAt = -1f;

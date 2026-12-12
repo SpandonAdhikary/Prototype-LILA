@@ -12,7 +12,7 @@ namespace Hearthwitch
     public class PulseWeapon : Weapon
     {
         readonly List<Enemy> hits = new List<Enemy>(64);
-        SpriteRenderer aura;
+        SpriteRenderer aura, auraGlow; // auraGlow: the art's light, once dressed
 
         public PulseWeapon(WeaponDef def) : base(def) { }
 
@@ -24,8 +24,16 @@ namespace Hearthwitch
                 aura = ShapeLibrary.MakeSprite("DawnAura", ShapeType.Circle, c, 1f, Sorting.Ground - 1);
             }
             float d = Current.radius * AreaScale * 2f;
-            aura.transform.position = RunContext.Player.Position;
-            aura.transform.localScale = new Vector3(d, d, 1f);
+            if (PowerArt.On)
+            {
+                if (auraGlow == null) { auraGlow = PowerArt.Dress(aura); aura.sortingOrder = Sorting.Ground + 1; auraGlow.sortingOrder = Sorting.Ground + 2; }
+                PowerLooks.Nova(aura, auraGlow, Def.steadyAura, RunContext.Player.Position, d * 0.5f, dt);
+            }
+            else
+            {
+                aura.transform.position = RunContext.Player.Position;
+                aura.transform.localScale = new Vector3(d, d, 1f);
+            }
             base.Tick(dt);
         }
 
@@ -47,6 +55,7 @@ namespace Hearthwitch
                 {
                     var e = hits[i];
                     e.TakeDamage(new DamageInfo { amount = damage, knockbackDir = e.Pos - center, knockback = lvl.knockback });
+                    if (PowerArt.On && i < 12) PowerLooks.NovaTick(e.Pos, Def.steadyAura);
                 }
                 if (!Def.steadyAura)
                     RunContext.Combat.PulseRing(center, radius, lvl.duration > 0f ? lvl.duration : 0.3f, Def.areaColor);

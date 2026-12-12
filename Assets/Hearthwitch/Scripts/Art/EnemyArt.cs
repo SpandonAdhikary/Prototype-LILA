@@ -57,6 +57,7 @@ namespace Hearthwitch
             e.Face = 1;
             e.Dir = 0;
             e.Sr.color = SpriteFx.None;
+            if (e.Shell != null) e.Shell.gameObject.SetActive(false);
         }
 
         /// <summary>The renderer colour for flash and frost (see SpriteFlash.shader).</summary>
@@ -83,7 +84,38 @@ namespace Hearthwitch
             var s = e.Art.AtPhase(clip, e.Face > 0 ? 0 : 1, e.AnimPhase);
             if (e.Sr.sprite != s) e.Sr.sprite = s;
             e.Sr.color = StateColor(e);
+            Shell(e, dt);
         }
+
+        /// <summary>Frozen: a crystal of ice grows over the enemy and shatters when the freeze ends (PowerArt).</summary>
+        static void Shell(Enemy e, float dt)
+        {
+            bool frozen = e.FreezeTimer > 0f && PowerArt.On;
+            bool shown = e.Shell != null && e.Shell.gameObject.activeSelf;
+            if (!frozen)
+            {
+                if (!shown) return;
+                e.Shell.gameObject.SetActive(false);
+                PowerLooks.ShellBreak(e.Pos, ShellHeight(e.Def.id));
+                return;
+            }
+            var clip = PowerLooks.ShellFor(e.Def.id);
+            if (clip == null || !clip.Ok) return;
+            if (e.Shell == null)
+            {
+                e.Shell = new GameObject("Shell").AddComponent<SpriteRenderer>();
+                e.Shell.transform.SetParent(e.Tr, false);
+                e.Shell.sharedMaterial = SpriteFx.Fx;
+                e.Shell.sortingOrder = Sorting.Enemies;
+                e.Shell.spriteSortPoint = SpriteSortPoint.Pivot;
+            }
+            if (!shown) { e.Shell.gameObject.SetActive(true); e.ShellAge = 0f; }
+            e.ShellAge += dt;
+            e.Shell.transform.localPosition = new Vector3(0f, -0.01f, 0f); // just in front of its own enemy
+            PowerArt.Show(e.Shell, null, clip, 0, Mathf.Min(clip.Count - 1, Mathf.FloorToInt(e.ShellAge * clip.Fps)));
+        }
+
+        static float ShellHeight(string id) => (id == "rotbrute" ? 40f : id == "sporeling" ? 11f : id == "spitter" ? 26f : 24f) / 35f;
 
         /// <summary>The Stag, from BossController: trot while chasing, wind-up on the telegraph, run on the charge.</summary>
         public static void TickBoss(Enemy e, string pose, Vector2 heading, float speed, float dt)

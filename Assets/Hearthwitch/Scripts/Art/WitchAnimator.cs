@@ -18,6 +18,9 @@ namespace Hearthwitch
         static readonly string[] Hurts = { "hurtRecoil", "hurtStagger", "hurtDouble", "hurtFlinch" };
         static readonly string[] Fidgets = { "fidgetHair", "fidgetNails", "fidgetYawn", "fidgetStretch" };
 
+        /// <summary>The lantern's offset from her feet in u for the frame on screen (PowerArt casts from it).</summary>
+        public static Vector2 LanternOffset = new Vector2(0.15f, 0.7f);
+
         CharacterSheet sheet;
         SpriteRenderer sr;
         PlayerController pc;
@@ -124,6 +127,7 @@ namespace Hearthwitch
             else
                 s = sheet.AtPhase(idle, dir, idlePhase);
             if (sr.sprite != s) sr.sprite = s;
+            LanternOffset = sheet.LanternOf(s);
         }
     }
 }

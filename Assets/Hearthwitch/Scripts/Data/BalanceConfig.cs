@@ -79,6 +79,8 @@ namespace Hearthwitch
         public bool useCharacterArt = true;
         [Tooltip("Which witch to draw with the character art: the hat, or the full mane.")]
         public WitchLook witchLook = WitchLook.Hat;
+        [Tooltip("Draw her powers with the approved art (Resources/Characters/fx_*). Off: the placeholder shapes.")]
+        public bool usePowerArt = true;
         public bool damageNumbers = true;
         public float shakeSeconds = 0.2f, shakeStrength = 0.15f;
     }

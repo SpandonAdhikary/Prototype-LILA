@@ -15,7 +15,9 @@ namespace Hearthwitch
         static readonly Vector2 FollowOffset = new Vector2(1.0f, 0.6f);
         const float ReturnSpeed = 10f, Overshoot = 1f, PounceGap = 0.15f;
 
-        SpriteRenderer cat;
+        SpriteRenderer cat, catGlow; // catGlow: the art's light, once dressed
+        int face = 1;
+        float poseT;
         State state = State.Follow;
         Vector2 pos, dashEnd;
         int poundsLeft;
@@ -58,7 +60,23 @@ namespace Hearthwitch
                     break;
             }
             if (state != State.Follow) cooldown -= dt; // cooldown keeps running during the attack
+            Vector2 moved = pos - (Vector2)cat.transform.position;
             cat.transform.position = pos;
+            if (PowerArt.On) DrawArt(moved, dt);
+        }
+
+        /// <summary>Sits at her side, runs when she moves or it comes back, leaps when it pounces; faces left or right.</summary>
+        void DrawArt(Vector2 moved, float dt)
+        {
+            if (catGlow == null) { catGlow = PowerArt.Dress(cat); cat.sortingOrder = Sorting.Player - 1; catGlow.sortingOrder = Sorting.Player; }
+            float speed = dt > 0f ? moved.magnitude / dt : 0f;
+            if (Mathf.Abs(moved.x) > 0.0005f) face = moved.x > 0f ? 1 : -1;
+            if (state == State.Dash) face = pounceDir.x >= 0f ? 1 : -1;
+            var pose = state == State.Dash || state == State.Gap ? PowerLooks.CatPose.Leap : speed > 0.6f ? PowerLooks.CatPose.Run : PowerLooks.CatPose.Sit;
+            poseT += dt;
+            cat.transform.rotation = Quaternion.identity;
+            float hop = pose == PowerLooks.CatPose.Leap ? 0.12f : 0f;
+            PowerLooks.Cat(cat, catGlow, pose, face, poseT, pos, hop, dt);
         }
 
         protected override bool TryFire()
@@ -106,6 +124,7 @@ namespace Hearthwitch
                 {
                     if (!hitThisDash.Add(e)) continue;
                     e.TakeDamage(new DamageInfo { amount = damage, knockbackDir = dashEnd - pos });
+                    if (PowerArt.On) PowerLooks.Slash(e.Pos, pounceDir);
                 }
             }
 
@@ -133,6 +152,7 @@ namespace Hearthwitch
             if (target == null || !target.Alive) return;
             Vector2 origin = target.Pos;
             target.TakeDamage(new DamageInfo { amount = damage, knockbackDir = pounceDir });
+            if (PowerArt.On) PowerLooks.Slash(origin, pounceDir);
             if (Mode < 1 || lvl.splashPercent <= 0f || lvl.radius <= 0f) return;
 
             float reach = lvl.radius, halfWidth = 0.6f;
