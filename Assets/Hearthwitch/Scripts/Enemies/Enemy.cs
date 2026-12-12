@@ -30,6 +30,10 @@ namespace Hearthwitch
         public int Index;           // slot in EnemyManager.Active
         public float SlowFactor = 1f, SlowTimer, FreezeTimer;
         public float ShotTimer;     // ranged enemies: time to next shot
+        // character art (EnemyArt): null keeps the placeholder shape
+        public CharacterSheet Art;
+        public int Clip = -1, HotClip = -1, Face = 1, Dir;
+        public float AnimPhase, TurnT;
         float lastFlashAt = -1f;
 
         public bool IsAlive => Alive;
@@ -74,7 +78,7 @@ namespace Hearthwitch
             {
                 lastFlashAt = Time.time;
                 Flash = RunContext.Cfg.hitFlashSeconds;
-                Sr.color = Color.white;
+                Sr.color = Art != null ? SpriteFx.FlashA : Color.white;
             }
             if (info.knockback > 0f && Def.knockbackResist < 1f)
                 Knock += info.knockbackDir.normalized * (info.knockback / 0.05f) * (1f - Def.knockbackResist);

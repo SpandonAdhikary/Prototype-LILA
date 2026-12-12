@@ -14,6 +14,8 @@ namespace Hearthwitch
         public event System.Action<Vector2> OnRevived;
 
         SpriteRenderer body, hpFill;
+        /// <summary>The flicker's "on" colour. White for the placeholder; SpriteFx.FlashB for the character art.</summary>
+        public Color FlashColor = Color.white;
         Color bodyColor;
         float invuln, flash;
         BalanceConfig cfg;
@@ -89,7 +91,7 @@ namespace Hearthwitch
             if (flash > 0f)
             {
                 flash -= dt;
-                body.color = Mathf.Repeat(flash, 0.12f) > 0.06f ? Color.white : bodyColor;
+                body.color = Mathf.Repeat(flash, 0.12f) > 0.06f ? FlashColor : bodyColor;
                 if (flash <= 0f) body.color = bodyColor;
             }
             float regen = RunContext.Stats != null ? RunContext.Stats.Get(StatType.Regen) : 0f;

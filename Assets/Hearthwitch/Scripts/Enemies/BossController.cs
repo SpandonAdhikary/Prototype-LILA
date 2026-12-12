@@ -29,7 +29,7 @@ namespace Hearthwitch
             if (bc == null)
             {
                 bc = e.Go.AddComponent<BossController>();
-                bc.BuildVisuals(e);
+                if (e.Art == null) bc.BuildVisuals(e);
             }
             bc.enemy = e;
             bc.def = e.Def;
@@ -85,6 +85,8 @@ namespace Hearthwitch
 
             Vector2 pos = enemy.Pos;
             Vector2 toPlayer = RunContext.Player.Position - pos;
+
+            AnimateArt(toPlayer, speedMul, dt);
 
             switch (move)
             {
@@ -170,6 +172,18 @@ namespace Hearthwitch
                     mineTimer = def.mineInterval;
                     RunContext.Combat.SpawnHazard(enemy.Pos, def.mineRadius, def.mineLife, def.mineTickDamage);
                 }
+            }
+        }
+
+        /// <summary>The Stag's art: trot while chasing, wind-up on the telegraph, run on the charge (visual only).</summary>
+        void AnimateArt(Vector2 toPlayer, float speedMul, float dt)
+        {
+            if (enemy.Art == null) return;
+            switch (move)
+            {
+                case Move.Chase: EnemyArt.TickBoss(enemy, "trot", toPlayer, def.moveSpeed * speedMul * enemy.MoveFactor, dt); break;
+                case Move.Telegraph: EnemyArt.TickBoss(enemy, "wind", chargeDir, 0f, dt); break;
+                case Move.Charge: EnemyArt.TickBoss(enemy, "run", chargeDir, def.chargeSpeed * speedMul * enemy.MoveFactor, dt); break;
             }
         }
 

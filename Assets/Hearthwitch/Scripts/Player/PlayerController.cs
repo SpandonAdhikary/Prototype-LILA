@@ -11,6 +11,12 @@ namespace Hearthwitch
         public Vector2 LastMoveDir { get; private set; } = Vector2.right;
 
         Transform visual;
+        /// <summary>Mirror the visual to face left. Off for the 8-way character art, which draws every facing.</summary>
+        public bool FlipVisual = true;
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+        /// <summary>Scripted input for the art capture (development builds only).</summary>
+        public static Vector2? DebugInput;
+#endif
         float wallTimer;
 
         public void Init(Transform visual) { this.visual = visual; }
@@ -20,6 +26,9 @@ namespace Hearthwitch
             if (Time.timeScale <= 0f) return;
             Vector2 stick = VirtualJoystick.Instance != null ? VirtualJoystick.Instance.Value : Vector2.zero;
             Vector2 keys = ReadKeyboard();
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+            if (DebugInput.HasValue) keys = DebugInput.Value;
+#endif
             Vector2 input = keys.sqrMagnitude > stick.sqrMagnitude ? keys : stick;
 
             float speed = RunContext.Stats.Get(StatType.MoveSpeed);
@@ -28,7 +37,7 @@ namespace Hearthwitch
             if (RunContext.ArenaActive) KeepInArena();
 
             if (input.sqrMagnitude > 0.0001f) LastMoveDir = input.normalized;
-            if (visual != null && Mathf.Abs(input.x) > 0.01f)
+            if (FlipVisual && visual != null && Mathf.Abs(input.x) > 0.01f)
             {
                 var s = visual.localScale;
                 s.x = Mathf.Abs(s.x) * (input.x < 0 ? -1f : 1f);
