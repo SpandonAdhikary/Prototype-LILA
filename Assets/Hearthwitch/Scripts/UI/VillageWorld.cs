@@ -72,6 +72,9 @@ namespace Hearthwitch
         Spot focus;
         bool controls = true;
         SpriteRenderer guideArrow;
+        VillageLooks art;          // the approved art (BalanceConfig.useEnvArt), or null: the placeholder shapes
+        WitchAnimator witchArt;
+        Vector2 witchVel;
 
         // Intro popups (shown after Play until the first run)
         GameObject introPanel;
@@ -124,6 +127,11 @@ namespace Hearthwitch
         public void Hide() => gameObject.SetActive(false);
 
         /// <summary>Turns the HUD and the witch's controls on or off (off under the title screen).</summary>
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+        /// <summary>Art capture: puts her at a spot with the camera on her.</summary>
+        public void DebugGoTo(Vector2 p) { witch.position = p; witchVel = Vector2.zero; SnapCamera(); }
+#endif
+
         public void SetControls(bool on)
         {
             controls = on;
@@ -186,19 +194,30 @@ namespace Hearthwitch
             cam.backgroundColor = new Color32(0x24, 0x3A, 0x22, 0xFF);
             cam.gameObject.AddComponent<AspectCamera>();
 
-            var ground = ShapeLibrary.MakeSprite("Ground", ShapeType.Square, Color.white, 1f, Sorting.Background, world);
-            ground.sprite = ShapeLibrary.Meadow();
-            ground.drawMode = SpriteDrawMode.Tiled;
-            ground.size = new Vector2(HalfW * 2f + 14f, HalfH * 2f + 14f);
-            ground.transform.localScale = Vector3.one;
+            art = EnvLooks.On(cfg) ? VillageLooks.Create(world) : null;
+            if (art != null)
+            {
+                // the refuge's floor, forest, palisade, props and lights are baked; standing things sort by their feet
+                cam.backgroundColor = EnvLooks.VillageBack;
+                cam.transparencySortMode = TransparencySortMode.CustomAxis;
+                cam.transparencySortAxis = Vector3.up;
+            }
+            else
+            {
+                var ground = ShapeLibrary.MakeSprite("Ground", ShapeType.Square, Color.white, 1f, Sorting.Background, world);
+                ground.sprite = ShapeLibrary.Meadow();
+                ground.drawMode = SpriteDrawMode.Tiled;
+                ground.size = new Vector2(HalfW * 2f + 14f, HalfH * 2f + 14f);
+                ground.transform.localScale = Vector3.one;
 
-            // Plaza and dirt paths from it to every building and the gate.
-            var plaza = ShapeLibrary.MakeSprite("Plaza", ShapeType.Circle, Dirt, 5.4f, Sorting.Background + 2, world);
-            plaza.transform.position = CauldronPos;
-            foreach (var p in BuildingSpots) Path(CauldronPos, p);
-            Path(CauldronPos, GatePos);
+                // Plaza and dirt paths from it to every building and the gate.
+                var plaza = ShapeLibrary.MakeSprite("Plaza", ShapeType.Circle, Dirt, 5.4f, Sorting.Background + 2, world);
+                plaza.transform.position = CauldronPos;
+                foreach (var p in BuildingSpots) Path(CauldronPos, p);
+                Path(CauldronPos, GatePos);
 
-            Trees();
+                Trees();
+            }
             BuildCauldron();
             BuildGate();
             foreach (var b in db.buildings)
@@ -256,6 +275,7 @@ namespace Hearthwitch
             s.Root = new GameObject("Cauldron").transform;
             s.Root.SetParent(world, false);
             s.Root.position = CauldronPos;
+            if (art != null) { spots.Add(s); return; }
             s.Body = ShapeLibrary.MakeSprite("Pot", ShapeType.Circle, new Color32(0x3A, 0x2E, 0x4A, 0xFF), 1.6f, Sorting.Enemies, s.Root);
             var brew = ShapeLibrary.MakeSprite("Brew", ShapeType.Circle, new Color32(0x6F, 0xCF, 0x4F, 0xFF), 1f, Sorting.Enemies + 1, s.Root);
             brew.transform.localScale = new Vector3(1.15f, 0.45f, 1f);
@@ -269,6 +289,7 @@ namespace Hearthwitch
             s.Root = new GameObject("Gate").transform;
             s.Root.SetParent(world, false);
             s.Root.position = GatePos;
+            if (art != null) { spots.Add(s); return; }
             var portal = ShapeLibrary.MakeSprite("Portal", ShapeType.Circle, new Color32(0x8E, 0x5B, 0xD9, 0x90), 1.6f, Sorting.Background + 6, s.Root);
             s.Body = portal;
             foreach (float x in new[] { -1.1f, 1.1f })
@@ -289,6 +310,7 @@ namespace Hearthwitch
             s.Root = new GameObject("Building_" + b.id).transform;
             s.Root.SetParent(world, false);
             s.Root.position = pos;
+            if (art != null) { spots.Add(s); return; }
             s.Body = ShapeLibrary.MakeSprite("Body", ShapeType.Square, b.color, 1f, Sorting.Enemies, s.Root);
             s.Roof = ShapeLibrary.MakeSprite("Roof", ShapeType.Triangle, b.color, 1f, Sorting.Enemies + 1, s.Root);
             s.Door = ShapeLibrary.MakeSprite("Door", ShapeType.Square, new Color32(0x3A, 0x2A, 0x20, 0xFF), 1f, Sorting.Enemies + 2, s.Root);
@@ -307,10 +329,25 @@ namespace Hearthwitch
             witch.SetParent(world, false);
             witchVisual = new GameObject("Visual").transform;
             witchVisual.SetParent(witch, false);
-            ShapeLibrary.MakeSprite("Body", ShapeType.Circle, cfg.witchColor, cfg.witchSize, Sorting.Player, witchVisual);
-            var hat = ShapeLibrary.MakeSprite("Hat", ShapeType.Triangle, new Color32(0x3C, 0x2A, 0x5E, 0xFF), 1f, Sorting.Player + 1, witchVisual);
-            hat.transform.localPosition = new Vector3(0.08f, cfg.witchSize * 0.62f, 0f);
-            hat.transform.localScale = new Vector3(cfg.witchSize * 0.65f, cfg.witchSize * 0.6f, 1f);
+            var sheet = art != null && cfg.useCharacterArt ? CharacterSheet.Load(cfg.witchLook == WitchLook.NoHat ? "witch_nohat" : "witch_hat") : null;
+            if (sheet != null)
+            {
+                // the baked witch, feet on her position, sorted with the buildings and villagers by her feet
+                witch.gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>().sortingOrder = VillageLooks.Standing;
+                var body = new GameObject("Body").AddComponent<SpriteRenderer>();
+                body.transform.SetParent(witchVisual, false);
+                body.sharedMaterial = SpriteFx.Witch;
+                body.color = SpriteFx.None;
+                witchArt = WitchAnimator.Attach(witch.gameObject, sheet, body, () => witchVel);
+                art.Follow(witch);
+            }
+            else
+            {
+                ShapeLibrary.MakeSprite("Body", ShapeType.Circle, cfg.witchColor, cfg.witchSize, Sorting.Player, witchVisual);
+                var hat = ShapeLibrary.MakeSprite("Hat", ShapeType.Triangle, new Color32(0x3C, 0x2A, 0x5E, 0xFF), 1f, Sorting.Player + 1, witchVisual);
+                hat.transform.localPosition = new Vector3(0.08f, cfg.witchSize * 0.62f, 0f);
+                hat.transform.localScale = new Vector3(cfg.witchSize * 0.65f, cfg.witchSize * 0.6f, 1f);
+            }
             witch.position = WitchStart;
         }
 
@@ -416,6 +453,12 @@ namespace Hearthwitch
             popText.text = $"Villagers: {meta.FreeVillagers} free / {p.population}";
             infectedText.text = $"Infected waiting: {p.infectedWaiting}";
             foreach (var s in spots) RefreshSpot(s);
+            if (art != null)
+            {
+                int built = 0;
+                foreach (var b in db.buildings) if (meta.GetBuildingLevel(b.id) > 0) built++;
+                art.SetLit(built, FirstRunPending);
+            }
             SyncWanderers();
             if (focus != null) FillPopup(focus);
             hintText.text = FirstRunPending ? "Walk down to the glowing Meadow Gate" : "Walk up to a building to manage it";
@@ -439,6 +482,16 @@ namespace Hearthwitch
             int active = meta.GetActiveLevel(b);
             int staff = meta.GetStaff(b.id);
 
+            if (art != null)
+            {
+                // locked: a dark silhouette; ruin: smouldering; built: lit when anyone works there
+                var m = art.SetHouse((int)b.id, unlocked ? lvl : -1, active > 0);
+                float w = m != null ? (m.bw > 0 ? m.bw : m.w - 20) * PowerArt.PxU : 2.6f;
+                s.Radius = w * 0.4f;
+                s.LabelHeight = (m != null ? m.top * PowerArt.PxU : 2.6f) - 26f / art.Vu + 0.3f;
+            }
+            else
+            {
             float size = 2.0f + 0.25f * lvl;
             s.Radius = size * 0.55f;
             s.LabelHeight = size * 0.5f + size * 0.45f + 0.15f;
@@ -447,6 +500,7 @@ namespace Hearthwitch
             s.Roof.transform.localScale = new Vector3(size * 1.15f, size * 0.45f, 1f);
             s.Door.transform.localPosition = new Vector3(0f, -size * 0.25f, 0f);
             s.Door.transform.localScale = new Vector3(size * 0.22f, size * 0.3f, 1f);
+            }
 
             Color body;
             string label;
@@ -456,9 +510,12 @@ namespace Hearthwitch
             else if (active == 0) { body = Color.Lerp(b.color, new Color(0.4f, 0.4f, 0.42f), 0.7f); label = $"{b.displayName}  Lv {lvl}\nIdle: no villagers"; }
             else { body = Color.Lerp(b.color, new Color(0.4f, 0.4f, 0.42f), 0.4f); label = $"{b.displayName}  Lv {lvl}\nWorking as Lv {active}"; }
             if (unlocked && meta.CanUpgrade(b)) label += "  (+)";
-            s.Body.color = body;
-            s.Roof.color = Color.Lerp(body, Color.black, 0.35f);
-            s.Door.gameObject.SetActive(unlocked && lvl > 0);
+            if (art == null)
+            {
+                s.Body.color = body;
+                s.Roof.color = Color.Lerp(body, Color.black, 0.35f);
+                s.Door.gameObject.SetActive(unlocked && lvl > 0);
+            }
             s.Label.text = label;
             s.Label.color = unlocked && lvl > 0 && active < lvl ? Orange : (Color)UIKit.TextColor;
 
@@ -468,7 +525,7 @@ namespace Hearthwitch
             {
                 var d = s.StaffDots[i];
                 d.gameObject.SetActive(i < dots);
-                d.transform.localPosition = new Vector3((i - (dots - 1) * 0.5f) * 0.36f, -size * 0.4f - 0.3f, 0f);
+                d.transform.localPosition = new Vector3((i - (dots - 1) * 0.5f) * 0.36f, -(2.0f + 0.25f * lvl) * 0.4f - 0.3f, 0f);
             }
         }
 
@@ -594,6 +651,7 @@ namespace Hearthwitch
             float dt = Time.deltaTime;
             bool canMove = controls && introStep < 0;
             if (canMove) { MoveWitch(dt); UpdateFocus(); }
+            else witchVel = Vector2.zero;
             FollowCamera(dt);
             UpdateLabels();
             UpdateWanderers(dt);
@@ -604,8 +662,12 @@ namespace Hearthwitch
         {
             Vector2 stick = VirtualJoystick.Instance != null ? VirtualJoystick.Instance.Value : Vector2.zero;
             Vector2 keys = PlayerController.ReadKeyboard();
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+            if (PlayerController.DebugInput.HasValue) keys = PlayerController.DebugInput.Value;
+#endif
             Vector2 input = keys.sqrMagnitude > stick.sqrMagnitude ? keys : stick;
-            Vector2 pos = (Vector2)witch.position + input * cfg.baseMoveSpeed * 1.3f * dt;
+            Vector2 from = witch.position;
+            Vector2 pos = from + input * cfg.baseMoveSpeed * 1.3f * dt;
 
             // Push out of buildings and the Cauldron.
             foreach (var s in spots)
@@ -619,8 +681,9 @@ namespace Hearthwitch
             pos.x = Mathf.Clamp(pos.x, -HalfW, HalfW);
             pos.y = Mathf.Clamp(pos.y, -HalfH, HalfH);
             witch.position = pos;
+            witchVel = (pos - from) / dt;
 
-            if (Mathf.Abs(input.x) > 0.01f)
+            if (witchArt == null && Mathf.Abs(input.x) > 0.01f)
             {
                 var sc = witchVisual.localScale;
                 sc.x = Mathf.Abs(sc.x) * (input.x < 0 ? -1f : 1f);
@@ -670,8 +733,11 @@ namespace Hearthwitch
             {
                 float pulse = 1f + 0.05f * Mathf.Sin(Time.time * 5f);
                 float r = (Mathf.Max(focus.Radius, 0.8f) + 0.5f) * 2f * pulse;
-                focusRing.transform.position = focus.Pos;
-                focusRing.transform.localScale = new Vector3(r, r, 1f);
+                // with the art: a flat ring on the ground round a building's front, not its middle
+                Vector2 at = focus.Pos;
+                if (art != null && focus.Kind == SpotKind.Building) at += new Vector2(0f, -26f / art.Vu);
+                focusRing.transform.position = at;
+                focusRing.transform.localScale = new Vector3(r, art != null ? r * 0.55f : r, 1f);
             }
         }
 
@@ -692,6 +758,7 @@ namespace Hearthwitch
         {
             int wantFree = Mathf.Min(MaxWanderers, meta.FreeVillagers);
             int wantInfected = Mathf.Min(MaxWanderers, meta.Profile.infectedWaiting);
+            if (art != null) { art.SyncFolk(wantFree, wantInfected); return; }
             int haveFree = 0, haveInfected = 0;
             foreach (var d in wanderers) { if (d.Infected) haveInfected++; else haveFree++; }
             for (int i = haveFree; i < wantFree; i++) wanderers.Add(MakeWanderer(false));
@@ -721,6 +788,7 @@ namespace Hearthwitch
 
         void UpdateWanderers(float dt)
         {
+            if (art != null) return; // VillageLooks walks its own villagers
             foreach (var d in wanderers)
             {
                 d.Pos = Vector2.MoveTowards(d.Pos, d.Target, (d.Infected ? d.Speed * 0.35f : d.Speed) * dt);

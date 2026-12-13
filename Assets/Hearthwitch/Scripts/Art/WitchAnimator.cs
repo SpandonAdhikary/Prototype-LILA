@@ -24,6 +24,8 @@ namespace Hearthwitch
         CharacterSheet sheet;
         SpriteRenderer sr;
         PlayerController pc;
+        System.Func<Vector2> velocity;  // where there is no PlayerController (the refuge)
+        Vector2 Vel => pc != null ? pc.Velocity : velocity != null ? velocity() : Vector2.zero;
         int walk, idle, settle;
         int[] hurt, fidget;
 
@@ -47,6 +49,14 @@ namespace Hearthwitch
             return a;
         }
 
+        /// <summary>The same animations driven by any velocity (u/s): the refuge moves her itself.</summary>
+        public static WitchAnimator Attach(GameObject host, CharacterSheet sheet, SpriteRenderer sr, System.Func<Vector2> velocity)
+        {
+            var a = Attach(host, sheet, sr, (PlayerController)null);
+            a.velocity = velocity;
+            return a;
+        }
+
         void OnEnable() => GameEvents.OnPlayerDamaged += OnDamaged;
         void OnDisable() => GameEvents.OnPlayerDamaged -= OnDamaged;
 
@@ -57,7 +67,7 @@ namespace Hearthwitch
             lastHurt = k;
             if (hurt[k] < 0) return;
             act = hurt[k]; actT = 0f;
-            actEnd = pc.Velocity.sqrMagnitude > MoveEpsilon * MoveEpsilon ? HurtWhileMoving : sheet.Clips[act].Duration;
+            actEnd = Vel.sqrMagnitude > MoveEpsilon * MoveEpsilon ? HurtWhileMoving : sheet.Clips[act].Duration;
             settleT = 0f;
         }
 
@@ -65,7 +75,7 @@ namespace Hearthwitch
         {
             float dt = Time.deltaTime;
             if (dt <= 0f || sheet == null) return;
-            Vector2 v = pc.Velocity;
+            Vector2 v = Vel;
             float speed = v.magnitude;
             bool moving = speed > MoveEpsilon;
 

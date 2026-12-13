@@ -26,7 +26,7 @@ namespace Hearthwitch
         static void Boot()
         {
             var args = System.Environment.GetCommandLineArgs();
-            string d = null; bool noHat = false, pw = false, core = false, stag = false;
+            string d = null; bool noHat = false, pw = false, core = false, stag = false, vil = false;
             for (int i = 0; i < args.Length; i++)
             {
                 if (args[i] == "--art-capture" && i + 1 < args.Length) d = args[i + 1];
@@ -34,6 +34,7 @@ namespace Hearthwitch
                 if (args[i] == "--art-powers") pw = true;
                 if (args[i] == "--art-core") core = true;
                 if (args[i] == "--art-stag") stag = true;
+                if (args[i] == "--art-village") vil = true;
             }
             if (d == null) return;
             Directory.CreateDirectory(d);
@@ -44,7 +45,7 @@ namespace Hearthwitch
             c.powers = pw || core || stag;
             var db = GameServices.Instance != null ? GameServices.Instance.Database : null;
             if (db != null && db.balance != null) db.balance.witchLook = noHat ? WitchLook.NoHat : WitchLook.Hat;
-            c.StartCoroutine(stag ? c.Stag() : core ? c.Core() : pw ? c.Powers() : c.Script());
+            c.StartCoroutine(vil ? c.Village() : stag ? c.Stag() : core ? c.Core() : pw ? c.Powers() : c.Script());
         }
 
         void Update()
@@ -86,6 +87,60 @@ namespace Hearthwitch
             only = Weapon.Create(def);
             while (!only.IsMaxLevel) only.LevelUp();
             inv.Weapons.Add(only);
+        }
+
+        // the refuge in three states (in memory only: saving is off): day 0, part rebuilt, all rebuilt; she walks it
+        IEnumerator Village()
+        {
+            while (SceneManager.GetActiveScene().name != SceneNames.Menu) yield return null;
+            yield return new WaitForSecondsRealtime(0.8f);
+            var meta = GameServices.Instance.Meta;
+            var db = GameServices.Instance.Database;
+            meta.AutoSave = false;
+            var v = FindFirstObjectByType<VillageWorld>();
+            var title = GameObject.Find("TitleCanvas");
+            if (title != null) title.SetActive(false);
+            v.Show(false);
+            v.SetControls(true);
+            var p = meta.Profile;
+            void State(int runs, int pop, int inf, int[] lv, bool staffed)
+            {
+                p.runsPlayed = runs; p.population = pop; p.infectedWaiting = inf;
+                foreach (var b in db.buildings)
+                {
+                    int i = (int)b.id;
+                    p.buildingLevels[i] = lv[i];
+                    p.buildingStaff[i] = staffed || i == 0 ? MetaProgress.RequiredStaff(b, lv[i]) : 0;
+                }
+                v.Refresh();
+            }
+            IEnumerator At(Vector2 pos, string name, Vector2 walk = default)
+            {
+                v.DebugGoTo(pos);
+                PlayerController.DebugInput = walk;
+                yield return new WaitForSeconds(walk == Vector2.zero ? 0.6f : 0.45f);
+                yield return Shot(name);
+                PlayerController.DebugInput = Vector2.zero;
+            }
+            State(0, 0, 0, new[] { 0, 0, 0, 0, 0 }, false);
+            yield return At(new Vector2(0f, -1.6f), "day0_cauldron");
+            yield return At(new Vector2(0f, -8.6f), "day0_gate");
+            yield return At(new Vector2(-3.6f, 2f), "day0_west");
+            yield return At(new Vector2(0f, 6f), "day0_north");
+            State(3, 14, 5, new[] { 2, 1, 1, 0, 0 }, false);
+            yield return At(new Vector2(0f, -1.6f), "mid_cauldron");
+            yield return At(new Vector2(-3.4f, 1.6f), "mid_hearth", Vector2.right);
+            yield return At(new Vector2(3.4f, 1.6f), "mid_herb", Vector2.down);
+            yield return At(new Vector2(-3.8f, -5.2f), "mid_apoth");
+            State(9, 200, 3, new[] { 3, 3, 3, 3, 3 }, true);
+            yield return At(new Vector2(0f, -1.6f), "late_cauldron");
+            yield return At(new Vector2(-3.6f, 1.6f), "late_west", Vector2.left);
+            yield return At(new Vector2(3.6f, 1.6f), "late_east");
+            yield return At(new Vector2(-3.9f, -5.4f), "late_southwest");
+            yield return At(new Vector2(3.9f, -5.4f), "late_southeast", Vector2.up);
+            yield return At(new Vector2(0f, 6.2f), "late_north");
+            yield return At(new Vector2(0f, -8.6f), "late_gate", Vector2.down);
+            Application.Quit();
         }
 
         IEnumerator Stag()

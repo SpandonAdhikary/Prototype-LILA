@@ -236,6 +236,13 @@ namespace Hearthwitch
             if (last != null) last.K2 = k;
         }
 
+        /// <summary>Re-sorts the particle just spawned (the refuge's smoke and embers rise over the roofs).</summary>
+        public void LastOrder(int order)
+        {
+            if (last == null) return;
+            last.Core.sortingOrder = order; last.Glow.sortingOrder = order + 1;
+        }
+
         void Update()
         {
             float dtS = Time.deltaTime, dtU = Time.unscaledDeltaTime;

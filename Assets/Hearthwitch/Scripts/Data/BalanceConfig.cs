@@ -83,6 +83,8 @@ namespace Hearthwitch
         public bool usePowerArt = true;
         [Tooltip("Draw the core loop with the approved art (Resources/Characters/fx_core): hit sparks, kill burns, gems and pickups, spores, her light pool, healing, level-up. Off: the placeholder shapes.")]
         public bool useCoreFx = true;
+        [Tooltip("Draw the world with the approved art (Resources/Characters/env_*): the Meadow's dark ground and flat decals, and the refuge (buildings, palisade, forest, Cauldron, villagers). Off: the placeholder shapes.")]
+        public bool useEnvArt = true;
         public bool damageNumbers = true;
         public float shakeSeconds = 0.2f, shakeStrength = 0.15f;
     }

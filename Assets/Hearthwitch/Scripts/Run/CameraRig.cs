@@ -8,6 +8,7 @@ namespace Hearthwitch
         public Camera Cam { get; private set; }
         Transform target;
         Transform background;
+        float bgTile = 4f;  // the background snaps to whole tiles so its pattern never swims
         Vector3 vel;
         float shakeTime, shakeStrength;
         Vector3 basePos;
@@ -39,6 +40,16 @@ namespace Hearthwitch
             bg.size = new Vector2(40f, 40f);
             bg.transform.localScale = Vector3.one;
             rig.background = bg.transform;
+            var tile = EnvLooks.On(RunContext.Cfg) ? EnvLooks.MeadowTile : null;
+            if (tile != null)
+            {
+                // Briar Meadow in the approved art: dark ashen ground, cracks, Blight veins (one 256 px seamless tile)
+                bg.sprite = tile;
+                rig.bgTile = tile.rect.width / tile.pixelsPerUnit;
+                bg.size = new Vector2(rig.bgTile * 6f, rig.bgTile * 6f);
+                cam.backgroundColor = EnvLooks.MeadowBack;
+                MeadowDecor.Ensure(rig);
+            }
             return rig;
         }
 
@@ -86,8 +97,8 @@ namespace Hearthwitch
             }
             transform.position = basePos + offset;
 
-            // Meadow snaps to 4 u multiples so the tiling never visibly moves.
-            const float tile = 4f;
+            // Meadow snaps to whole tiles so the tiling never visibly moves.
+            float tile = bgTile;
             background.position = new Vector3(Mathf.Round(basePos.x / tile) * tile, Mathf.Round(basePos.y / tile) * tile, 0f);
         }
     }
