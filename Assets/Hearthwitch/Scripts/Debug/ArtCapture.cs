@@ -132,6 +132,27 @@ namespace Hearthwitch
             yield return At(new Vector2(-3.4f, 1.6f), "mid_hearth", Vector2.right);
             yield return At(new Vector2(3.4f, 1.6f), "mid_herb", Vector2.down);
             yield return At(new Vector2(-3.8f, -5.2f), "mid_apoth");
+            // the brew: 3 of the 5 waiting cured (the profile holds the result, as after CauldronUI.Brew)
+            State(3, 17, 2, new[] { 2, 1, 1, 0, 0 }, false);
+            v.PlayBrew(3, 5, null);
+            float[] bAt = { 0.3f, 0.65f, 1.0f, 1.4f, 2.2f, 2.75f, 2.95f, 3.2f, 3.45f, 3.75f, 4.1f, 4.6f, 5.3f, 6.2f };
+            float prev = 0f;
+            for (int i = 0; i < bAt.Length; i++) { yield return new WaitForSeconds(bAt[i] - prev); prev = bAt[i]; yield return Shot($"brew_{i:00}"); }
+            while (v.Brewing) yield return null;
+            yield return At(new Vector2(0f, -1.6f), "brew_after");
+            // rebuilds: the Moon Well's ruin rebuilt (0 -> 1), the Hearth up a level (2 -> 3)
+            State(3, 30, 2, new[] { 2, 1, 1, 1, 0 }, false);
+            v.DebugGoTo(new Vector2(3.4f, -2.2f));
+            yield return new WaitForSeconds(0.3f);
+            v.DebugRaise(3);
+            prev = 0f;
+            foreach (var t in new[] { 0.04f, 0.12f, 0.25f, 0.45f, 0.8f }) { yield return new WaitForSeconds(t - prev); prev = t; yield return Shot($"raise_moon_{t:0.00}"); }
+            State(3, 30, 2, new[] { 3, 1, 1, 1, 0 }, false);
+            v.DebugGoTo(new Vector2(-3.4f, 1.6f));
+            yield return new WaitForSeconds(0.3f);
+            v.DebugRaise(0);
+            prev = 0f;
+            foreach (var t in new[] { 0.06f, 0.2f, 0.5f }) { yield return new WaitForSeconds(t - prev); prev = t; yield return Shot($"raise_hearth_{t:0.00}"); }
             State(9, 200, 3, new[] { 3, 3, 3, 3, 3 }, true);
             yield return At(new Vector2(0f, -1.6f), "late_cauldron");
             yield return At(new Vector2(-3.6f, 1.6f), "late_west", Vector2.left);

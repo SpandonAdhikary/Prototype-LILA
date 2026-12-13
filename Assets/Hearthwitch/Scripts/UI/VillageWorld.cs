@@ -75,6 +75,10 @@ namespace Hearthwitch
         VillageLooks art;          // the approved art (BalanceConfig.useEnvArt), or null: the placeholder shapes
         WitchAnimator witchArt;
         Vector2 witchVel;
+        bool brewing;              // the brew plays at the Cauldron: no controls, the camera on the pot
+        Vector2 brewSpot;
+        Vector3 camBase;
+        float brewT;
 
         // Intro popups (shown after Play until the first run)
         GameObject introPanel;
@@ -130,6 +134,51 @@ namespace Hearthwitch
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
         /// <summary>Art capture: puts her at a spot with the camera on her.</summary>
         public void DebugGoTo(Vector2 p) { witch.position = p; witchVel = Vector2.zero; SnapCamera(); }
+        /// <summary>Art capture: plays a building's rebuild flare at its current level.</summary>
+        public void DebugRaise(int id) { foreach (var b in db.buildings) if ((int)b.id == id) art?.PlayRaise(id, meta.GetBuildingLevel(b.id)); }
+#endif
+
+        public bool Brewing => brewing;
+
+        /// <summary>The brew, played in the village at the Cauldron: she walks up and throws the ingredients in, the pot roars,
+        /// and `cured` of the `waitingBefore` infected there are cured. The profile already holds the result. `done` runs after
+        /// (a tap skips). Without the art it just calls `done`.</summary>
+        public void PlayBrew(int cured, int waitingBefore, Action done)
+        {
+            if (art == null || cured <= 0) { done?.Invoke(); return; }
+            brewing = true;
+            brewT = 0f;
+            focus = null;
+            popup.SetActive(false);
+            focusRing.gameObject.SetActive(false);
+            hud.gameObject.SetActive(false);
+            if (VirtualJoystick.Instance != null) VirtualJoystick.Instance.Release();
+            // the crowd as it was before the brew
+            art.SyncFolk(Mathf.Min(MaxWanderers, Mathf.Max(0, meta.FreeVillagers - cured)), Mathf.Min(MaxWanderers, waitingBefore));
+            brewSpot = (Vector2)world.TransformPoint(art.CauldronAt) + new Vector2(-48f, -26f) / art.Vu;
+            witch.position = brewSpot + new Vector2(-1.1f, 0f);
+            SnapCamera();
+            art.PlayBrew(cured, () =>
+            {
+                brewing = false;
+                hud.gameObject.SetActive(controls);
+                Refresh();
+                done?.Invoke();
+            });
+        }
+
+        void StepBrew(float dt)
+        {
+            Vector2 from = witch.position, to = Vector2.MoveTowards(from, brewSpot, 2.8f * dt);
+            witch.position = to;
+            witchVel = dt > 0f ? (to - from) / dt : Vector2.zero;
+            brewT += dt;
+            if (brewT < 1.2f) return;
+            var ptr = UnityEngine.InputSystem.Pointer.current;
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if ((ptr != null && ptr.press.wasPressedThisFrame) || (kb != null && kb.anyKey.wasPressedThisFrame)) art.SkipBrew();
+        }
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
 #endif
 
         public void SetControls(bool on)
@@ -623,7 +672,10 @@ namespace Hearthwitch
 
         void OnUpgrade()
         {
-            if (focus?.Def != null && meta.TryUpgrade(focus.Def)) Refresh();
+            var def = focus?.Def;
+            if (def == null || !meta.TryUpgrade(def)) return;
+            Refresh();
+            art?.PlayRaise((int)def.id, meta.GetBuildingLevel(def.id));
         }
 
         void OnStaff()
@@ -649,9 +701,10 @@ namespace Hearthwitch
         {
             if (meta == null) return; // a script reload during Play wipes runtime references; restart Play
             float dt = Time.deltaTime;
-            bool canMove = controls && introStep < 0;
+            bool canMove = controls && introStep < 0 && !brewing;
             if (canMove) { MoveWitch(dt); UpdateFocus(); }
             else witchVel = Vector2.zero;
+            if (brewing) StepBrew(dt);
             FollowCamera(dt);
             UpdateLabels();
             UpdateWanderers(dt);
@@ -701,15 +754,26 @@ namespace Hearthwitch
         Vector3 CameraTarget()
         {
             float halfViewW = CamSize * AspectCamera.Aspect;
-            float x = Mathf.Clamp(witch.position.x, -(HalfW + 1.5f - halfViewW), HalfW + 1.5f - halfViewW);
-            float y = Mathf.Clamp(witch.position.y, -(HalfH + 1.5f - CamSize), HalfH + 1.5f - CamSize);
+            Vector2 c = brewing && art != null ? (Vector2)world.TransformPoint(art.CauldronAt) + new Vector2(0f, 1.6f) : (Vector2)witch.position;
+            float x = Mathf.Clamp(c.x, -(HalfW + 1.5f - halfViewW), HalfW + 1.5f - halfViewW);
+            float y = Mathf.Clamp(c.y, -(HalfH + 1.5f - CamSize), HalfH + 1.5f - CamSize);
             return new Vector3(x, y, -10f);
         }
 
-        void SnapCamera() => cam.transform.position = CameraTarget();
+        void SnapCamera() => cam.transform.position = camBase = CameraTarget();
 
-        void FollowCamera(float dt) =>
-            cam.transform.position = Vector3.Lerp(cam.transform.position, CameraTarget(), 1f - Mathf.Exp(-8f * dt));
+        void FollowCamera(float dt)
+        {
+            camBase = Vector3.Lerp(camBase, CameraTarget(), 1f - Mathf.Exp(-8f * dt));
+            Vector3 p = camBase;
+            // the roar and a building landing shake the view (whole px)
+            if (art != null && art.Shake > 0f)
+            {
+                Vector2 s = UnityEngine.Random.insideUnitCircle * art.Shake * 10f;
+                p += new Vector3(Mathf.Round(s.x), Mathf.Round(s.y), 0f) / art.Vu;
+            }
+            cam.transform.position = p;
+        }
 
         void UpdateFocus()
         {
@@ -758,7 +822,7 @@ namespace Hearthwitch
         {
             int wantFree = Mathf.Min(MaxWanderers, meta.FreeVillagers);
             int wantInfected = Mathf.Min(MaxWanderers, meta.Profile.infectedWaiting);
-            if (art != null) { art.SyncFolk(wantFree, wantInfected); return; }
+            if (art != null) { if (!brewing) art.SyncFolk(wantFree, wantInfected); return; }
             int haveFree = 0, haveInfected = 0;
             foreach (var d in wanderers) { if (d.Infected) haveInfected++; else haveFree++; }
             for (int i = haveFree; i < wantFree; i++) wanderers.Add(MakeWanderer(false));

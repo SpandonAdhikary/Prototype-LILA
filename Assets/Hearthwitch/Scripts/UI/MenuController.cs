@@ -33,6 +33,7 @@ namespace Hearthwitch
             village = VillageWorld.Create(services.Database, services.Meta, ShowTitle, StartRun, OpenCauldron);
             cauldron = CauldronUI.Create(column, services.Database, services.Meta, ShowVillage);
             cauldron.gameObject.SetActive(false);
+            cauldron.OnBrewed = PlayBrew;
             BuildTitle();
 
             if (RunConfig.openVillageOnMenu) { RunConfig.openVillageOnMenu = false; ShowVillage(true); }
@@ -85,6 +86,20 @@ namespace Hearthwitch
         }
 
         void StartRun() => SceneManager.LoadScene(SceneNames.Run);
+
+        // the brew plays in the village at the pot, then the Cauldron's result screen
+        void PlayBrew(BrewResult r, int waitingBefore, System.Action showResult)
+        {
+            cauldron.gameObject.SetActive(false);
+            village.Show(false);
+            village.SetControls(true);
+            village.PlayBrew(r.villagersCured, waitingBefore, () =>
+            {
+                village.Hide();
+                cauldron.gameObject.SetActive(true);
+                showResult();
+            });
+        }
 
         void OpenCauldron()
         {

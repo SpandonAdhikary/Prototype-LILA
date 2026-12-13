@@ -196,6 +196,7 @@ namespace Hearthwitch
         public float vu; public int hw, hh; public VGround ground;
         public VSprite[] sprites; public VBuilding[] buildings; public VItem[] items;
         public int[] posts, braziers, open, garden, cauldron, gateLamp;
+        public string[] pal; // the brew's colours (VillageFx.cs, BrewPal order)
     }
 
     /// <summary>
@@ -205,7 +206,7 @@ namespace Hearthwitch
     /// the refuge is rebuilt, lamp posts, the Cauldron, and the villagers: cured ones walking, infected ones waiting by the pot.
     /// Engine coordinates are px with y down; the layout's vu (34.6 px) is one Unity unit.
     /// </summary>
-    public class VillageLooks : MonoBehaviour
+    public partial class VillageLooks : MonoBehaviour
     {
         VLayout L;
         CharacterSheet S;
@@ -220,7 +221,7 @@ namespace Hearthwitch
             public readonly List<Live> Lives = new List<Live>(); public readonly List<SpriteRenderer> Pools = new List<SpriteRenderer>();
             public VSprite M; public string Shown; public bool Ruin;
         }
-        sealed class Folk { public SpriteRenderer R; public bool Inf, Right; public int Kind, Slot; public Vector2 Pos, Target; public float Speed, Wait, Ph; }
+        sealed class Folk { public SpriteRenderer R; public bool Inf, Right, Brew; public int Kind, Slot; public Vector2 Pos, Target; public float Speed, Wait, Ph; }
 
         House[] houses;
         readonly List<Live> lives = new List<Live>();       // everything that flickers or burns, houses' own included
@@ -304,10 +305,10 @@ namespace Hearthwitch
 
             // the Cauldron: the refuge's hearth, its brightest fixed light
             cauldron = P(L.cauldron[0], L.cauldron[1]);
-            var cr = EnvLooks.Group("Cauldron", root, cauldron, Standing);
+            var cr = caulRoot = EnvLooks.Group("Cauldron", root, cauldron, Standing);
             EnvLooks.Renderer("Pot", cr, 0).sprite = Spr("cauldron");
             AddLive(cr, "cauldronLive", Vector2.zero, 1, 0f, 1f);
-            Pool(root, cauldron, 124, 78, 0.5f);
+            caulPool = Pool(root, cauldron, 124, 78, 0.5f);
 
             // braziers on the stakes, lamp posts
             for (int i = 0; i + 1 < L.braziers.Length; i += 2)
@@ -478,6 +479,7 @@ namespace Hearthwitch
         {
             foreach (var f in folk)
             {
+                if (f.Brew) continue; // the brew moves them
                 string clip;
                 int frame = 0;
                 if (f.Inf)
@@ -524,6 +526,8 @@ namespace Hearthwitch
                 else if (lv.Kind == 1 && lv.G != null)
                     lv.G.color = new Color(1f, 1f, 1f, 0.85f + 0.15f * Mathf.Sin(t * 5f + lv.Ph * 7f));
             }
+            StepBrew(dt);
+            StepRaise(dt);
             StepFolk(dt);
             if (witch != null && witchPool != null)
             {

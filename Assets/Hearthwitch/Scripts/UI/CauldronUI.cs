@@ -31,6 +31,9 @@ namespace Hearthwitch
         int populationBefore;
         float resultShownAt = -1f;
 
+        /// <summary>Set by the menu: plays the brew in the village (result, infected waiting before, then show the result).</summary>
+        public Action<BrewResult, int, Action> OnBrewed;
+
         class Row
         {
             public Text Owned, Amount;
@@ -205,6 +208,7 @@ namespace Hearthwitch
         {
             var p = meta.Profile;
             if (p.infectedWaiting <= 0 || !BrewMath.CanAfford(disease, doses, crystals, p)) return;
+            int waitingBefore = p.infectedWaiting;
             last = resolver.Resolve(disease, doses, crystals, p.infectedWaiting);
             meta.SpendIngredients(last.herbs, last.mushrooms, last.crystals);
             populationBefore = p.population;
@@ -216,6 +220,13 @@ namespace Hearthwitch
             string u = "";
             foreach (var b in unlocked) u += $"{b.displayName} can now be built!\n";
             resUnlocks.text = u;
+            preBrew.SetActive(false);
+            if (OnBrewed != null) { OnBrewed(last, waitingBefore, ShowResult); return; }
+            ShowResult();
+        }
+
+        void ShowResult()
+        {
             preBrew.SetActive(false);
             result.SetActive(true);
             resultShownAt = Time.unscaledTime;
