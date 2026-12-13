@@ -42,7 +42,7 @@ namespace Hearthwitch
 
         public static CauldronUI Create(RectTransform parent, GameDatabase db, MetaProgress meta, Action back)
         {
-            var bg = UIKit.Panel(parent, "Cauldron", new Color32(0x26, 0x1E, 0x36, 0xFF));
+            var bg = UIKit.Panel(parent, "Cauldron", new Color32(0x0E, 0x0E, 0x11, 0xFF));
             var ui = bg.gameObject.AddComponent<CauldronUI>();
             ui.db = db; ui.meta = meta; ui.disease = db.disease; ui.onBack = back;
             ui.Build((RectTransform)bg.transform);
@@ -55,31 +55,33 @@ namespace Hearthwitch
             preBrew = UIKit.NewRect("PreBrew", root).gameObject;
             UIKit.Stretch((RectTransform)preBrew.transform);
             var p = preBrew.transform;
+            preBrew.AddComponent<Appear>();
+            UIKit.Sheet(p, "Sheet", 540, 760, 1020, 1240);
 
-            var title = UIKit.Text(p, "The Cauldron", 90, UIKit.TextColor, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UIKit.Place(title.rectTransform, 540, 170, 1000, 120);
-            var dname = UIKit.Text(p, $"Brewing a cure for {disease.displayName}", 44, UIKit.Muted);
-            UIKit.Place(dname.rectTransform, 540, 260, 1000, 60);
-            waitingText = UIKit.Text(p, "", 50, UIKit.TextColor, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UIKit.Place(waitingText.rectTransform, 540, 350, 1000, 70);
+            var title = UIKit.Text(p, "The Cauldron", 90, UIKit.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIKit.Place(title.rectTransform, 540, 230, 940, 120);
+            var dname = UIKit.Text(p, $"Brewing a cure for {disease.displayName}", 36, UIKit.Muted);
+            UIKit.Place(dname.rectTransform, 540, 315, 940, 60);
+            waitingText = UIKit.Text(p, "", 40, UIKit.TextColor, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIKit.Place(waitingText.rectTransform, 540, 390, 940, 70);
 
-            doseRow = MakeRow(p, 500, "Doses", UIKit.Gold, ShapeType.Circle, () => SetDoses(doses - 1), () => SetDoses(doses + 1));
-            crystalRow = MakeRow(p, 630, "Crystals", UIKit.CrystalColor, ShapeType.Diamond, () => SetCrystals(crystals - 1), () => SetCrystals(crystals + 1));
+            doseRow = MakeRow(p, 510, "Doses", UIKit.Icon.Cure, () => SetDoses(doses - 1), () => SetDoses(doses + 1));
+            crystalRow = MakeRow(p, 640, "Crystals", UIKit.Icon.Crystal, () => SetCrystals(crystals - 1), () => SetCrystals(crystals + 1));
 
-            var costLabel = UIKit.Text(p, "Cost", 38, UIKit.Muted, TextAnchor.MiddleLeft);
-            UIKit.Place(costLabel.rectTransform, 540, 750, 900, 50);
-            herbCostText = CostLine(p, 820, UIKit.HerbColor, ShapeType.Circle);
-            mushCostText = CostLine(p, 890, UIKit.MushroomColor, ShapeType.Circle);
+            var costLabel = UIKit.Text(p, "Cost", 40, UIKit.Muted, TextAnchor.MiddleLeft, FontStyle.Bold);
+            UIKit.Place(costLabel.rectTransform, 540, 755, 880, 50);
+            herbCostText = CostLine(p, 820, UIKit.Icon.Herb);
+            mushCostText = CostLine(p, 890, UIKit.Icon.Mushroom);
             var rule = UIKit.Text(p, $"One dose cures one villager: {disease.herbsPerDose} herbs + {disease.mushroomsPerDose} mushroom. " +
-                                     $"Each crystal saves {disease.herbsSavedPerCrystal} herbs (up to {disease.maxCrystalExtra}).", 34, UIKit.Muted);
-            UIKit.Place(rule.rectTransform, 540, 990, 960, 100);
+                                     $"Each crystal saves {disease.herbsSavedPerCrystal} herbs (up to {disease.maxCrystalExtra}).", 27, UIKit.Muted);
+            UIKit.Place(rule.rectTransform, 540, 985, 900, 100);
 
-            dosesText = UIKit.Text(p, "", 56, UIKit.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UIKit.Place(dosesText.rectTransform, 540, 1130, 1000, 80);
-            cureText = UIKit.Text(p, "", 42, UIKit.TextColor);
-            UIKit.Place(cureText.rectTransform, 540, 1215, 1000, 60);
-            noteText = UIKit.Text(p, "", 38, new Color32(0xE8, 0x8A, 0x8A, 0xFF));
-            UIKit.Place(noteText.rectTransform, 540, 1300, 1000, 60);
+            dosesText = UIKit.Text(p, "", 60, UIKit.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIKit.Place(dosesText.rectTransform, 540, 1110, 940, 80);
+            cureText = UIKit.Text(p, "", 36, UIKit.TextColor);
+            UIKit.Place(cureText.rectTransform, 540, 1190, 940, 60);
+            noteText = UIKit.Text(p, "", 36, UIKit.Warning);
+            UIKit.Place(noteText.rectTransform, 540, 1280, 900, 90);
 
             brewButton = UIKit.Button(p, "Brew", UIKit.Primary, Brew, 72);
             UIKit.Place((RectTransform)brewButton.transform, 540, 1500, 620, 160);
@@ -90,18 +92,21 @@ namespace Hearthwitch
             result = UIKit.NewRect("Result", root).gameObject;
             UIKit.Stretch((RectTransform)result.transform);
             var r = result.transform;
+            result.AddComponent<Appear>().Seconds = 0.35f;
+            UIKit.Sheet(r, "Sheet", 540, 800, 1000, 940);
             resTitle = UIKit.Text(r, "", 100, UIKit.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.Place(resTitle.rectTransform, 540, 420, 1000, 140);
-            resDoses = UIKit.Text(r, "", 52, UIKit.TextColor);
+            UIKit.InkOutline(resTitle);
+            resDoses = UIKit.Text(r, "", 45, UIKit.TextColor);
             UIKit.Place(resDoses.rectTransform, 540, 580, 1000, 70);
-            var curedLabel = UIKit.Text(r, "Villagers cured", 46, UIKit.Muted);
+            var curedLabel = UIKit.Text(r, "Villagers cured", 45, UIKit.Muted);
             UIKit.Place(curedLabel.rectTransform, 540, 720, 1000, 60);
             resCured = UIKit.Text(r, "0", 140, UIKit.TextColor, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.Place(resCured.rectTransform, 540, 850, 600, 180);
-            resPopulation = UIKit.Text(r, "", 50, UIKit.TextColor);
+            resPopulation = UIKit.Text(r, "", 45, UIKit.TextColor);
             UIKit.Place(resPopulation.rectTransform, 540, 1010, 1000, 70);
-            resUnlocks = UIKit.Text(r, "", 46, UIKit.Gold, TextAnchor.UpperCenter, FontStyle.Bold);
-            UIKit.Place(resUnlocks.rectTransform, 540, 1160, 980, 200);
+            resUnlocks = UIKit.Text(r, "", 40, UIKit.Gold, TextAnchor.UpperCenter, FontStyle.Bold);
+            UIKit.Place(resUnlocks.rectTransform, 540, 1150, 920, 180);
             var villageBtn = UIKit.Button(r, "Village", UIKit.Primary, () => onBack?.Invoke(), 64);
             UIKit.Place((RectTransform)villageBtn.transform, 540, 1500, 620, 150);
             var again = UIKit.Button(r, "Brew again", UIKit.Secondary, ShowPreBrew, 56);
@@ -109,31 +114,29 @@ namespace Hearthwitch
             result.SetActive(false);
         }
 
-        Row MakeRow(Transform parent, float y, string label, Color color, ShapeType shape, UnityEngine.Events.UnityAction minus, UnityEngine.Events.UnityAction plus)
+        Row MakeRow(Transform parent, float y, string label, UIKit.Icon iconKind, UnityEngine.Events.UnityAction minus, UnityEngine.Events.UnityAction plus)
         {
-            var bg = UIKit.Image(parent, "Row_" + label, UIKit.CardColor);
-            UIKit.Place(bg.rectTransform, 540, y, 960, 110);
-            var icon = UIKit.Image(bg.transform, "Icon", color, ShapeLibrary.Get(shape));
-            UIKit.Place(icon.rectTransform, 60, 55, 56, 56);
-            var name = UIKit.Text(bg.transform, label, 42, UIKit.TextColor, TextAnchor.MiddleLeft, FontStyle.Bold);
+            var bg = UIKit.FramedImage(parent, "Row_" + label, UIKit.Frame.Slot);
+            UIKit.Place(bg.rectTransform, 540, y, 920, 110);
+            UIKit.IconImage(bg.transform, iconKind, 60, 55, 6f);
+            var name = UIKit.Text(bg.transform, label, 40, UIKit.TextColor, TextAnchor.MiddleLeft, FontStyle.Bold);
             UIKit.Place(name.rectTransform, 240, 55, 260, 60);
-            var owned = UIKit.Text(bg.transform, "0", 42, UIKit.Muted, TextAnchor.MiddleCenter);
+            var owned = UIKit.Text(bg.transform, "0", 36, UIKit.Muted, TextAnchor.MiddleCenter);
             UIKit.Place(owned.rectTransform, 460, 55, 140, 60);
-            var m = UIKit.Button(bg.transform, "-", UIKit.Secondary, minus, 56);
-            UIKit.Place((RectTransform)m.transform, 640, 55, 90, 90);
+            var m = UIKit.Button(bg.transform, "-", UIKit.Secondary, minus, 50);
+            UIKit.Place((RectTransform)m.transform, 620, 55, 90, 90);
             var amount = UIKit.Text(bg.transform, "0", 50, UIKit.TextColor, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UIKit.Place(amount.rectTransform, 755, 55, 130, 70);
-            var pl = UIKit.Button(bg.transform, "+", UIKit.Secondary, plus, 56);
-            UIKit.Place((RectTransform)pl.transform, 870, 55, 90, 90);
+            UIKit.Place(amount.rectTransform, 735, 55, 130, 70);
+            var pl = UIKit.Button(bg.transform, "+", UIKit.Secondary, plus, 50);
+            UIKit.Place((RectTransform)pl.transform, 850, 55, 90, 90);
             return new Row { Owned = owned, Amount = amount, Minus = m, Plus = pl };
         }
 
-        static Text CostLine(Transform parent, float y, Color color, ShapeType shape)
+        static Text CostLine(Transform parent, float y, UIKit.Icon icon)
         {
-            var icon = UIKit.Image(parent, "Icon", color, ShapeLibrary.Get(shape));
-            UIKit.Place(icon.rectTransform, 120, y, 50, 50);
-            var t = UIKit.Text(parent, "", 42, UIKit.TextColor, TextAnchor.MiddleLeft);
-            UIKit.Place(t.rectTransform, 560, y, 800, 60);
+            UIKit.IconImage(parent, icon, 130, y, 5f);
+            var t = UIKit.Text(parent, "", 36, UIKit.TextColor, TextAnchor.MiddleLeft);
+            UIKit.Place(t.rectTransform, 580, y, 820, 60);
             return t;
         }
 
@@ -187,11 +190,11 @@ namespace Hearthwitch
             crystalRow.Minus.interactable = crystals > 0 && p.herbs >= BrewMath.HerbCost(disease, doses, crystals - 1);
             crystalRow.Plus.interactable = crystals < MaxCrystalsFor(doses);
 
-            var red = (Color)new Color32(0xE8, 0x6F, 0x6F, 0xFF);
+            // a shortfall reads in the Blight's violet, never red
             herbCostText.text = $"Herbs: {herbCost}   (you have {p.herbs})";
-            herbCostText.color = p.herbs >= herbCost ? UIKit.TextColor : red;
+            herbCostText.color = p.herbs >= herbCost ? UIKit.TextColor : UIKit.Warning;
             mushCostText.text = $"Mushrooms: {mushCost}   (you have {p.mushrooms})";
-            mushCostText.color = p.mushrooms >= mushCost ? UIKit.TextColor : red;
+            mushCostText.color = p.mushrooms >= mushCost ? UIKit.TextColor : UIKit.Warning;
 
             dosesText.text = doses > 0 ? (doses == 1 ? "1 dose" : $"{doses} doses") : "No potion";
             cureText.text = doses > 0 ? $"Will cure {Mathf.Min(doses, p.infectedWaiting)} of {p.infectedWaiting} waiting" : "";

@@ -21,12 +21,13 @@ namespace Hearthwitch
         int shot;
         bool powers;
         Weapon only; // powers mode: the one weapon she holds
+        bool holdCards; // ui mode: leave the level-up cards up for a shot
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
             var args = System.Environment.GetCommandLineArgs();
-            string d = null; bool noHat = false, pw = false, core = false, stag = false, vil = false;
+            string d = null; bool noHat = false, pw = false, core = false, stag = false, vil = false, ui = false;
             for (int i = 0; i < args.Length; i++)
             {
                 if (args[i] == "--art-capture" && i + 1 < args.Length) d = args[i + 1];
@@ -35,6 +36,7 @@ namespace Hearthwitch
                 if (args[i] == "--art-core") core = true;
                 if (args[i] == "--art-stag") stag = true;
                 if (args[i] == "--art-village") vil = true;
+                if (args[i] == "--art-ui") ui = true;
             }
             if (d == null) return;
             Directory.CreateDirectory(d);
@@ -45,12 +47,12 @@ namespace Hearthwitch
             c.powers = pw || core || stag;
             var db = GameServices.Instance != null ? GameServices.Instance.Database : null;
             if (db != null && db.balance != null) db.balance.witchLook = noHat ? WitchLook.NoHat : WitchLook.Hat;
-            c.StartCoroutine(vil ? c.Village() : stag ? c.Stag() : core ? c.Core() : pw ? c.Powers() : c.Script());
+            c.StartCoroutine(ui ? c.Ui() : vil ? c.Village() : stag ? c.Stag() : core ? c.Core() : pw ? c.Powers() : c.Script());
         }
 
         void Update()
         {
-            if (RunContext.Run != null && RunContext.Run.State == RunState.LevelUp) RunContext.Run.DebugPickFirstCard();
+            if (!holdCards && RunContext.Run != null && RunContext.Run.State == RunState.LevelUp) RunContext.Run.DebugPickFirstCard();
             // powers mode: cards may have added weapons; keep only the one on show
             var inv = RunContext.Inventory;
             if (powers && only != null && inv != null && (inv.Weapons.Count != 1 || inv.Weapons[0] != only))
@@ -87,6 +89,106 @@ namespace Hearthwitch
             only = Weapon.Create(def);
             while (!only.IsMaxLevel) only.LevelUp();
             inv.Weapons.Add(only);
+        }
+
+        static void Click(string name)
+        {
+            var go = GameObject.Find(name);
+            var b = go != null ? go.GetComponent<UnityEngine.UI.Button>() : null;
+            if (b == null) { Debug.LogError($"ArtCapture: no button {name}"); return; }
+            b.onClick.Invoke();
+        }
+
+        // every screen of the UI (in memory only: saving is off): title, village HUD and cards, intro, Cauldron and its
+        // result, the run HUD, level-up cards, pause and its confirm, the boss bar, results
+        IEnumerator Ui()
+        {
+            while (SceneManager.GetActiveScene().name != SceneNames.Menu) yield return null;
+            var meta = GameServices.Instance.Meta;
+            var db = GameServices.Instance.Database;
+            meta.AutoSave = false;
+            yield return new WaitForSecondsRealtime(1.2f);
+            yield return Shot("title");
+            var v = FindFirstObjectByType<VillageWorld>();
+            var menu = FindFirstObjectByType<MenuController>();
+            var p = meta.Profile;
+            p.runsPlayed = 3; p.population = 14; p.infectedWaiting = 5; p.herbs = 140; p.mushrooms = 30; p.crystals = 6;
+            int[] lv = { 2, 1, 1, 0, 0 };
+            foreach (var b in db.buildings) { int i = (int)b.id; p.buildingLevels[i] = lv[i]; p.buildingStaff[i] = i == 0 ? MetaProgress.RequiredStaff(b, lv[i]) : 0; }
+            var title = GameObject.Find("TitleCanvas");
+            if (title != null) title.SetActive(false);
+            v.Show(false);
+            v.SetControls(true);
+            v.Refresh();
+            yield return new WaitForSeconds(0.5f);
+            yield return Shot("village_hud");
+            foreach (var (pos, name) in new[] { (new Vector2(0f, -1.6f), "village_cauldron"), (new Vector2(-3.4f, 1.6f), "village_hearth"), (new Vector2(3.4f, 1.6f), "village_herb"), (new Vector2(3.9f, -5.4f), "village_locked"), (new Vector2(0f, -8.6f), "village_gate") })
+            {
+                v.DebugGoTo(pos);
+                yield return new WaitForSeconds(0.5f);
+                yield return Shot(name);
+            }
+            v.DebugGoTo(new Vector2(0f, -3.2f));
+            v.PlayIntro();
+            yield return new WaitForSeconds(0.4f);
+            yield return Shot("intro");
+            v.SetControls(false); v.SetControls(true);
+            typeof(MenuController).GetMethod("OpenCauldron", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(menu, null);
+            yield return new WaitForSeconds(0.4f);
+            yield return Shot("cauldron_pre");
+            Click("Button_Brew");
+            while (v.Brewing) yield return null;
+            yield return new WaitForSecondsRealtime(1.8f);
+            yield return Shot("cauldron_result");
+            Click("Button_Village");
+            yield return new WaitForSeconds(0.4f);
+
+            SceneManager.LoadScene(SceneNames.Run);
+            while (RunContext.Run == null || RunContext.Run.State != RunState.Playing) yield return null;
+            RunContext.Health.GrantInvulnerability(9999f);
+            yield return Walk(Vector2.right, 4f);
+            yield return Walk(Vector2.zero, 2f, "run_hud", 1.6f);
+            holdCards = true;
+            RunContext.XP.Add(RunContext.XP.ToNext);
+            while (RunContext.Run.State != RunState.LevelUp) yield return null;
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Shot("levelup");
+            // an evolution card, white-hot, beside a normal one (the run's own cards are still what gets picked)
+            WeaponDef baseW = null;
+            foreach (var w in RunContext.Db.weapons) if (w != null && w.evolvesInto != null) { baseW = w; break; }
+            if (baseW != null)
+            {
+                var e = baseW.evolvesInto;
+                var evo = new Card { Type = CardType.Evolution, Weapon = e, Title = e.displayName, LevelText = "Evolution", ShortName = e.shortName, Color = e.color,
+                                     Description = $"{baseW.displayName} evolves into {e.displayName}." };
+                var plain = new Card { Type = CardType.WeaponUpgrade, Weapon = baseW, Title = baseW.displayName, LevelText = "Lv 2 > 3", ShortName = baseW.shortName, Color = baseW.color,
+                                       Description = "More damage.", EvoHint = $"Evolves into {e.displayName}", EvoHintActive = true };
+                FindFirstObjectByType<LevelUpUI>().Show(new System.Collections.Generic.List<Card> { evo, plain }, 2, _ => { }, 0, () => { });
+                yield return new WaitForSecondsRealtime(0.4f);
+                yield return Shot("levelup_evo");
+            }
+            RunContext.Run.DebugPickFirstCard();
+            holdCards = false;
+            yield return Walk(Vector2.zero, 0.5f);
+            RunContext.Run.Pause();
+            yield return new WaitForSecondsRealtime(0.3f);
+            yield return Shot("pause");
+            Click("Button_Quit run");
+            yield return new WaitForSecondsRealtime(0.3f);
+            yield return Shot("pause_confirm");
+            Click("Button_Keep playing");
+            RunContext.Run.Resume();
+            float bossAt = RunContext.Db.spawnTable.bossTime;
+            RunContext.Run.DebugSetClock(bossAt - 0.05f);
+            while (RunContext.Enemies.Boss == null) yield return null;
+            yield return Walk(Vector2.left, 3f, "boss_bar", 2.6f);
+            var boss = RunContext.Enemies.Boss;
+            if (boss != null) boss.Hp = boss.MaxHp * 0.6f;
+            yield return Walk(Vector2.zero, 0.5f, "boss_bar_hurt", 0.3f);
+            typeof(RunController).GetMethod("EndRun", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(RunContext.Run, new object[] { true });
+            yield return new WaitForSecondsRealtime(2f);
+            yield return Shot("results");
+            Application.Quit();
         }
 
         // the refuge in three states (in memory only: saving is off): day 0, part rebuilt, all rebuilt; she walks it

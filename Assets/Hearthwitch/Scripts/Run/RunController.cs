@@ -390,13 +390,24 @@ namespace Hearthwitch
                 hat.transform.localScale = new Vector3(cfg.witchSize * 0.65f, cfg.witchSize * 0.6f, 1f);
             }
 
-            // World HP bar: 0.9 u wide, under the witch, not part of the flipped visual.
-            var barBg = ShapeLibrary.MakeSprite("HPBack", ShapeType.Square, new Color(0.1f, 0.08f, 0.12f, 0.85f), 1f, Sorting.Overhead, root.transform);
-            barBg.transform.localPosition = new Vector3(0f, -cfg.witchSize * 0.5f - 0.18f, 0f);
+            // World HP bar: 0.9 u wide, under the witch, not part of the flipped visual. Witch Teal in four
+            // segments on Iron Char with a light border (the art bible's combat HUD).
+            float barY = -cfg.witchSize * 0.5f - 0.18f;
+            var barRim = ShapeLibrary.MakeSprite("HPRim", ShapeType.Square, new Color32(0xC8, 0xBC, 0xA0, 0xE6), 1f, Sorting.Overhead - 1, root.transform);
+            barRim.transform.localPosition = new Vector3(0f, barY, 0f);
+            barRim.transform.localScale = new Vector3(1.0f, 0.18f, 1f);
+            var barBg = ShapeLibrary.MakeSprite("HPBack", ShapeType.Square, UIKit.IronChar, 1f, Sorting.Overhead, root.transform);
+            barBg.transform.localPosition = new Vector3(0f, barY, 0f);
             barBg.transform.localScale = new Vector3(0.96f, 0.14f, 1f);
-            var barFill = ShapeLibrary.MakeSprite("HPFill", ShapeType.Square, new Color32(0xE0, 0x4A, 0x5A, 0xFF), 1f, Sorting.Overhead + 1, root.transform);
-            barFill.transform.localPosition = new Vector3(0f, barBg.transform.localPosition.y, 0f);
+            var barFill = ShapeLibrary.MakeSprite("HPFill", ShapeType.Square, UIKit.WitchTeal, 1f, Sorting.Overhead + 1, root.transform);
+            barFill.transform.localPosition = new Vector3(0f, barY, 0f);
             barFill.transform.localScale = new Vector3(0.9f, 0.09f, 1f);
+            for (int i = 1; i < 4; i++)
+            {
+                var tick = ShapeLibrary.MakeSprite("HPTick", ShapeType.Square, UIKit.IronChar, 1f, Sorting.Overhead + 2, root.transform);
+                tick.transform.localPosition = new Vector3(-0.45f + 0.225f * i, barY, 0f);
+                tick.transform.localScale = new Vector3(0.03f, 0.09f, 1f);
+            }
 
             var controller = root.AddComponent<PlayerController>();
             controller.Init(visual);
@@ -420,7 +431,7 @@ namespace Hearthwitch
 
             Hud = HUDController.Create(HudColumn);
             // Pause button, top-left, 96 px. It sits above the joystick so it takes touches first.
-            var pause = UIKit.Button(HudColumn, "II", UIKit.Secondary, Pause, 48);
+            var pause = UIKit.Button(HudColumn, "II", UIKit.Secondary, Pause, 40);
             UIKit.Place((RectTransform)pause.transform, 70, 110, 96, 96);
             levelUpUI = LevelUpUI.Create(HudColumn);
             RunContext.Fx = FxManager.Create(HudColumn, RunContext.CameraRig.Cam);

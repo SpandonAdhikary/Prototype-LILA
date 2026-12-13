@@ -11,6 +11,7 @@ namespace Hearthwitch.EditorTools
         [MenuItem("Hearthwitch/Art/Build Art Capture (Win64 dev)")]
         public static void Build()
         {
+            PixelFontBuilder.Build();
             var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {

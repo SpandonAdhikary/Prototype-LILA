@@ -23,7 +23,7 @@ namespace Hearthwitch
             cam.tag = "MainCamera";
             cam.orthographic = true;
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color32(0x24, 0x1F, 0x38, 0xFF);
+            cam.backgroundColor = new Color32(0x0E, 0x0E, 0x11, 0xFF);
             cam.gameObject.AddComponent<AspectCamera>();
 
             var column = UIKit.CreateColumn("MenuCanvas", 0);
@@ -45,16 +45,20 @@ namespace Hearthwitch
             // Its own canvas above the village HUD. The light tint keeps the village visible behind.
             var column = UIKit.CreateColumn("TitleCanvas", 20);
             title = column.parent.gameObject;
-            var panel = UIKit.Panel(column, "Title", new Color(0.05f, 0.04f, 0.1f, 0.25f));
+            var panel = UIKit.Panel(column, "Title", UIKit.WithAlpha(UIKit.Ink, 0.3f));
+            panel.gameObject.AddComponent<Appear>().Seconds = 0.4f;
 
-            var logo = UIKit.Text(panel.transform, "Hearthwitch", 150, UIKit.TextColor, TextAnchor.MiddleCenter, FontStyle.Bold);
+            // the logo in Flame White, forged: an ink outline, then a gold-dark underside one glyph pixel down
+            var logo = UIKit.Text(panel.transform, "Hearthwitch", 150, UIKit.FlameWhite, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.Place(logo.rectTransform, 540, 430, 1060, 220);
-            var shadow = logo.gameObject.AddComponent<Outline>();
-            shadow.effectColor = new Color(0.1f, 0.05f, 0.2f, 0.9f);
-            shadow.effectDistance = new Vector2(5, -5);
-            var tagline = UIKit.Text(panel.transform, "Save Briar Meadow from the Blight", 46, UIKit.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
+            float gp = UIKit.GlyphPx(logo);
+            var under = logo.gameObject.AddComponent<Shadow>();
+            under.effectColor = UIKit.GoldDark;
+            under.effectDistance = new Vector2(0, -gp);
+            UIKit.InkOutline(logo, 1f);
+            var tagline = UIKit.Text(panel.transform, "Save Briar Meadow from the Blight", 40, UIKit.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.Place(tagline.rectTransform, 540, 580, 1000, 70);
-            tagline.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.85f);
+            UIKit.InkOutline(tagline, 1f);
 
             var play = UIKit.Button(panel.transform, "Play", UIKit.Primary, OnPlay, 80);
             UIKit.Place((RectTransform)play.transform, 540, 960, 600, 180);

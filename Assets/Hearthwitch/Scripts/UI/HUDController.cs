@@ -4,8 +4,9 @@ using UnityEngine.UI;
 namespace Hearthwitch
 {
     /// <summary>
-    /// In-run HUD on the 9:16 column, top to bottom: XP bar with level, timer and kills,
-    /// weapon and passive slots, ingredient counters, and the boss bar. Text only rebuilds on change.
+    /// In-run HUD on the 9:16 column, top to bottom: the Hearth Gold XP bar with level, timer and cures,
+    /// weapon and passive slots (pixel icons in iron wells), ingredient counters, and the boss bar: Blight violet,
+    /// burned away by gold from the left. Flat iron with a light border throughout. Text only rebuilds on change.
     /// </summary>
     public class HUDController : MonoBehaviour
     {
@@ -13,12 +14,14 @@ namespace Hearthwitch
         Text levelText, timerText, killText, herbText, mushText, crystalText;
         const int Slots = 6;
         readonly Image[] weaponSlots = new Image[Slots], passiveSlots = new Image[Slots];
+        readonly Image[] weaponIcons = new Image[Slots], passiveIcons = new Image[Slots];
         readonly Text[] weaponLabels = new Text[Slots], passiveLabels = new Text[Slots];
         readonly Text[] weaponLevels = new Text[Slots], passiveLevels = new Text[Slots];
         readonly System.Collections.Generic.List<Weapon> slotWeapons = new System.Collections.Generic.List<Weapon>(6);
-        Image familiarBadge;
+        Image familiarBadge, familiarIcon;
         Text familiarLabel, familiarLevel;
-        RectTransform bossBar, bossFill;
+        RectTransform bossBar, bossFill, bossEdge;
+        Image bossEdgeImage;
         Text bossName;
 
         int lastSecond = -1, lastKills = -1, lastLevel = -1, lastHerb = -1, lastMush = -1, lastCrystal = -1;
@@ -33,77 +36,118 @@ namespace Hearthwitch
 
         void Build(RectTransform c)
         {
-            // Row 1: XP bar across the full width, 24 px tall, "Lv N" at its left end.
-            var xpBack = UIKit.Image(c, "XPBack", new Color(0.08f, 0.06f, 0.14f, 0.85f));
-            UIKit.Place(xpBack.rectTransform, 540, 22, 1080, 44);
-            var fill = UIKit.Image(xpBack.transform, "XPFill", new Color32(0x4F, 0xA3, 0xFF, 0xFF));
+            // Row 1: XP bar across the full width, "Lv N" at its left end; a gold fill with a lit top row.
+            var xpBack = UIKit.FramedImage(c, "XPBack", UIKit.Frame.Bar);
+            UIKit.Place(xpBack.rectTransform, 540, 24, 1080, 48);
+            var track = UIKit.Image(xpBack.transform, "XPTrack", new Color32(0x0E, 0x0E, 0x11, 0xFF));
+            UIKit.Stretch(track.rectTransform, 150, 12, 12, 12);
+            var fill = UIKit.Image(track.transform, "XPFill", UIKit.HearthGold);
             xpFill = fill.rectTransform;
-            xpFill.anchorMin = new Vector2(0, 0.22f); xpFill.anchorMax = new Vector2(0, 0.78f);
+            xpFill.anchorMin = new Vector2(0, 0); xpFill.anchorMax = new Vector2(0, 1);
             xpFill.pivot = new Vector2(0, 0.5f);
-            xpFill.offsetMin = new Vector2(150, 0); xpFill.offsetMax = new Vector2(150, 0);
-            levelText = UIKit.Text(xpBack.transform, "Lv 1", 34, UIKit.TextColor, TextAnchor.MiddleLeft, FontStyle.Bold);
-            UIKit.Place(levelText.rectTransform, 80, 22, 140, 44);
+            xpFill.offsetMin = Vector2.zero; xpFill.offsetMax = Vector2.zero;
+            var lit = UIKit.Image(fill.transform, "Lit", UIKit.GoldLight);
+            lit.rectTransform.anchorMin = new Vector2(0, 1); lit.rectTransform.anchorMax = new Vector2(1, 1);
+            lit.rectTransform.pivot = new Vector2(0.5f, 1); lit.rectTransform.sizeDelta = new Vector2(0, UIKit.Px);
+            lit.rectTransform.anchoredPosition = Vector2.zero;
+            levelText = UIKit.Text(xpBack.transform, "Lv 1", 30, UIKit.TextColor, TextAnchor.MiddleLeft, FontStyle.Bold);
+            UIKit.Place(levelText.rectTransform, 84, 24, 130, 44);
 
             // Row 2: timer centred, kill count on the right.
-            timerText = UIKit.Text(c, "0:00", 72, UIKit.TextColor, TextAnchor.MiddleCenter, FontStyle.Bold);
+            timerText = UIKit.Text(c, "0:00", 70, UIKit.TextColor, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.Place(timerText.rectTransform, 540, 110, 300, 100);
-            killText = UIKit.Text(c, "0", 52, UIKit.TextColor, TextAnchor.MiddleRight);
+            UIKit.InkOutline(timerText);
+            killText = UIKit.Text(c, "0", 40, UIKit.TextColor, TextAnchor.MiddleRight, FontStyle.Bold);
             UIKit.Place(killText.rectTransform, 820, 110, 300, 90);
-            var killIcon = UIKit.Image(c, "KillIcon", new Color32(0x6F, 0xA0, 0x5A, 0xFF), ShapeLibrary.GetOutlined(ShapeType.Circle));
-            UIKit.Place(killIcon.rectTransform, 1010, 110, 50, 50);
+            UIKit.InkOutline(killText);
+            UIKit.IconImage(c, UIKit.Icon.Cure, 1010, 110, 5f);
 
             // Row 3: 6 weapon slots on the left half, 6 passive slots on the right half.
             for (int i = 0; i < Slots; i++)
             {
                 MakeSlot(c, 52 + i * 87, 210, out weaponSlots[i], out weaponLabels[i], out weaponLevels[i]);
                 MakeSlot(c, 593 + i * 87, 210, out passiveSlots[i], out passiveLabels[i], out passiveLevels[i]);
+                weaponIcons[i] = SlotIcon(weaponSlots[i]);
+                passiveIcons[i] = SlotIcon(passiveSlots[i]);
             }
 
             // Familiar badge (Ember the Cat), row 4 on the left: always active, outside the weapon slots.
             MakeSlot(c, 52, 290, out familiarBadge, out familiarLabel, out familiarLevel);
-            var famTag = UIKit.Text(c, "Familiar", 28, UIKit.Muted, TextAnchor.MiddleLeft);
+            familiarIcon = SlotIcon(familiarBadge);
+            var famTag = UIKit.Text(c, "Familiar", 27, UIKit.Muted, TextAnchor.MiddleLeft);
             UIKit.Place(famTag.rectTransform, 170, 290, 140, 40);
             famTag.transform.SetParent(familiarBadge.transform, true);
             familiarBadge.gameObject.SetActive(false);
 
             // Row 4: ingredient counters, small and centred.
-            herbText = Counter(c, 400, UIKit.HerbColor, ShapeType.Circle);
-            mushText = Counter(c, 540, UIKit.MushroomColor, ShapeType.Circle);
-            crystalText = Counter(c, 680, UIKit.CrystalColor, ShapeType.Diamond);
+            herbText = Counter(c, 400, UIKit.Icon.Herb);
+            mushText = Counter(c, 540, UIKit.Icon.Mushroom);
+            crystalText = Counter(c, 680, UIKit.Icon.Crystal);
 
-            // Boss bar under row 4 (shown while the boss lives).
-            var bb = UIKit.Image(c, "BossBar", new Color(0.08f, 0.06f, 0.14f, 0.9f));
+            // Boss bar under row 4 (shown while the boss lives): violet health on the right, charred iron on the
+            // left where gold has burned it away, a flickering gold edge between.
+            var bb = UIKit.FramedImage(c, "BossBar", UIKit.Frame.Bar);
             bossBar = bb.rectTransform;
-            UIKit.Place(bossBar, 540, 380, 900, 40);
-            var bf = UIKit.Image(bb.transform, "BossFill", new Color32(0xC0, 0x3A, 0x3A, 0xFF));
+            UIKit.Place(bossBar, 540, 384, 900, 44);
+            var btrack = UIKit.Image(bb.transform, "BossTrack", new Color32(0x0E, 0x0E, 0x11, 0xFF));
+            UIKit.Stretch(btrack.rectTransform, 8, 8, 8, 8);
+            var bf = UIKit.Image(btrack.transform, "BossFill", UIKit.BlightViolet);
             bossFill = bf.rectTransform;
             bossFill.anchorMin = new Vector2(0, 0); bossFill.anchorMax = new Vector2(1, 1);
-            bossFill.pivot = new Vector2(0, 0.5f);
-            bossFill.offsetMin = new Vector2(4, 4); bossFill.offsetMax = new Vector2(-4, -4);
-            bossName = UIKit.Text(c, "", 34, UIKit.TextColor, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UIKit.Place(bossName.rectTransform, 540, 335, 900, 44);
+            bossFill.pivot = new Vector2(1, 0.5f);
+            bossFill.offsetMin = Vector2.zero; bossFill.offsetMax = Vector2.zero;
+            var blit = UIKit.Image(bf.transform, "Lit", UIKit.BlightLight);
+            blit.rectTransform.anchorMin = new Vector2(0, 1); blit.rectTransform.anchorMax = new Vector2(1, 1);
+            blit.rectTransform.pivot = new Vector2(0.5f, 1); blit.rectTransform.sizeDelta = new Vector2(0, UIKit.Px);
+            blit.rectTransform.anchoredPosition = Vector2.zero;
+            bossEdgeImage = UIKit.Image(btrack.transform, "BurnEdge", UIKit.HearthGold);
+            bossEdge = bossEdgeImage.rectTransform;
+            bossEdge.anchorMin = new Vector2(0, 0); bossEdge.anchorMax = new Vector2(0, 1);
+            bossEdge.pivot = new Vector2(1, 0.5f);
+            bossEdge.sizeDelta = new Vector2(UIKit.Px * 2f, 0);
+            bossName = UIKit.Text(c, "", 30, UIKit.Warning, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIKit.Place(bossName.rectTransform, 540, 338, 900, 44);
+            UIKit.InkOutline(bossName);
             bossBar.gameObject.SetActive(false);
             bossName.gameObject.SetActive(false);
         }
 
         static void MakeSlot(RectTransform c, float x, float y, out Image slot, out Text label, out Text level)
         {
-            slot = UIKit.Image(c, "Slot", new Color(0.1f, 0.08f, 0.16f, 0.6f));
+            slot = UIKit.FramedImage(c, "Slot", UIKit.Frame.Slot);
             UIKit.Place(slot.rectTransform, x, y, 80, 80);
-            label = UIKit.Text(slot.transform, "", 30, new Color32(0x1E, 0x1A, 0x2E, 0xFF), TextAnchor.MiddleCenter, FontStyle.Bold);
+            label = UIKit.Text(slot.transform, "", 30, UIKit.TextColor, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.Stretch(label.rectTransform);
-            level = UIKit.Text(slot.transform, "", 26, UIKit.TextColor, TextAnchor.LowerRight, FontStyle.Bold);
-            UIKit.Stretch(level.rectTransform, 0, 6, 0, 2);
-            var shadow = level.gameObject.AddComponent<Outline>();
-            shadow.effectColor = new Color(0, 0, 0, 0.8f);
+            level = UIKit.Text(slot.transform, "", 20, UIKit.TextColor, TextAnchor.LowerRight, FontStyle.Bold);
+            UIKit.Stretch(level.rectTransform, 0, 4, 0, 0);
+            UIKit.InkOutline(level, 1f);
         }
 
-        static Text Counter(RectTransform c, float x, Color color, ShapeType shape)
+        static Image SlotIcon(Image slot)
         {
-            var icon = UIKit.Image(c, "Icon", color, ShapeLibrary.Get(shape));
-            UIKit.Place(icon.rectTransform, x - 38, 290, 34, 34);
+            var icon = UIKit.Image(slot.transform, "Icon", Color.white);
+            icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            icon.rectTransform.sizeDelta = new Vector2(66, 66);
+            icon.transform.SetSiblingIndex(0);
+            icon.enabled = false;
+            return icon;
+        }
+
+        static void SetSlot(Image icon, Text label, Text level, string id, string shortName, int lvl)
+        {
+            var sp = UIKit.ItemSprite(id);
+            icon.sprite = sp;
+            icon.enabled = sp != null;
+            label.text = sp == null && id != null ? shortName : "";
+            level.text = id != null ? lvl.ToString() : "";
+        }
+
+        static Text Counter(RectTransform c, float x, UIKit.Icon icon)
+        {
+            UIKit.IconImage(c, icon, x - 38, 290, 4f);
             var t = UIKit.Text(c, "0", 36, UIKit.TextColor, TextAnchor.MiddleLeft);
             UIKit.Place(t.rectTransform, x + 32, 290, 100, 44);
+            UIKit.InkOutline(t);
             return t;
         }
 
@@ -121,21 +165,17 @@ namespace Hearthwitch
             familiarBadge.gameObject.SetActive(familiar != null);
             if (familiar != null)
             {
-                familiarBadge.color = familiar.Def.color;
-                familiarLabel.text = familiar.Def.shortName;
-                familiarLevel.text = familiar.Level.ToString();
+                SetSlot(familiarIcon, familiarLabel, familiarLevel, familiar.Def.id, familiar.Def.shortName, familiar.Level);
             }
 
             for (int i = 0; i < Slots; i++)
             {
                 bool hasW = i < slotWeapons.Count;
-                weaponSlots[i].color = hasW ? slotWeapons[i].Def.color : new Color(0.1f, 0.08f, 0.16f, 0.6f);
-                weaponLabels[i].text = hasW ? slotWeapons[i].Def.shortName : "";
-                weaponLevels[i].text = hasW ? slotWeapons[i].Level.ToString() : "";
+                SetSlot(weaponIcons[i], weaponLabels[i], weaponLevels[i], hasW ? slotWeapons[i].Def.id : null, hasW ? slotWeapons[i].Def.shortName : "", hasW ? slotWeapons[i].Level : 0);
+                weaponSlots[i].color = hasW ? Color.white : new Color(1f, 1f, 1f, 0.55f);
                 bool hasP = i < inv.Passives.Count;
-                passiveSlots[i].color = hasP ? inv.Passives[i].def.color : new Color(0.1f, 0.08f, 0.16f, 0.6f);
-                passiveLabels[i].text = hasP ? inv.Passives[i].def.shortName : "";
-                passiveLevels[i].text = hasP ? inv.Passives[i].level.ToString() : "";
+                SetSlot(passiveIcons[i], passiveLabels[i], passiveLevels[i], hasP ? inv.Passives[i].def.id : null, hasP ? inv.Passives[i].def.shortName : "", hasP ? inv.Passives[i].level : 0);
+                passiveSlots[i].color = hasP ? Color.white : new Color(1f, 1f, 1f, 0.55f);
             }
         }
 
@@ -153,8 +193,9 @@ namespace Hearthwitch
             if (!Mathf.Approximately(p, lastXp))
             {
                 lastXp = p;
-                float w = ((RectTransform)xpFill.parent).rect.width - 160f;
-                xpFill.sizeDelta = new Vector2(w * p, xpFill.sizeDelta.y);
+                // whole UI pixels, so the fill edge stays crisp
+                float w = ((RectTransform)xpFill.parent).rect.width;
+                xpFill.sizeDelta = new Vector2(Mathf.Round(w * p / UIKit.Px) * UIKit.Px, xpFill.sizeDelta.y);
             }
             if (run.Herbs != lastHerb) { lastHerb = run.Herbs; herbText.text = lastHerb.ToString(); }
             if (run.Mushrooms != lastMush) { lastMush = run.Mushrooms; mushText.text = lastMush.ToString(); }
@@ -171,7 +212,16 @@ namespace Hearthwitch
             if (showBoss)
             {
                 float f = Mathf.Clamp01(boss.Hp / boss.MaxHp);
-                if (!Mathf.Approximately(f, lastBoss)) { lastBoss = f; bossFill.anchorMax = new Vector2(f, 1); }
+                if (!Mathf.Approximately(f, lastBoss))
+                {
+                    lastBoss = f;
+                    bossFill.anchorMin = new Vector2(1f - f, 0);
+                    bossEdge.anchorMin = new Vector2(1f - f, 0); bossEdge.anchorMax = new Vector2(1f - f, 1);
+                    bossEdge.anchoredPosition = new Vector2(UIKit.Px, 0);
+                }
+                bossEdge.gameObject.SetActive(f < 0.999f);
+                float n = Mathf.PerlinNoise(Time.unscaledTime * 9f, 0.7f);
+                bossEdgeImage.color = n > 0.55f ? UIKit.GoldLight : n > 0.35f ? UIKit.HearthGold : UIKit.GoldDark;
             }
         }
     }

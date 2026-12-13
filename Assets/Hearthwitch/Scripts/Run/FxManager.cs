@@ -64,10 +64,10 @@ namespace Hearthwitch
 
         Number MakeNumber()
         {
-            var t = UIKit.Text(layer, "", 34, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            // Flame White in the display face with a one-pixel ink outline (never red)
+            var t = UIKit.Text(layer, "", 30, UIKit.FlameWhite, TextAnchor.MiddleCenter, FontStyle.Bold);
             t.rectTransform.sizeDelta = new Vector2(160, 50);
-            var o = t.gameObject.AddComponent<Outline>();
-            o.effectColor = new Color(0, 0, 0, 0.85f);
+            UIKit.InkOutline(t, 1f);
             return new Number { Text = t, Rt = t.rectTransform };
         }
 

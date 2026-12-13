@@ -31,7 +31,7 @@ namespace Hearthwitch
         };
 
         static readonly Color Dirt = new Color32(0x8A, 0x6E, 0x4A, 0xFF);
-        static readonly Color Red = new Color32(0xE8, 0x6F, 0x6F, 0xFF);
+        static readonly Color Red = UIKit.Warning; // the Blight's violet: the UI has no red
         static readonly Color Orange = new Color32(0xF2, 0xA0, 0x4E, 0xFF);
         static readonly Color VillagerColor = new Color32(0xF2, 0xD0, 0x8A, 0xFF);
         static readonly Color InfectedColor = new Color32(0x9A, 0x9A, 0x9A, 0xFF);
@@ -411,59 +411,58 @@ namespace Hearthwitch
             UIKit.Stretch(labelLayer);
             foreach (var s in spots)
             {
-                s.Label = UIKit.Text(labelLayer, "", 32, UIKit.TextColor, TextAnchor.LowerCenter, FontStyle.Bold);
+                s.Label = UIKit.Text(labelLayer, "", 30, UIKit.TextColor, TextAnchor.LowerCenter, FontStyle.Bold);
                 UIKit.Place(s.Label.rectTransform, 0, 0, 420, 100);
-                s.Label.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.85f);
+                UIKit.InkOutline(s.Label, 1f);
             }
 
-            var bar = UIKit.Image(hud, "TopBar", new Color(0.08f, 0.06f, 0.14f, 0.85f));
-            UIKit.Place(bar.rectTransform, 540, 75, 1080, 150);
-            herbText = Counter(bar.transform, 80, UIKit.HerbColor, ShapeType.Circle);
-            mushText = Counter(bar.transform, 230, UIKit.MushroomColor, ShapeType.Circle);
-            crystalText = Counter(bar.transform, 380, UIKit.CrystalColor, ShapeType.Diamond);
-            popText = UIKit.Text(bar.transform, "", 38, UIKit.TextColor, TextAnchor.MiddleLeft, FontStyle.Bold);
-            UIKit.Place(popText.rectTransform, 800, 50, 480, 60);
-            infectedText = UIKit.Text(bar.transform, "", 34, new Color32(0xC8, 0xC8, 0xC8, 0xFF), TextAnchor.MiddleLeft);
-            UIKit.Place(infectedText.rectTransform, 800, 105, 480, 50);
+            var bar = UIKit.FramedImage(hud, "TopBar", UIKit.Frame.Bar);
+            UIKit.Place(bar.rectTransform, 540, 71, 1088, 150);
+            herbText = Counter(bar.transform, 80, UIKit.Icon.Herb);
+            mushText = Counter(bar.transform, 230, UIKit.Icon.Mushroom);
+            crystalText = Counter(bar.transform, 380, UIKit.Icon.Crystal);
+            popText = UIKit.Text(bar.transform, "", 30, UIKit.TextColor, TextAnchor.MiddleLeft, FontStyle.Bold);
+            UIKit.Place(popText.rectTransform, 800, 52, 480, 60);
+            infectedText = UIKit.Text(bar.transform, "", 27, UIKit.Muted, TextAnchor.MiddleLeft);
+            UIKit.Place(infectedText.rectTransform, 800, 102, 480, 50);
 
-            var menu = UIKit.Button(hud, "Menu", UIKit.Secondary, () => onBack?.Invoke(), 38);
+            var menu = UIKit.Button(hud, "Menu", UIKit.Secondary, () => onBack?.Invoke(), 30);
             UIKit.Place((RectTransform)menu.transform, 110, 215, 180, 80);
-            hintText = UIKit.Text(hud, "Walk up to a building to manage it", 34, UIKit.TextColor);
+            hintText = UIKit.Text(hud, "Walk up to a building to manage it", 27, UIKit.TextColor);
             UIKit.Place(hintText.rectTransform, 600, 215, 760, 60);
-            hintText.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.85f);
+            UIKit.InkOutline(hintText, 1f);
 
             BuildPopup();
             BuildIntro();
         }
 
-        static Text Counter(Transform parent, float x, Color color, ShapeType shape)
+        static Text Counter(Transform parent, float x, UIKit.Icon icon)
         {
-            var icon = UIKit.Image(parent, "Icon", color, ShapeLibrary.Get(shape));
-            UIKit.Place(icon.rectTransform, x - 40, 75, 46, 46);
-            var t = UIKit.Text(parent, "0", 44, UIKit.TextColor, TextAnchor.MiddleLeft, FontStyle.Bold);
+            UIKit.IconImage(parent, icon, x - 40, 75, 5f);
+            var t = UIKit.Text(parent, "0", 40, UIKit.TextColor, TextAnchor.MiddleLeft, FontStyle.Bold);
             UIKit.Place(t.rectTransform, x + 45, 75, 100, 60);
             return t;
         }
 
         void BuildPopup()
         {
-            var card = UIKit.Image(hud, "ActionCard", UIKit.PanelColor);
+            var card = UIKit.FramedImage(hud, "ActionCard", UIKit.Frame.IronGold);
             card.raycastTarget = true; // taps on the card don't move the witch
             UIKit.Place(card.rectTransform, 540, 1580, 1020, 600);
             popup = card.gameObject;
             var c = card.transform;
-            popTitle = UIKit.Text(c, "", 58, UIKit.TextColor, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UIKit.Place(popTitle.rectTransform, 510, 55, 960, 80);
-            popStatus = UIKit.Text(c, "", 40, UIKit.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UIKit.Place(popStatus.rectTransform, 510, 120, 960, 56);
+            popTitle = UIKit.Text(c, "", 60, UIKit.TextColor, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIKit.Place(popTitle.rectTransform, 510, 60, 960, 80);
+            popStatus = UIKit.Text(c, "", 30, UIKit.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIKit.Place(popStatus.rectTransform, 510, 122, 960, 56);
             popInfo = UIKit.Text(c, "", 36, UIKit.TextColor, TextAnchor.UpperLeft);
             UIKit.Place(popInfo.rectTransform, 510, 265, 940, 210);
-            popNote = UIKit.Text(c, "", 32, Red, TextAnchor.MiddleCenter);
-            UIKit.Place(popNote.rectTransform, 510, 400, 960, 50);
+            popNote = UIKit.Text(c, "", 27, Red, TextAnchor.MiddleCenter);
+            UIKit.Place(popNote.rectTransform, 510, 400, 940, 70);
 
             upgradeButton = UIKit.Button(c, "Upgrade", UIKit.Primary, OnUpgrade, 46);
             UIKit.Place((RectTransform)upgradeButton.transform, 175, 515, 300, 120);
-            staffButton = UIKit.Button(c, "Staff", new Color32(0x4E, 0x8E, 0x5A, 0xFF), OnStaff, 46);
+            staffButton = UIKit.Button(c, "Staff", UIKit.Secondary, OnStaff, 46);
             UIKit.Place((RectTransform)staffButton.transform, 510, 515, 300, 120);
             unstaffButton = UIKit.Button(c, "Unstaff", UIKit.Secondary, OnUnstaff, 46);
             UIKit.Place((RectTransform)unstaffButton.transform, 845, 515, 300, 120);
@@ -474,16 +473,18 @@ namespace Hearthwitch
 
         void BuildIntro()
         {
-            var dim = UIKit.Panel(hud, "Intro", new Color(0.04f, 0.03f, 0.08f, 0.6f)); // blocks the joystick
+            // a scorched letter in an iron frame, over an ink veil that blocks the joystick
+            var dim = UIKit.Veil(hud, "Intro", 0.6f);
             introPanel = dim.gameObject;
-            var card = UIKit.Image(dim.transform, "Card", UIKit.PanelColor);
+            dim.gameObject.AddComponent<Appear>().Seconds = 0.3f;
+            var card = UIKit.FramedImage(dim.transform, "Card", UIKit.Frame.Parchment);
             UIKit.Place(card.rectTransform, 540, 960, 940, 760);
             var c = card.transform;
-            introTitle = UIKit.Text(c, "", 66, UIKit.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
+            introTitle = UIKit.Text(c, "", 60, UIKit.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.Place(introTitle.rectTransform, 470, 110, 860, 110);
-            introBody = UIKit.Text(c, "", 44, UIKit.TextColor, TextAnchor.UpperCenter);
-            UIKit.Place(introBody.rectTransform, 470, 360, 840, 330);
-            introPage = UIKit.Text(c, "", 34, UIKit.Muted);
+            introBody = UIKit.Text(c, "", 45, UIKit.Ink, TextAnchor.UpperCenter);
+            UIKit.Place(introBody.rectTransform, 470, 360, 820, 330);
+            introPage = UIKit.Text(c, "", 27, new Color32(0x5A, 0x3E, 0x24, 0xFF));
             UIKit.Place(introPage.rectTransform, 470, 560, 400, 50);
             introNext = UIKit.Button(c, "Next", UIKit.Primary, NextIntroPage, 60);
             UIKit.Place((RectTransform)introNext.transform, 470, 670, 480, 130);
