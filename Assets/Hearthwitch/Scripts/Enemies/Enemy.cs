@@ -80,7 +80,8 @@ namespace Hearthwitch
             LastHitDir = info.knockbackDir.sqrMagnitude > 0.0001f ? info.knockbackDir.normalized
                 : RunContext.Player != null ? (Pos - RunContext.Player.Position).normalized : Vector2.right;
             // Flash white at most every 0.25 s, so constant hits (aura, clouds) don't keep it white.
-            if (Time.time - lastFlashAt >= 0.25f)
+            // (the Stag's art never flashes: in the art engine its bones and Blight fire read every hit as sparks instead)
+            if (Time.time - lastFlashAt >= 0.25f && !(Art != null && Def.behavior == EnemyBehavior.Boss && CoreLooks.On))
             {
                 lastFlashAt = Time.time;
                 Flash = RunContext.Cfg.hitFlashSeconds;

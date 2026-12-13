@@ -1,5 +1,5 @@
 // The kill burn (the art engine's drawBurn): her fire tears the Blight out pixel by pixel, outward from the wound.
-// _KeyTex holds each sprite pixel's burn key (0 at the wound, 1 at the far edge, with noise), written once at the kill.
+// _KeyTex (_KeySize square) holds each sprite pixel's burn key (0 at the wound, 1 at the far edge, with noise), written once at the kill.
 // _Front sweeps from -0.05 to 1.07: behind it pixels are gone, at it they burn white then gold, then go to ichor and char.
 Shader "Hearthwitch/SpriteBurn"
 {
@@ -37,7 +37,7 @@ Shader "Hearthwitch/SpriteBurn"
             CBUFFER_END
             // per renderer: the sprite's rect in the atlas (px), burn front, frame (30 fps) and age (s)
             float4 _Rect;
-            float _Front, _Frame, _Age;
+            float _Front, _Frame, _Age, _KeySize;
 
             Varyings vert(Attributes v) { Varyings o; o.positionCS = TransformObjectToHClip(v.positionOS.xyz); o.uv = v.uv; return o; }
 
@@ -47,7 +47,7 @@ Shader "Hearthwitch/SpriteBurn"
             {
                 half4 t = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv);
                 float2 px = floor(i.uv * _MainTex_TexelSize.zw - _Rect.xy);
-                float key = SAMPLE_TEXTURE2D(_KeyTex, sampler_KeyTex, (px + 0.5) / 64.0).r * 1.5 - 0.25;
+                float key = SAMPLE_TEXTURE2D(_KeyTex, sampler_KeyTex, (px + 0.5) / _KeySize).r * 1.5 - 0.25;
                 float d = key - _Front;
                 clip(d);
                 clip(t.a - 0.01);

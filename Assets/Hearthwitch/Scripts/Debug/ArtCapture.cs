@@ -10,6 +10,7 @@ namespace Hearthwitch
     /// Development builds only: a scripted run that screenshots the character art.
     /// Start the player with: --art-capture &lt;dir&gt; [--art-look nohat] [--art-powers]
     /// With --art-powers it instead gives her each power alone at max level, then its evolution, and screenshots them.
+    /// With --art-stag it jumps to the Stag: the warning, its arrival, charges, each phase, its death.
     /// With --art-core it screenshots the core loop: hits and kill burns, pickups, her light guttering, a spore, healing, level-up.
     /// It walks her right, stops (settle, idle), lets the horde close in, calls the Stag in early,
     /// circles while it chases and charges, then quits. Level-up cards are taken automatically.
@@ -25,13 +26,14 @@ namespace Hearthwitch
         static void Boot()
         {
             var args = System.Environment.GetCommandLineArgs();
-            string d = null; bool noHat = false, pw = false, core = false;
+            string d = null; bool noHat = false, pw = false, core = false, stag = false;
             for (int i = 0; i < args.Length; i++)
             {
                 if (args[i] == "--art-capture" && i + 1 < args.Length) d = args[i + 1];
                 if (args[i] == "--art-look" && i + 1 < args.Length) noHat = args[i + 1] == "nohat";
                 if (args[i] == "--art-powers") pw = true;
                 if (args[i] == "--art-core") core = true;
+                if (args[i] == "--art-stag") stag = true;
             }
             if (d == null) return;
             Directory.CreateDirectory(d);
@@ -39,10 +41,10 @@ namespace Hearthwitch
             DontDestroyOnLoad(go);
             var c = go.AddComponent<ArtCapture>();
             c.dir = d;
-            c.powers = pw || core;
+            c.powers = pw || core || stag;
             var db = GameServices.Instance != null ? GameServices.Instance.Database : null;
             if (db != null && db.balance != null) db.balance.witchLook = noHat ? WitchLook.NoHat : WitchLook.Hat;
-            c.StartCoroutine(core ? c.Core() : pw ? c.Powers() : c.Script());
+            c.StartCoroutine(stag ? c.Stag() : core ? c.Core() : pw ? c.Powers() : c.Script());
         }
 
         void Update()
@@ -84,6 +86,56 @@ namespace Hearthwitch
             only = Weapon.Create(def);
             while (!only.IsMaxLevel) only.LevelUp();
             inv.Weapons.Add(only);
+        }
+
+        IEnumerator Stag()
+        {
+            while (SceneManager.GetActiveScene().name != SceneNames.Menu) yield return null;
+            yield return new WaitForSecondsRealtime(0.5f);
+            SceneManager.LoadScene(SceneNames.Run);
+            while (RunContext.Run == null || RunContext.Run.State != RunState.Playing) yield return null;
+            RunContext.Health.GrantInvulnerability(9999f);
+            WeaponDef bolt = null;
+            foreach (var w in RunContext.Db.weapons) if (w != null && w.id == "thorn_bolt") bolt = w;
+            if (bolt != null) Give(bolt);
+            yield return Walk(Vector2.zero, 5f);
+            // the warning, then its arrival
+            float bossAt = RunContext.Db.spawnTable.bossTime;
+            RunContext.Run.DebugSetClock(bossAt - RunContext.Cfg.bossWarningSeconds + 0.5f);
+            yield return Walk(Vector2.zero, 1.6f, "warning_a", 0.3f);
+            yield return Walk(Vector2.zero, 0.6f, "warning_b", 0.55f);
+            RunContext.Run.DebugSetClock(bossAt - 0.05f);
+            while (RunContext.Enemies.Boss == null) yield return null;
+            yield return Walk(Vector2.zero, 0.12f, "arrive_a", 0.08f);
+            yield return Walk(Vector2.zero, 0.25f, "arrive_b", 0.2f);
+            yield return Walk(Vector2.zero, 0.4f, "arrive_c", 0.35f);
+            yield return Walk(Vector2.zero, 1.0f, "arrive_d", 0.9f);
+            // phase 1: chase, the lane, the charge, spore fans; she circles
+            for (int i = 0; i < 18; i++) yield return Walk(new Vector2(Mathf.Cos(i * 0.5f), Mathf.Sin(i * 0.5f)), 0.3f, $"p1_{i:00}", 0.28f);
+            var boss = RunContext.Enemies.Boss;
+            // phase 2: the break, buds and summons, bursts
+            if (boss != null) boss.Hp = boss.MaxHp * 0.55f;
+            yield return Walk(Vector2.zero, 0.12f, "p2_break_a", 0.06f);
+            yield return Walk(Vector2.zero, 0.3f, "p2_break_b", 0.25f);
+            for (int i = 0; i < 22; i++) yield return Walk(new Vector2(Mathf.Cos(i * 0.45f + 2f), Mathf.Sin(i * 0.45f + 2f)), 0.3f, $"p2_{i:00}", 0.28f);
+            // phase 3: the big break, rings, mines
+            boss = RunContext.Enemies.Boss;
+            if (boss != null) boss.Hp = boss.MaxHp * 0.2f;
+            yield return Walk(Vector2.zero, 0.15f, "p3_break", 0.1f);
+            for (int i = 0; i < 16; i++) yield return Walk(new Vector2(Mathf.Cos(i * 0.5f + 4f), Mathf.Sin(i * 0.5f + 4f)), 0.3f, $"p3_{i:00}", 0.28f);
+            // the rib arena's wall, up close
+            yield return Walk(Vector2.left, 2.2f, "wall", 2.1f);
+            // its death
+            boss = RunContext.Enemies.Boss;
+            if (boss != null) boss.TakeDamage(new DamageInfo { amount = 1e7f });
+            PlayerController.DebugInput = Vector2.zero;
+            yield return Walk(Vector2.zero, 0.1f, "death_a", 0.05f);
+            yield return Walk(Vector2.zero, 0.25f, "death_b", 0.2f);
+            yield return Walk(Vector2.zero, 0.35f, "death_c", 0.3f);
+            yield return Walk(Vector2.zero, 0.5f, "death_d", 0.45f);
+            PlayerController.DebugInput = null;
+            yield return new WaitForSecondsRealtime(0.5f);
+            Application.Quit();
         }
 
         IEnumerator Core()

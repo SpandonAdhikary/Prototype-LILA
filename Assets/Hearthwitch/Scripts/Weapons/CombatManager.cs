@@ -140,6 +140,8 @@ namespace Hearthwitch
             z.Pos = pos; z.Radius = radius; z.Life = z.MaxLife = life; z.TickTimer = 0.25f; z.Damage = tickDamage;
             z.Sr.transform.position = pos;
             z.Sr.transform.localScale = new Vector3(radius * 2f, radius * 2f, 1f);
+            z.Sr.enabled = !StagLooks.On; // StagLooks draws the blast and the toxic pool
+            if (StagLooks.On) StagLooks.Mine(pos, radius, life);
             hazards.Add(z);
         }
 

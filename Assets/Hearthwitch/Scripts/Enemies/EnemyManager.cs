@@ -82,7 +82,11 @@ namespace Hearthwitch
             e.Alive = false;
             Vector2 pos = e.Pos;
             RemoveActive(e);
-            if (drops && CoreLooks.On) CoreLooks.Kill(e, drops);
+            if (CoreLooks.On)
+            {
+                if (e == Boss) StagLooks.Death(e);
+                else if (drops || (RunContext.Run != null && RunContext.Run.BossDefeated)) CoreLooks.Kill(e, drops); // its death cures the rest
+            }
             bool wasBoss = e == Boss;
             if (wasBoss) Boss = null;
             GetPool(e.Def).Release(e);

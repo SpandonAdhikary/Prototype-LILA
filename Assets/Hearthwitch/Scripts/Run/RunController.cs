@@ -155,12 +155,18 @@ namespace Hearthwitch
 
             RunContext.Enemies.CureAllExceptBoss();
             RunContext.Pickups.AttractAll();
-            StartCoroutine(GreenFlash());
+            if (!StagLooks.On) StartCoroutine(GreenFlash());
             RunContext.CameraRig.Shake(0.4f, 0.25f);
 
             var boss = RunContext.Enemies.Boss;
             if (boss != null)
                 boss.Pos = RunContext.ArenaCenter + Vector2.up * Mathf.Clamp(cfg.arenaSize.y * 0.5f - boss.Radius - 1f, 1f, 5f); // on screen
+            if (StagLooks.On)
+            {
+                // it erupts, the rib arena bursts up round her, her gold light answers (instead of the walls and the green flash)
+                StagLooks.Arrive(RunContext.ArenaCenter, cfg.arenaSize * 0.5f, boss != null ? boss.Pos : RunContext.ArenaCenter, RunContext.Player.Position);
+                return;
+            }
 
             // Glowing rectangular wall: four bars on the edges.
             var root = new GameObject("ArenaWall").transform;
@@ -200,6 +206,8 @@ namespace Hearthwitch
             {
                 t += Time.deltaTime; // scaled: holds while paused or picking cards
                 float pulse = 0.5f + 0.5f * Mathf.Sin(t * Mathf.PI * 2f);
+                // StagLooks: the Blight's violet on a heartbeat (no red); otherwise the original red pulse
+                if (StagLooks.On) { float beat = Mathf.Pow(1f - Mathf.Repeat(t, 1f), 2f); tint.color = new Color(0.51f, 0f, 0.61f, 0.06f + 0.12f * beat); text.color = new Color(0.94f, 0.72f, 1f, 0.6f + 0.4f * beat); yield return null; continue; }
                 tint.color = new Color(0.8f, 0.1f, 0.1f, 0.08f + 0.1f * pulse);
                 var c = text.color; c.a = 0.55f + 0.45f * pulse; text.color = c;
                 yield return null;
@@ -225,7 +233,7 @@ namespace Hearthwitch
             Crystals += boss.dropCrystals;
             RunContext.Pickups.AttractAll(); // anything already on the ground flies in during the pause
             RunContext.CameraRig.Shake(0.35f, 0.25f);
-            StartCoroutine(GreenFlash());
+            if (!StagLooks.On) StartCoroutine(GreenFlash());
             StartCoroutine(VictoryAfter(1.5f));
         }
 
@@ -305,6 +313,9 @@ namespace Hearthwitch
 
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
         /// <summary>Art capture: takes the first level-up card so a scripted run never stalls (development builds only).</summary>
+        /// <summary>Art capture: jumps the run clock (to reach the boss quickly).</summary>
+        public void DebugSetClock(float seconds) => Clock = seconds;
+
         public void DebugPickFirstCard()
         {
             if (State == RunState.LevelUp && currentCards != null && currentCards.Count > 0) OnCardPicked(currentCards[0]);

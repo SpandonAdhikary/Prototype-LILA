@@ -164,6 +164,20 @@ namespace Hearthwitch
             }
         }
 
+        static Material after;
+
+        /// <summary>The Stag's charge afterimages: its body as solid Blight violet (Flash A at colour (0,1,0,a)); colour.a fades them.</summary>
+        public static Material Afterimage
+        {
+            get
+            {
+                if (after != null) return after;
+                after = Make("StagAfterimage", Color.white);
+                if (after != null) after.SetColor("_FlashA", new Color32(0x82, 0x00, 0x9C, 0xFF));
+                return after;
+            }
+        }
+
         /// <summary>The horde's material: hits flash Flame White, then Parchment.</summary>
         public static Material Horde => horde != null ? horde : (horde = Make("HordeSprite", new Color32(0xD9, 0xC9, 0xA3, 0xFF)));
     }

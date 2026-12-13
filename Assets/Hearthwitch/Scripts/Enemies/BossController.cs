@@ -22,6 +22,10 @@ namespace Hearthwitch
         float fanTimer, chargeTimer, summonTimer, burstTimer, mineTimer, stateTimer;
         Vector2 chargeDir;
         SpriteRenderer telegraph;
+        // StagLooks: where the next summons' thorn buds are swelling (they climb out there)
+        Vector2[] budAt;
+        bool budding;
+        const float BudTime = 0.8f;
 
         public static BossController Attach(Enemy e)
         {
@@ -41,6 +45,7 @@ namespace Hearthwitch
             bc.summonTimer = e.Def.summonInterval;
             bc.burstTimer = e.Def.summonInterval * 0.5f + e.Def.burstOffset; // between summons
             bc.mineTimer = 0f;
+            bc.budding = false;
             return bc;
         }
 
@@ -79,6 +84,7 @@ namespace Hearthwitch
             {
                 phase = p;
                 RunContext.CameraRig?.Shake(0.3f, 0.2f);
+                if (StagLooks.On) StagLooks.PhaseBreak(enemy, phase);
                 Debug.Log($"Hearthwitch: boss enters phase {phase}.");
             }
             float speedMul = phase >= 3 ? def.phase3SpeedMultiplier : 1f;
@@ -107,6 +113,7 @@ namespace Hearthwitch
                         stateTimer = def.chargeDuration;
                         enemy.ContactDamage = def.chargeDamage;
                         RunContext.CameraRig?.Shake(0.2f, 0.15f);
+                        if (StagLooks.On) StagLooks.Launch(enemy, chargeDir, def.chargeDuration);
                     }
                     break;
 
@@ -122,6 +129,8 @@ namespace Hearthwitch
                     break;
             }
 
+            if (StagLooks.On) StagLooks.Tick(enemy, (int)move, move == Move.Chase ? toPlayer.normalized : chargeDir, stateTimer, phase, dt);
+
             // Spores: a fan in phases 1-2, a full ring in phase 3. Not while winding up a charge.
             fanTimer -= dt;
             if (fanTimer <= 0f && move != Move.Telegraph)
@@ -134,6 +143,18 @@ namespace Hearthwitch
             if (phase >= 2 && def.summonEnemy != null)
             {
                 summonTimer -= dt;
+                // StagLooks: thorn buds swell where they will climb out, for the last 0.8 s before the summons
+                if (StagLooks.On && !budding && summonTimer > 0f && summonTimer <= BudTime)
+                {
+                    budding = true;
+                    if (budAt == null || budAt.Length != def.summonCount) budAt = new Vector2[def.summonCount];
+                    for (int i = 0; i < def.summonCount; i++)
+                    {
+                        float a = (360f / def.summonCount * i) * Mathf.Deg2Rad;
+                        budAt[i] = RunContext.ClampToArena(enemy.Pos + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (def.Radius + 0.6f), 0.3f);
+                        StagLooks.Bud(budAt[i], summonTimer);
+                    }
+                }
                 if (summonTimer <= 0f)
                 {
                     summonTimer = def.summonInterval / speedMul;
@@ -141,8 +162,10 @@ namespace Hearthwitch
                     for (int i = 0; i < def.summonCount; i++)
                     {
                         float a = (360f / def.summonCount * i) * Mathf.Deg2Rad;
-                        RunContext.Enemies.Spawn(def.summonEnemy, enemy.Pos + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (def.Radius + 0.6f), minutes);
+                        Vector2 at = budding && budAt != null && i < budAt.Length ? budAt[i] : enemy.Pos + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (def.Radius + 0.6f);
+                        RunContext.Enemies.Spawn(def.summonEnemy, at, minutes);
                     }
+                    budding = false;
                 }
             }
 
@@ -159,6 +182,7 @@ namespace Hearthwitch
                         float a = (start + 360f * i / def.burstCount) * Mathf.Deg2Rad;
                         RunContext.Combat.FireEnemyShot(enemy.Pos, new Vector2(Mathf.Cos(a), Mathf.Sin(a)), def.burstSpeed, def.shotDamage, def.burstLife);
                     }
+                    if (StagLooks.On) StagLooks.Volley(enemy, toPlayer);
                     RunContext.CameraRig?.Shake(0.12f, 0.08f);
                 }
             }
@@ -194,11 +218,13 @@ namespace Hearthwitch
             chargeDir = toPlayer.sqrMagnitude > 0.0001f ? toPlayer.normalized : Vector2.down;
             ClearTelegraph();
             float length = def.chargeSpeed * speedMul * def.chargeDuration + def.Radius;
-            telegraph = RunContext.Combat.TelegraphLine(pos, chargeDir, length, 0.35f);
+            if (StagLooks.On) StagLooks.Telegraph(enemy, chargeDir, length, stateTimer); // the violet lane
+            else telegraph = RunContext.Combat.TelegraphLine(pos, chargeDir, length, 0.35f);
         }
 
         void FireSpores(Vector2 toPlayer, float arc, int count, bool fullRing)
         {
+            if (StagLooks.On) StagLooks.Volley(enemy, toPlayer);
             float baseAngle = Mathf.Atan2(toPlayer.y, toPlayer.x) * Mathf.Rad2Deg;
             int n = Mathf.Max(1, count);
             for (int i = 0; i < n; i++)

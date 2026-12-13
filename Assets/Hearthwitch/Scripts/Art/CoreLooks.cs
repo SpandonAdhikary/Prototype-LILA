@@ -73,18 +73,19 @@ namespace Hearthwitch
             public readonly List<Vector3> Px = new List<Vector3>(512); // world x, y and key
             public readonly List<bool> Gone = new List<bool>(512);
             public float Age, Dur;
+            public bool Big;
             public Vector2 Hit, Body;
         }
 
-        const int MaxBurns = 40, KeySize = 64;
+        const int MaxBurns = 40, KeySize = 64, BigKeySize = 256;
         static readonly List<Burn> burns = new List<Burn>(MaxBurns);
-        static readonly Stack<Burn> freeBurns = new Stack<Burn>();
+        static readonly Stack<Burn> freeBurns = new Stack<Burn>(), freeBig = new Stack<Burn>();
         static readonly Dictionary<Texture2D, Color32[]> texels = new Dictionary<Texture2D, Color32[]>();
         static Material burnMat;
         static Transform burnRoot;
-        static readonly byte[] keyBytes = new byte[KeySize * KeySize];
+        static readonly byte[] keyBytes = new byte[KeySize * KeySize], bigKeyBytes = new byte[BigKeySize * BigKeySize];
         static readonly int RectId = Shader.PropertyToID("_Rect"), FrontId = Shader.PropertyToID("_Front"), FrameId = Shader.PropertyToID("_Frame"),
-            AgeId = Shader.PropertyToID("_Age"), KeyId = Shader.PropertyToID("_KeyTex");
+            AgeId = Shader.PropertyToID("_Age"), KeyId = Shader.PropertyToID("_KeyTex"), KeySizeId = Shader.PropertyToID("_KeySize");
 
         static Material BurnMat
         {
@@ -153,50 +154,62 @@ namespace Hearthwitch
 
         static void StartBurn(Enemy e, Vector2 hit, Vector2 pos)
         {
-            var s = e.Sr != null ? e.Sr.sprite : null;
-            if (e.Art == null || s == null || burns.Count >= MaxBurns || BurnMat == null) return;
-            var px = Texels(s.texture);
-            var rect = s.textureRect;
-            int rx = Mathf.RoundToInt(rect.x), ry = Mathf.RoundToInt(rect.y), w = Mathf.RoundToInt(rect.width), h = Mathf.RoundToInt(rect.height);
-            if (px == null || w > KeySize || h > KeySize) return;
+            if (e.Art != null) BurnSprite(e.Sr, hit, pos, 0.42f, false);
+        }
 
-            var b = freeBurns.Count > 0 ? freeBurns.Pop() : NewBurn();
+        /// <summary>
+        /// Burns a sprite away from the hit point. The horde reads its pixels (a readable sheet); a big body (the Stag,
+        /// whose sheet stays unreadable) burns its whole rect by distance alone, and throws particles from a sparse sample.
+        /// </summary>
+        public static void BurnSprite(SpriteRenderer src, Vector2 hit, Vector2 pos, float dur, bool big)
+        {
+            var s = src != null ? src.sprite : null;
+            if (s == null || BurnMat == null || (!big && burns.Count >= MaxBurns)) return;
+            var px = Texels(s.texture);
+            if (px == null && !big) return;
+            var rect = s.textureRect;
+            int size = big ? BigKeySize : KeySize;
+            int rx = Mathf.RoundToInt(rect.x), ry = Mathf.RoundToInt(rect.y), w = Mathf.RoundToInt(rect.width), h = Mathf.RoundToInt(rect.height);
+            if (w > size || h > size) return;
+
+            var b = big ? (freeBig.Count > 0 ? freeBig.Pop() : NewBurn(BigKeySize)) : (freeBurns.Count > 0 ? freeBurns.Pop() : NewBurn(KeySize));
             b.Px.Clear(); b.Gone.Clear();
             int tw = s.texture.width;
             Vector2 pivot = s.pivot;
             float maxD = 1f;
-            for (int j = 0; j < h; j++)
-                for (int i = 0; i < w; i++)
-                {
-                    if (px[(ry + j) * tw + rx + i].a < 8) continue;
-                    var wp = pos + new Vector2(i + 0.5f - pivot.x, j + 0.5f - pivot.y) * PxU;
-                    float dd = Mathf.Sqrt(Sq((wp.x - hit.x) * 35f) + Sq((wp.y - hit.y) * 35f * 0.8f));
-                    if (dd > maxD) maxD = dd;
-                    b.Px.Add(new Vector3(wp.x, wp.y, dd));
-                }
-            System.Array.Clear(keyBytes, 0, keyBytes.Length);
-            for (int n = 0; n < KeySize * KeySize; n++) keyBytes[n] = 255;
-            int q = 0;
-            for (int j = 0; j < h; j++)
-                for (int i = 0; i < w; i++)
-                {
-                    if (px[(ry + j) * tw + rx + i].a < 8) continue;
-                    var v = b.Px[q];
-                    float key = v.z / maxD + 0.12f * (Random.value - 0.5f) + 0.08f * (Mathf.PerlinNoise(j * 0.4f, 2.3f) * 2f - 1f);
-                    v.z = key; b.Px[q] = v; b.Gone.Add(false); q++;
-                    keyBytes[j * KeySize + i] = (byte)Mathf.Clamp(Mathf.RoundToInt((key + 0.25f) / 1.5f * 255f), 0, 255);
-                }
-            b.Keys.SetPixelData(keyBytes, 0); b.Keys.Apply(false, false);
+            var bytes = big ? bigKeyBytes : keyBytes;
+            for (int n = 0; n < bytes.Length; n++) bytes[n] = 255;
+            for (int pass = 0; pass < 2; pass++)
+                for (int j = 0; j < h; j++)
+                    for (int i = 0; i < w; i++)
+                    {
+                        bool solid = px != null ? px[(ry + j) * tw + rx + i].a >= 8 : true;
+                        if (!solid) continue;
+                        var wp = pos + new Vector2(i + 0.5f - pivot.x, j + 0.5f - pivot.y) * PxU;
+                        float dd = Mathf.Sqrt(Sq((wp.x - hit.x) * 35f) + Sq((wp.y - hit.y) * 35f * 0.8f));
+                        if (pass == 0) { if (dd > maxD) maxD = dd; continue; }
+                        float key = dd / maxD + 0.12f * (Random.value - 0.5f) + 0.08f * (Mathf.PerlinNoise(j * 0.4f, 2.3f) * 2f - 1f);
+                        bytes[j * size + i] = (byte)Mathf.Clamp(Mathf.RoundToInt((key + 0.25f) / 1.5f * 255f), 0, 255);
+                        // particles: every pixel of a horde body; a sparse sample inside a big body's ellipse
+                        if (px == null)
+                        {
+                            float ex = (i + 0.5f) / w * 2f - 1f, ey = (j + 0.5f) / h * 2f - 1f;
+                            if (ex * ex + ey * ey > 0.8f || Random.value > 0.05f) continue;
+                        }
+                        b.Px.Add(new Vector3(wp.x, wp.y, key)); b.Gone.Add(false);
+                    }
+            b.Keys.SetPixelData(bytes, 0); b.Keys.Apply(false, false);
 
             b.Sr.sprite = s;
             b.Sr.transform.position = pos;
-            b.Sr.sortingOrder = e.Sr.sortingOrder;
-            b.Sr.spriteSortPoint = e.Sr.spriteSortPoint;
+            b.Sr.sortingOrder = src.sortingOrder;
+            b.Sr.spriteSortPoint = src.spriteSortPoint;
             b.Sr.gameObject.SetActive(true);
             b.Sr.GetPropertyBlock(b.Mpb);
             b.Mpb.SetTexture(KeyId, b.Keys);
+            b.Mpb.SetFloat(KeySizeId, size);
             b.Mpb.SetVector(RectId, new Vector4(rx, ry, w, h));
-            b.Age = 0f; b.Dur = 0.42f; b.Hit = hit; b.Body = pos + Px2(0f, -10f);
+            b.Age = 0f; b.Dur = dur; b.Big = big; b.Hit = hit; b.Body = pos + Px2(0f, big ? -40f : -10f);
             Front(b);
             burns.Add(b);
             BurnRunner.Ensure();
@@ -205,16 +218,16 @@ namespace Hearthwitch
         static float Sq(float x) => x * x;
 
         /// <summary>The run's objects are gone (scene change): forget the pooled burns.</summary>
-        internal static void Reset() { burns.Clear(); freeBurns.Clear(); burnRoot = null; }
+        internal static void Reset() { burns.Clear(); freeBurns.Clear(); freeBig.Clear(); burnRoot = null; }
 
-        static Burn NewBurn()
+        static Burn NewBurn(int size)
         {
             if (burnRoot == null) burnRoot = new GameObject("Burns").transform;
             var b = new Burn { Mpb = new MaterialPropertyBlock() };
             b.Sr = new GameObject("burn").AddComponent<SpriteRenderer>();
             b.Sr.transform.SetParent(burnRoot, false);
             b.Sr.sharedMaterial = BurnMat;
-            b.Keys = new Texture2D(KeySize, KeySize, TextureFormat.R8, false, true) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            b.Keys = new Texture2D(size, size, TextureFormat.R8, false, true) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
             b.GlowHit = MakeGlow(b.Sr.transform.parent);
             b.GlowBody = MakeGlow(b.Sr.transform.parent);
             return b;
@@ -240,8 +253,9 @@ namespace Hearthwitch
             b.Sr.SetPropertyBlock(b.Mpb);
             // the wound glows while it burns
             float k = f > -0.02f && f < 1.05f ? 1f - Mathf.SmoothStep(0f, 1f, (f - 0.9f) / 0.15f) : 0f;
-            SetGlow(b.GlowHit, b.Hit, 30f, Hearth[4], 0.26f * k);
-            SetGlow(b.GlowBody, b.Body, 18f, Hearth[5], 0.16f * k);
+            float gs = b.Big ? 3f : 1f;
+            SetGlow(b.GlowHit, b.Hit, 30f * gs, Hearth[4], 0.26f * k);
+            SetGlow(b.GlowBody, b.Body, 18f * gs, Hearth[5], 0.16f * k);
             return f;
         }
 
@@ -278,7 +292,7 @@ namespace Hearthwitch
                 if (b.Age >= b.Dur + 0.4f)
                 {
                     b.Sr.gameObject.SetActive(false); b.GlowHit.gameObject.SetActive(false); b.GlowBody.gameObject.SetActive(false);
-                    burns.RemoveAt(n); freeBurns.Push(b);
+                    burns.RemoveAt(n); (b.Big ? freeBig : freeBurns).Push(b);
                 }
             }
         }
@@ -335,7 +349,7 @@ namespace Hearthwitch
     {
         static BurnRunner inst;
         SpriteRenderer pool, lanternWide, lanternCore;
-        float gut, swell;
+        float gut, swell, lastLevelFx = -9f;
 
         public static void Ensure()
         {
@@ -382,6 +396,9 @@ namespace Hearthwitch
         void LevelUp(int level)
         {
             if (!CoreLooks.On || RunContext.Player == null) return;
+            // many level-ups at once (a flood of gems) play one flare, not a stack of them
+            if (Time.unscaledTime - lastLevelFx < 0.35f) return;
+            lastLevelFx = Time.unscaledTime;
             // a gold pillar rises from her, a white-hot gold ring runs out along the floor, stars spiral up (plays under the cards)
             Vector2 w = RunContext.Player.Position;
             FxShots.Get().Play(Clip("fx_core", "levelRing"), 0, w, 1f, Sorting.Ground + 2, unscaled: true);
