@@ -10,6 +10,7 @@ namespace Hearthwitch
     /// Development builds only: a scripted run that screenshots the character art.
     /// Start the player with: --art-capture &lt;dir&gt; [--art-look nohat] [--art-powers]
     /// With --art-powers it instead gives her each power alone at max level, then its evolution, and screenshots them.
+    /// With --art-core it screenshots the core loop: hits and kill burns, pickups, her light guttering, a spore, healing, level-up.
     /// It walks her right, stops (settle, idle), lets the horde close in, calls the Stag in early,
     /// circles while it chases and charges, then quits. Level-up cards are taken automatically.
     /// </summary>
@@ -24,12 +25,13 @@ namespace Hearthwitch
         static void Boot()
         {
             var args = System.Environment.GetCommandLineArgs();
-            string d = null; bool noHat = false, pw = false;
+            string d = null; bool noHat = false, pw = false, core = false;
             for (int i = 0; i < args.Length; i++)
             {
                 if (args[i] == "--art-capture" && i + 1 < args.Length) d = args[i + 1];
                 if (args[i] == "--art-look" && i + 1 < args.Length) noHat = args[i + 1] == "nohat";
                 if (args[i] == "--art-powers") pw = true;
+                if (args[i] == "--art-core") core = true;
             }
             if (d == null) return;
             Directory.CreateDirectory(d);
@@ -37,10 +39,10 @@ namespace Hearthwitch
             DontDestroyOnLoad(go);
             var c = go.AddComponent<ArtCapture>();
             c.dir = d;
-            c.powers = pw;
+            c.powers = pw || core;
             var db = GameServices.Instance != null ? GameServices.Instance.Database : null;
             if (db != null && db.balance != null) db.balance.witchLook = noHat ? WitchLook.NoHat : WitchLook.Hat;
-            c.StartCoroutine(pw ? c.Powers() : c.Script());
+            c.StartCoroutine(core ? c.Core() : pw ? c.Powers() : c.Script());
         }
 
         void Update()
@@ -82,6 +84,47 @@ namespace Hearthwitch
             only = Weapon.Create(def);
             while (!only.IsMaxLevel) only.LevelUp();
             inv.Weapons.Add(only);
+        }
+
+        IEnumerator Core()
+        {
+            while (SceneManager.GetActiveScene().name != SceneNames.Menu) yield return null;
+            yield return new WaitForSecondsRealtime(0.5f);
+            SceneManager.LoadScene(SceneNames.Run);
+            while (RunContext.Run == null || RunContext.Run.State != RunState.Playing) yield return null;
+            yield return Walk(Vector2.zero, 7f);
+            WeaponDef bolt = null;
+            foreach (var w in RunContext.Db.weapons) if (w != null && w.id == "thorn_bolt") bolt = w;
+            if (bolt != null) Give(bolt);
+            // the pickups lineup, below her
+            Vector2 at = RunContext.Player.Position;
+            var kinds = new[] { PickupType.Herb, PickupType.Mushroom, PickupType.Crystal, PickupType.Honey };
+            for (int i = 0; i < kinds.Length; i++) RunContext.Pickups.Spawn(kinds[i], at + new Vector2(-1.8f + i * 1.2f, -2.4f), 1);
+            for (int i = 0; i < 3; i++) RunContext.Pickups.SpawnGem(at + new Vector2(-1.2f + i * 1.2f, -3.2f), new[] { 1, 3, 6 }[i]);
+            yield return Walk(Vector2.zero, 0.5f, "pickups", 0.45f);
+            // hits, sparks and kill burns, in quick succession
+            for (int i = 0; i < 10; i++) yield return Walk(Vector2.zero, 0.27f, $"fight_{i}", 0.25f);
+            // her light gutters when she is hit
+            RunContext.Health.TakeDamage(5f);
+            yield return Walk(Vector2.zero, 0.4f, "gutter", 0.12f);
+            RunContext.Health.GrantInvulnerability(9999f);
+            // a Spitter's spore flying in
+            at = RunContext.Player.Position;
+            RunContext.Combat.FireEnemyShot(at + new Vector2(3.5f, 1.2f), new Vector2(-3.5f, -1.2f), 3f, 0f, 3f);
+            yield return Walk(Vector2.zero, 0.5f, "spore", 0.4f);
+            yield return Walk(Vector2.zero, 0.8f, "spore_hit", 0.75f);
+            // honey: the pool swells, gold sparks rise
+            RunContext.Pickups.Spawn(PickupType.Honey, RunContext.Player.Position + new Vector2(0.4f, 0f), 1);
+            yield return Walk(Vector2.zero, 0.7f, "heal", 0.3f);
+            // level-up: pillar, floor ring, stars (cards are auto-picked)
+            RunContext.XP.Add(RunContext.XP.ToNext - RunContext.XP.Xp);
+            yield return Walk(Vector2.zero, 1.2f, "levelup_a", 0.15f);
+            RunContext.XP.Add(RunContext.XP.ToNext - RunContext.XP.Xp);
+            yield return Walk(Vector2.zero, 1.2f, "levelup_b", 0.45f);
+            for (int i = 0; i < 6; i++) yield return Walk(new Vector2(0.6f, 0.3f), 0.4f, $"kite_{i}", 0.38f);
+            PlayerController.DebugInput = null;
+            yield return new WaitForSecondsRealtime(0.5f);
+            Application.Quit();
         }
 
         IEnumerator Powers()

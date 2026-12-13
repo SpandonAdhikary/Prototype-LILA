@@ -413,6 +413,7 @@ namespace Hearthwitch
             UIKit.Place((RectTransform)pause.transform, 70, 110, 96, 96);
             levelUpUI = LevelUpUI.Create(HudColumn);
             RunContext.Fx = FxManager.Create(HudColumn, RunContext.CameraRig.Cam);
+            BurnRunner.Ensure(); // the core-loop feel: burns, her light pool, healing and level-up
             pauseUI = PauseUI.Create(HudColumn, Resume, () => { RunConfig.openVillageOnMenu = true; SceneManager.LoadScene(SceneNames.Menu); }); // quit to the village
         }
 

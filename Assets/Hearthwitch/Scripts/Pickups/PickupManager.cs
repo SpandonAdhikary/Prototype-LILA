@@ -18,6 +18,10 @@ namespace Hearthwitch
             public bool Attracted;
             public float Speed;
             public Vector2 Pos;
+            // CoreLooks: the baked sprite's light, which clip, and the drop hop (px above the floor)
+            public SpriteRenderer Glow;
+            public PowerArt.FxClip Clip;
+            public float Z, Vz;
         }
 
         static readonly Color GemColor = new Color32(0x4F, 0xA3, 0xFF, 0xFF);
@@ -93,7 +97,14 @@ namespace Hearthwitch
             var k = GetPool(type).Get();
             k.Value = value; k.Attracted = false; k.Speed = 0f; k.Pos = pos;
             k.Sr.transform.position = pos;
-            if (type == PickupType.Gem) SetGemSize(k);
+            if (CoreLooks.On)
+            {
+                if (k.Glow == null) k.Glow = PowerArt.Dress(k.Sr); else PowerArt.Redress(k.Sr, k.Glow);
+                k.Sr.sortingOrder = Sorting.Pickups; k.Glow.sortingOrder = Sorting.Pickups + 1;
+                k.Clip = CoreLooks.PickupClip(type, value);
+                k.Z = 0f; k.Vz = 50f; // dropped with a little hop
+            }
+            else if (type == PickupType.Gem) SetGemSize(k);
             active.Add(k);
             return k;
         }
@@ -155,6 +166,23 @@ namespace Hearthwitch
                 float dist = Mathf.Sqrt(d2);
                 k.Pos += to / dist * Mathf.Min(step, dist);
                 k.Sr.transform.position = k.Pos;
+            }
+            if (CoreLooks.On) DrawArt(dt);
+        }
+
+        /// <summary>The baked pickups: the drop hop (gravity 500 px/s^2, bounce 0.35), the bob, the glint.</summary>
+        void DrawArt(float dt)
+        {
+            for (int i = 0; i < active.Count; i++)
+            {
+                var k = active[i];
+                if (k.Glow == null) continue;
+                if (k.Vz != 0f || k.Z > 0f)
+                {
+                    k.Vz -= 500f * dt; k.Z += k.Vz * dt;
+                    if (k.Z <= 0f) { k.Z = 0f; k.Vz = -k.Vz * 0.35f; if (k.Vz < 12f) k.Vz = 0f; }
+                }
+                CoreLooks.Pickup(k.Sr, k.Glow, k.Clip, k.Type == PickupType.Gem, k.Pos, k.Z);
             }
         }
 

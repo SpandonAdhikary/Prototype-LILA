@@ -94,7 +94,8 @@ namespace Hearthwitch
         {
             public SpriteRenderer Sr;
             public Vector2 Pos, Vel;
-            public float Damage, Life;
+            public float Damage, Life, Age;
+            public SpriteRenderer Glow;
         }
 
         static readonly Color ShotColor = new Color32(0xB3, 0xE0, 0x4A, 0xFF);
@@ -109,6 +110,9 @@ namespace Hearthwitch
                     s => s.Sr.gameObject.SetActive(true), s => s.Sr.gameObject.SetActive(false));
             var shot = shotPool.Get();
             shot.Sr.sprite = ShapeLibrary.GetOutlined(ShapeType.Circle);
+            shot.Age = 0f;
+            if (CoreLooks.On) { if (shot.Glow == null) shot.Glow = PowerArt.Dress(shot.Sr); else PowerArt.Redress(shot.Sr, shot.Glow); }
+            else if (shot.Glow != null) { PowerArt.Undress(shot.Sr, shot.Glow); shot.Glow = null; }
             shot.Pos = from; shot.Vel = dir.normalized * speed; shot.Damage = damage; shot.Life = life;
             shot.Sr.transform.position = from;
             shots.Add(shot);
@@ -182,8 +186,10 @@ namespace Hearthwitch
                 s.Life -= dt;
                 s.Pos += s.Vel * dt;
                 s.Sr.transform.position = s.Pos;
+                s.Age += dt;
+                if (s.Glow != null) CoreLooks.Spore(s.Sr, s.Glow, s.Pos, s.Age, dt);
                 bool hit = (s.Pos - player).sqrMagnitude < reach * reach;
-                if (hit) RunContext.Health.TakeDamage(s.Damage);
+                if (hit) { RunContext.Health.TakeDamage(s.Damage); if (s.Glow != null) CoreLooks.SporeHit(s.Pos); }
                 if (hit || s.Life <= 0f) { RemoveAt(shots, i); shotPool.Release(s); }
             }
         }

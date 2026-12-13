@@ -73,7 +73,7 @@ namespace Hearthwitch
 
         void OnLevelUp(int level)
         {
-            if (RunContext.Player != null) Sparkle(RunContext.Player.Position, UIKit.Gold);
+            if (RunContext.Player != null && !CoreLooks.On) Sparkle(RunContext.Player.Position, UIKit.Gold);
         }
 
         /// <summary>A burst of small sparks flying out from a point.</summary>

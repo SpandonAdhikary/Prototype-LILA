@@ -81,6 +81,8 @@ namespace Hearthwitch
         public WitchLook witchLook = WitchLook.Hat;
         [Tooltip("Draw her powers with the approved art (Resources/Characters/fx_*). Off: the placeholder shapes.")]
         public bool usePowerArt = true;
+        [Tooltip("Draw the core loop with the approved art (Resources/Characters/fx_core): hit sparks, kill burns, gems and pickups, spores, her light pool, healing, level-up. Off: the placeholder shapes.")]
+        public bool useCoreFx = true;
         public bool damageNumbers = true;
         public float shakeSeconds = 0.2f, shakeStrength = 0.15f;
     }

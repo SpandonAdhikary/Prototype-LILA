@@ -348,7 +348,7 @@ namespace Hearthwitch
     /// <summary>One-shot sprite animations (the cast flare, gas bursts, claw rakes): play once at the clip's fps, then vanish.</summary>
     public class FxShots : MonoBehaviour
     {
-        class Shot { public SpriteRenderer Body, Glow; public PowerArt.FxClip C; public int Dir; public float Age; }
+        class Shot { public SpriteRenderer Body, Glow; public PowerArt.FxClip C; public int Dir; public float Age; public bool Unscaled; public float Alpha = 1f; }
         static FxShots inst;
         readonly List<Shot> live = new List<Shot>(32);
         readonly Stack<Shot> free = new Stack<Shot>(32);
@@ -360,7 +360,7 @@ namespace Hearthwitch
         }
         void OnDestroy() { if (inst == this) inst = null; }
 
-        public void Play(PowerArt.FxClip c, int dir, Vector2 at, float scale, int order, bool sortByPivot = false)
+        public void Play(PowerArt.FxClip c, int dir, Vector2 at, float scale, int order, bool sortByPivot = false, bool unscaled = false, float alpha = 1f)
         {
             if (c == null || !c.Ok) return;
             Shot s;
@@ -371,27 +371,28 @@ namespace Hearthwitch
                 s.Body.transform.SetParent(transform, false);
                 s.Glow = PowerArt.Dress(s.Body);
             }
-            s.C = c; s.Dir = dir; s.Age = 0f;
+            s.C = c; s.Dir = dir; s.Age = 0f; s.Unscaled = unscaled; s.Alpha = alpha;
             s.Body.gameObject.SetActive(true);
             s.Body.sortingOrder = order; s.Glow.sortingOrder = order + 1;
             s.Body.spriteSortPoint = sortByPivot ? SpriteSortPoint.Pivot : SpriteSortPoint.Center;
             s.Body.transform.position = at;
             s.Body.transform.localScale = new Vector3(scale, scale, 1f);
-            PowerArt.Show(s.Body, s.Glow, c, dir, 0);
+            PowerArt.Show(s.Body, s.Glow, c, dir, 0, alpha);
             live.Add(s);
         }
 
         void Update()
         {
-            float dt = Time.deltaTime;
-            if (dt <= 0f) return;
+            float dtS = Time.deltaTime, dtU = Time.unscaledDeltaTime;
             for (int i = live.Count - 1; i >= 0; i--)
             {
                 var s = live[i];
+                float dt = s.Unscaled ? dtU : dtS;
+                if (dt <= 0f) continue;
                 s.Age += dt;
                 int f = Mathf.FloorToInt(s.Age * s.C.Fps);
                 if (f >= s.C.Count) { s.Body.gameObject.SetActive(false); free.Push(s); live[i] = live[live.Count - 1]; live.RemoveAt(live.Count - 1); continue; }
-                PowerArt.Show(s.Body, s.Glow, s.C, s.Dir, f);
+                PowerArt.Show(s.Body, s.Glow, s.C, s.Dir, f, s.Alpha);
             }
         }
     }

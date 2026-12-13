@@ -32,6 +32,8 @@ namespace Hearthwitch
         public float ShotTimer;     // ranged enemies: time to next shot
         // character art (EnemyArt): null keeps the placeholder shape
         public CharacterSheet Art;
+        /// <summary>The direction of the last hit (her attack's travel), for where sparks fly and the burn starts.</summary>
+        public Vector2 LastHitDir;
         public SpriteRenderer Shell; // PowerArt: the frost crystal over a frozen enemy
         public float ShellAge;
         public int Clip = -1, HotClip = -1, Face = 1, Dir;
@@ -75,12 +77,15 @@ namespace Hearthwitch
         {
             if (!Alive || info.amount <= 0f) return;
             Hp -= info.amount;
+            LastHitDir = info.knockbackDir.sqrMagnitude > 0.0001f ? info.knockbackDir.normalized
+                : RunContext.Player != null ? (Pos - RunContext.Player.Position).normalized : Vector2.right;
             // Flash white at most every 0.25 s, so constant hits (aura, clouds) don't keep it white.
             if (Time.time - lastFlashAt >= 0.25f)
             {
                 lastFlashAt = Time.time;
                 Flash = RunContext.Cfg.hitFlashSeconds;
                 Sr.color = Art != null ? SpriteFx.FlashA : Color.white;
+                if (CoreLooks.On) CoreLooks.Hit(this, LastHitDir);
             }
             if (info.knockback > 0f && Def.knockbackResist < 1f)
                 Knock += info.knockbackDir.normalized * (info.knockback / 0.05f) * (1f - Def.knockbackResist);

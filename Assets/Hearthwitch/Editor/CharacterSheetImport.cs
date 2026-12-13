@@ -22,7 +22,7 @@ namespace Hearthwitch.EditorTools
             ti.alphaSource = TextureImporterAlphaSource.FromInput;
             ti.alphaIsTransparency = false;
             ti.sRGBTexture = true;
-            ti.isReadable = false;
+            ti.isReadable = assetPath.EndsWith("/horde.png"); // the kill burn reads the horde's pixels (CoreLooks)
             ti.maxTextureSize = 2048;
             ti.textureCompression = TextureImporterCompression.Uncompressed;
             foreach (var platform in new[] { "WebGL", "Standalone", "Android", "iPhone" })
