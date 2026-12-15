@@ -12,7 +12,7 @@ namespace Hearthwitch
     /// Iron Char panels with a light border, scorched parchment cards, Hearth Gold main buttons, Flame White text,
     /// pixel fonts (hw_body, and hw_display for bold text) at whole multiples of their pixel size, no red anywhere.
     /// </summary>
-    public static class UIKit
+    public static partial class UIKit
     {
         // the UI palette (art bible section 4)
         public static readonly Color IronChar = new Color32(0x1A, 0x1A, 0x1E, 0xFF);
@@ -72,7 +72,8 @@ namespace Hearthwitch
         {
             if (f == null || f.dynamic || f.fontSize <= 0) return size;
             int em = f.fontSize;
-            return Mathf.Max(em * 3, Mathf.RoundToInt(size / (float)em) * em);
+            // at least 4x the em: 36 for body text, 40 for display text (smaller is unreadable on a phone)
+            return Mathf.Max(em * 4, Mathf.RoundToInt(size / (float)em) * em);
         }
 
         /// <summary>One glyph pixel of this text, in reference units (for outlines that stay pixel-sized).</summary>
@@ -198,8 +199,10 @@ namespace Hearthwitch
             if (onClick != null) b.onClick.AddListener(onClick);
             var t = Text(img.transform, label, fontSize, style == Frame.Gold ? Ink : style == Frame.Danger ? Warning : FlameWhite, TextAnchor.MiddleCenter, FontStyle.Bold);
             Stretch(t.rectTransform, 16, 16, 0, 0);
+            Raise(img, 2);
             img.gameObject.AddComponent<FocusRim>();
             img.gameObject.AddComponent<DimLabelWhenDisabled>();
+            img.gameObject.AddComponent<ButtonFeel>();
             return b;
         }
 
@@ -237,6 +240,20 @@ namespace Hearthwitch
             Slot,
             /// <summary>Evolution cards: parchment in a white-hot frame.</summary>
             Evo,
+            /// <summary>Menu sheets: forged double gold border, corner rivets, inner shadow (UIKitDeco).</summary>
+            Ornate,
+            /// <summary>Warning sheets: the forged frame in Blight violet.</summary>
+            OrnateDanger,
+            /// <summary>The forged frame in witch teal (new things, the witch's own).</summary>
+            OrnateTeal,
+            /// <summary>Header plaques: bronze with gold rims.</summary>
+            Plaque,
+            /// <summary>A filled slot: dark well with a gold rim.</summary>
+            SlotGold,
+            /// <summary>A filled slot with a teal rim (passives, new).</summary>
+            SlotTeal,
+            /// <summary>Cards for new items: parchment in an iron frame with a teal edge.</summary>
+            ParchmentNew,
         }
 
         static readonly Dictionary<Frame, Sprite> frames = new Dictionary<Frame, Sprite>();
@@ -245,7 +262,7 @@ namespace Hearthwitch
         public static Image Framed(Image img, Frame f)
         {
             img.sprite = FrameSprite(f);
-            img.type = f == Frame.Parchment || f == Frame.Evo ? UnityEngine.UI.Image.Type.Tiled : UnityEngine.UI.Image.Type.Sliced;
+            img.type = f == Frame.Parchment || f == Frame.Evo || f == Frame.ParchmentNew ? UnityEngine.UI.Image.Type.Tiled : UnityEngine.UI.Image.Type.Sliced;
             img.pixelsPerUnitMultiplier = 1f;
             img.color = Color.white;
             return img;
@@ -260,6 +277,7 @@ namespace Hearthwitch
         public static Sprite FrameSprite(Frame f)
         {
             if (frames.TryGetValue(f, out var s) && s != null) return s;
+            if (IsDeco(f)) { s = DecoFrameSprite(f); frames[f] = s; return s; }
             bool parch = f == Frame.Parchment || f == Frame.Evo;
             int n = parch ? 32 : 16, b = parch ? 8 : 5, cut = f == Frame.Bar || f == Frame.Slot ? 1 : 2;
             var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "Frame_" + f };

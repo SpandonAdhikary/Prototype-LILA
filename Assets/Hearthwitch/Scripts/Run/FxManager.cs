@@ -5,14 +5,17 @@ using UnityEngine.UI;
 namespace Hearthwitch
 {
     /// <summary>
-    /// Game feel (GDD section 9): damage numbers that float up for 0.6 s (capped so a huge swarm stays
-    /// readable and cheap; toggled by BalanceConfig.damageNumbers) and sparkle bursts on the witch for
+    /// Game feel (GDD section 9): damage numbers that pop in at 1.3x, settle to 1x in 0.08 s, then float up
+    /// and fade by 0.6 s (pooled and capped so a huge swarm stays readable and cheap; toggled by
+    /// BalanceConfig.damageNumbers) and sparkle bursts on the witch for
     /// level-ups and victory. Uses unscaled time so effects still play while the game is paused.
     /// </summary>
     public class FxManager : MonoBehaviour
     {
         const int MaxNumbers = 60;
-        const float NumberLife = 0.6f, NumberRise = 70f;
+        const float NumberLife = 0.6f, NumberRise = 70f, NumberPop = 0.08f, NumberPopScale = 1.3f;
+        const int CachedNumbers = 1000;
+        static readonly string[] numberText = new string[CachedNumbers]; // each value's string is made once
         const int SparkCount = 12;
         const float SparkLife = 0.55f, SparkDistance = 1.6f;
 
@@ -55,11 +58,24 @@ namespace Hearthwitch
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(layer, screen, null, out var local)) return;
             var n = freeNumbers.Count > 0 ? freeNumbers.Pop() : MakeNumber();
             n.Text.gameObject.SetActive(true);
-            n.Text.text = Mathf.Max(1, Mathf.RoundToInt(amount)).ToString();
+            n.Text.text = NumberText(Mathf.Max(1, Mathf.RoundToInt(amount)));
             n.Age = 0f;
-            n.Start = local + new Vector2(Random.Range(-14f, 14f), 20f);
-            n.Rt.anchoredPosition = n.Start;
+            var start = local + new Vector2(Random.Range(-14f, 14f), 20f);
+            start.x = Mathf.Round(start.x / UIKit.Px) * UIKit.Px;
+            start.y = Mathf.Round(start.y / UIKit.Px) * UIKit.Px;
+            n.Start = start;
+            n.Rt.anchoredPosition = start;
+            n.Rt.localScale = new Vector3(NumberPopScale, NumberPopScale, 1f);
+            var col = n.Text.color; col.a = 1f; n.Text.color = col;
             numbers.Add(n);
+        }
+
+        static string NumberText(int v)
+        {
+            if (v >= CachedNumbers) return v.ToString();
+            var s = numberText[v];
+            if (s == null) { s = v.ToString(); numberText[v] = s; }
+            return s;
         }
 
         Number MakeNumber()
@@ -102,8 +118,21 @@ namespace Hearthwitch
                 var n = numbers[i];
                 n.Age += dt;
                 float k = n.Age / NumberLife;
-                n.Rt.anchoredPosition = n.Start + Vector2.up * (NumberRise * k);
-                var c = n.Text.color; c.a = 1f - k * k; n.Text.color = c;
+                if (n.Age < NumberPop)
+                {
+                    // the pop: 1.3x settling to 1x, held in place
+                    float sc = Mathf.Lerp(NumberPopScale, 1f, n.Age / NumberPop);
+                    n.Rt.localScale = new Vector3(sc, sc, 1f);
+                }
+                else
+                {
+                    if (n.Rt.localScale.x != 1f) n.Rt.localScale = Vector3.one;
+                    // then it rises (easing out, on whole UI pixels) and fades
+                    float r = Mathf.Clamp01((n.Age - NumberPop) / (NumberLife - NumberPop));
+                    float rise = Mathf.Round(NumberRise * (1f - (1f - r) * (1f - r)) / UIKit.Px) * UIKit.Px;
+                    n.Rt.anchoredPosition = new Vector2(n.Start.x, n.Start.y + rise);
+                    var c = n.Text.color; c.a = 1f - r * r; n.Text.color = c;
+                }
                 if (k >= 1f)
                 {
                     n.Text.gameObject.SetActive(false);

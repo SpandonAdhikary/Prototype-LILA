@@ -391,7 +391,8 @@ namespace Hearthwitch
             }
 
             // World HP bar: 0.9 u wide, under the witch, not part of the flipped visual. Witch Teal in four
-            // segments on Iron Char with a light border (the art bible's combat HUD).
+            // segments on Iron Char with a light border (the art bible's combat HUD), a bone "damage chip" behind
+            // the fill that lags each hit, and a Teal / Flame White blink below 30% (HpBarChip; never red).
             float barY = -cfg.witchSize * 0.5f - 0.18f;
             var barRim = ShapeLibrary.MakeSprite("HPRim", ShapeType.Square, new Color32(0xC8, 0xBC, 0xA0, 0xE6), 1f, Sorting.Overhead - 1, root.transform);
             barRim.transform.localPosition = new Vector3(0f, barY, 0f);
@@ -399,15 +400,19 @@ namespace Hearthwitch
             var barBg = ShapeLibrary.MakeSprite("HPBack", ShapeType.Square, UIKit.IronChar, 1f, Sorting.Overhead, root.transform);
             barBg.transform.localPosition = new Vector3(0f, barY, 0f);
             barBg.transform.localScale = new Vector3(0.96f, 0.14f, 1f);
-            var barFill = ShapeLibrary.MakeSprite("HPFill", ShapeType.Square, UIKit.WitchTeal, 1f, Sorting.Overhead + 1, root.transform);
+            var barChip = ShapeLibrary.MakeSprite("HPChip", ShapeType.Square, UIKit.ParchmentColor, 1f, Sorting.Overhead + 1, root.transform);
+            barChip.transform.localPosition = new Vector3(0f, barY, 0f);
+            barChip.transform.localScale = new Vector3(0.9f, 0.09f, 1f);
+            var barFill = ShapeLibrary.MakeSprite("HPFill", ShapeType.Square, UIKit.WitchTeal, 1f, Sorting.Overhead + 2, root.transform);
             barFill.transform.localPosition = new Vector3(0f, barY, 0f);
             barFill.transform.localScale = new Vector3(0.9f, 0.09f, 1f);
             for (int i = 1; i < 4; i++)
             {
-                var tick = ShapeLibrary.MakeSprite("HPTick", ShapeType.Square, UIKit.IronChar, 1f, Sorting.Overhead + 2, root.transform);
+                var tick = ShapeLibrary.MakeSprite("HPTick", ShapeType.Square, UIKit.IronChar, 1f, Sorting.Overhead + 3, root.transform);
                 tick.transform.localPosition = new Vector3(-0.45f + 0.225f * i, barY, 0f);
                 tick.transform.localScale = new Vector3(0.03f, 0.09f, 1f);
             }
+            barChip.gameObject.AddComponent<HpBarChip>().Init(barFill, barChip);
 
             var controller = root.AddComponent<PlayerController>();
             controller.Init(visual);
@@ -430,9 +435,10 @@ namespace Hearthwitch
             VirtualJoystick.Create(HudColumn);
 
             Hud = HUDController.Create(HudColumn);
-            // Pause button, top-left, 96 px. It sits above the joystick so it takes touches first.
-            var pause = UIKit.Button(HudColumn, "II", UIKit.Secondary, Pause, 40);
-            UIKit.Place((RectTransform)pause.transform, 70, 110, 96, 96);
+            // Pause button: a small iron button, 120 units (the touch-target floor), top-left on the HUD band.
+            // It sits above the joystick so it takes touches first.
+            var pause = UIKit.Button(HudColumn, "II", UIKit.Secondary, Pause, 50);
+            UIKit.Place((RectTransform)pause.transform, 76, 108, 120, 120);
             levelUpUI = LevelUpUI.Create(HudColumn);
             RunContext.Fx = FxManager.Create(HudColumn, RunContext.CameraRig.Cam);
             BurnRunner.Ensure(); // the core-loop feel: burns, her light pool, healing and level-up
@@ -462,5 +468,52 @@ namespace Hearthwitch
         void OnApplicationFocus(bool focus) { if (!focus) Pause(); }
         void OnApplicationPause(bool paused) { if (paused) Pause(); }
 
+    }
+
+    /// <summary>
+    /// The witch's overhead HP bar feel: a bone "damage chip" behind the Witch Teal fill keeps the lost HP for
+    /// 0.35 s after the last hit, then catches up; below 30% HP the fill blinks Witch Teal / Flame White at 2 Hz
+    /// (never red). Reads the fill's scale, which PlayerHealth sets (0.9 u at full).
+    /// </summary>
+    public class HpBarChip : MonoBehaviour
+    {
+        const float FullWidth = 0.9f, Hold = 0.35f, CatchUp = 1.5f, LowHp = 0.3f;
+        SpriteRenderer fill, chip;
+        float shown = 1f, last = 1f, holdUntil, drawn = -1f;
+        bool white;
+
+        public void Init(SpriteRenderer hpFill, SpriteRenderer hpChip)
+        {
+            fill = hpFill;
+            chip = hpChip;
+            Draw();
+        }
+
+        void LateUpdate()
+        {
+            if (fill == null || chip == null) return;
+            float now = Time.unscaledTime;
+            float f = Mathf.Clamp01(fill.transform.localScale.x / FullWidth);
+            if (f < last - 0.0001f) holdUntil = now + Hold; // each hit resets the hold
+            last = f;
+            if (f >= shown) shown = f;
+            else if (now >= holdUntil) shown = Mathf.MoveTowards(shown, f, CatchUp * Time.unscaledDeltaTime);
+            Draw();
+            bool blink = f > 0f && f < LowHp && Mathf.Repeat(now, 0.5f) >= 0.25f;
+            if (blink != white)
+            {
+                white = blink;
+                fill.color = blink ? UIKit.FlameWhite : UIKit.WitchTeal;
+            }
+        }
+
+        void Draw()
+        {
+            if (Mathf.Approximately(shown, drawn)) return;
+            drawn = shown;
+            var t = chip.transform;
+            t.localScale = new Vector3(FullWidth * shown, t.localScale.y, 1f);
+            t.localPosition = new Vector3(-FullWidth * 0.5f + FullWidth * 0.5f * shown, t.localPosition.y, 0f);
+        }
     }
 }

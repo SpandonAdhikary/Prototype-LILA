@@ -107,7 +107,7 @@ namespace Hearthwitch
             var meta = GameServices.Instance.Meta;
             var db = GameServices.Instance.Database;
             meta.AutoSave = false;
-            yield return new WaitForSecondsRealtime(1.2f);
+            yield return new WaitForSecondsRealtime(1.8f);
             yield return Shot("title");
             var v = FindFirstObjectByType<VillageWorld>();
             var menu = FindFirstObjectByType<MenuController>();
@@ -130,15 +130,15 @@ namespace Hearthwitch
             }
             v.DebugGoTo(new Vector2(0f, -3.2f));
             v.PlayIntro();
-            yield return new WaitForSeconds(0.4f);
+            yield return new WaitForSeconds(0.8f);
             yield return Shot("intro");
             v.SetControls(false); v.SetControls(true);
             typeof(MenuController).GetMethod("OpenCauldron", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(menu, null);
-            yield return new WaitForSeconds(0.4f);
+            yield return new WaitForSeconds(0.9f);
             yield return Shot("cauldron_pre");
             Click("Button_Brew");
             while (v.Brewing) yield return null;
-            yield return new WaitForSecondsRealtime(1.8f);
+            yield return new WaitForSecondsRealtime(2.2f);
             yield return Shot("cauldron_result");
             Click("Button_Village");
             yield return new WaitForSeconds(0.4f);
@@ -151,7 +151,7 @@ namespace Hearthwitch
             holdCards = true;
             RunContext.XP.Add(RunContext.XP.ToNext);
             while (RunContext.Run.State != RunState.LevelUp) yield return null;
-            yield return new WaitForSecondsRealtime(0.5f);
+            yield return new WaitForSecondsRealtime(1.0f);
             yield return Shot("levelup");
             // an evolution card, white-hot, beside a normal one (the run's own cards are still what gets picked)
             WeaponDef baseW = null;
@@ -164,17 +164,17 @@ namespace Hearthwitch
                 var plain = new Card { Type = CardType.WeaponUpgrade, Weapon = baseW, Title = baseW.displayName, LevelText = "Lv 2 > 3", ShortName = baseW.shortName, Color = baseW.color,
                                        Description = "More damage.", EvoHint = $"Evolves into {e.displayName}", EvoHintActive = true };
                 FindFirstObjectByType<LevelUpUI>().Show(new System.Collections.Generic.List<Card> { evo, plain }, 2, _ => { }, 0, () => { });
-                yield return new WaitForSecondsRealtime(0.4f);
+                yield return new WaitForSecondsRealtime(1.0f);
                 yield return Shot("levelup_evo");
             }
             RunContext.Run.DebugPickFirstCard();
             holdCards = false;
             yield return Walk(Vector2.zero, 0.5f);
             RunContext.Run.Pause();
-            yield return new WaitForSecondsRealtime(0.3f);
+            yield return new WaitForSecondsRealtime(0.9f);
             yield return Shot("pause");
             Click("Button_Quit run");
-            yield return new WaitForSecondsRealtime(0.3f);
+            yield return new WaitForSecondsRealtime(0.8f);
             yield return Shot("pause_confirm");
             Click("Button_Keep playing");
             RunContext.Run.Resume();
@@ -186,7 +186,7 @@ namespace Hearthwitch
             if (boss != null) boss.Hp = boss.MaxHp * 0.6f;
             yield return Walk(Vector2.zero, 0.5f, "boss_bar_hurt", 0.3f);
             typeof(RunController).GetMethod("EndRun", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(RunContext.Run, new object[] { true });
-            yield return new WaitForSecondsRealtime(2f);
+            yield return new WaitForSecondsRealtime(2.8f);
             yield return Shot("results");
             Application.Quit();
         }
