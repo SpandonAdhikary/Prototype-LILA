@@ -222,7 +222,7 @@ namespace Hearthwitch
             UIKit.Place(v.Well.rectTransform, x, y, size, size);
             v.Well.color = EmptyWell;
 
-            // the icon (11 px at 4 units = 44), lifted a pixel to leave the bottom row for the pips
+            // the icon (the 11 px Mini at 4 units = 44), lifted a pixel to leave the bottom row for the pips
             v.Icon = UIKit.Image(v.Well.transform, "Icon", Color.white);
             var irt = v.Icon.rectTransform;
             irt.anchorMin = irt.anchorMax = new Vector2(0.5f, 0.5f);
@@ -311,7 +311,7 @@ namespace Hearthwitch
             if (kind != v.Kind) { UIKit.Framed(v.Well, kind); v.Kind = kind; }
             v.Well.color = has ? Color.white : EmptyWell;
 
-            var sp = has ? UIKit.ItemSprite(id) : null;
+            var sp = has ? ItemIcons.Mini(id) : null;
             v.Icon.sprite = sp;
             v.Icon.enabled = sp != null;
             string label = has && sp == null ? shortName : "";

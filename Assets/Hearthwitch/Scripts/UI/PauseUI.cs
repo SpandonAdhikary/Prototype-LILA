@@ -220,7 +220,7 @@ namespace Hearthwitch
             float step = size + SlotGap;
             float x0 = Snap(RowW / 2f - (n * step - SlotGap) / 2f + size / 2f);
             float slotY = 52f + size / 2f;
-            float iconScale = Mathf.Max(4f, Mathf.Floor((size - 40f) / 11f));
+            float iconScale = Mathf.Max(2f, Mathf.Floor((size - 32f) / ItemIcons.BigSize / 2f) * 2f); // whole even units per icon pixel
 
             for (int i = 0; i < n; i++)
             {

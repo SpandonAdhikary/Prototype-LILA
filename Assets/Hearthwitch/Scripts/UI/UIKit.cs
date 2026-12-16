@@ -361,52 +361,8 @@ namespace Hearthwitch
             return s;
         }
 
-        // weapon and passive icons, 11 x 11, in the art engine's HUD icon palette (the first three are the engine's own)
-        static readonly Dictionary<char, Color32> ItemPal = new Dictionary<char, Color32>
-        {
-            ['t'] = new Color32(0x22, 0xB8, 0xA8, 0xFF), ['u'] = new Color32(0x5F, 0xE0, 0xC0, 0xFF), ['T'] = new Color32(0x12, 0x70, 0x66, 0xFF),
-            ['w'] = new Color32(0xFF, 0xF2, 0xD6, 0xFF), ['g'] = new Color32(0xFF, 0xC8, 0x57, 0xFF), ['G'] = new Color32(0xB9, 0x86, 0x2E, 0xFF),
-            ['j'] = new Color32(0xFF, 0xE0, 0x8A, 0xFF), ['b'] = new Color32(0x8A, 0x5E, 0x36, 0xFF), ['r'] = new Color32(0xA8, 0x8A, 0x62, 0xFF),
-            ['R'] = new Color32(0x6E, 0x4A, 0x2A, 0xFF), ['B'] = new Color32(0xC8, 0xB4, 0x8A, 0xFF), ['i'] = new Color32(0xDD, 0xF4, 0xFF, 0xFF),
-            ['I'] = new Color32(0x8C, 0xCB, 0xF0, 0xFF), ['c'] = new Color32(0xC8, 0x6A, 0x2A, 0xFF), ['C'] = new Color32(0xF2, 0xA6, 0x4E, 0xFF),
-            ['h'] = new Color32(0x8F, 0xB8, 0x5C, 0xFF), ['H'] = new Color32(0x4E, 0x6E, 0x32, 0xFF), ['s'] = new Color32(0x5E, 0x5A, 0x50, 0xFF),
-            ['S'] = new Color32(0x8C, 0x87, 0x78, 0xFF), ['m'] = new Color32(0xC8, 0xC2, 0xB0, 0xFF),
-        };
-        static readonly Dictionary<string, string> ItemArt = new Dictionary<string, string>
-        {
-            ["thorn_bolt"] = "..........w|.........u.|........ut.|.......tT..|..b...tT...|...b.tT....|....tT.....|...tTb.....|..tT..b....|.tT........|TT.........",
-            ["moonlight_wisps"] = "....uu.....|...uwwu....|..uwwwwu...|..uwwwwu...|...uwwu....|....uu.....|.......t...|........u..|.....tuwu..|......uwu..|.......u...",
-            ["dawn_nova"] = ".....j.....|...g.j.g...|....gjg....|.jjjgwgjjj.|....gjg....|...g.j.g...|.....j.....|..G.....G..|.G.......G.|G.........G|...........",
-            ["spore_flask"] = "...........|......HHH..|.....HhhhH.|....HhhwhhH|....HhhhhhH|....HhhhhhH|.h...HhhhH.|..h...HHH..|.h.h.......|h..........|...........",
-            ["blightbane_bloom"] = "....hhh....|...hhwhh...|.hh.hhh.hh.|hwhh.j.hhwh|hhh.jgj.hhh|.hh.hjh.hh.|...hhhhh...|....hhh....|.....H.....|...H.H.....|....HH.....",
-            ["frostdew_vial"] = "....SSS....|....mmm....|.....m.....|....m.m....|...m...m...|..mIIiIIm..|..mIIIIIm..|..mIIIIIm..|...mIIIm...|....mmm....|...........",
-            ["rimefrost_vial"] = "w...SSS....|....mmm..w.|.....m.....|....m.m....|...m...m...|..miiwiim..|..miIiIim..|..miiIiim..|...miiim...|....mmm..w.|.w.........",
-            ["sunrise_ward"] = "...........|.....j.....|..j..j..j..|...jgggj...|..jgggggj..|.jggwwgggj.|jjggwgggggj|GGGGGGGGGGG|...........|.GGGGGGGGG.|...........",
-            ["full_moon_halo"] = "...iiiii...|..i.....i..|.i..mmm..i.|i..mwwwm..i|i.mwwwmwm.i|i.mwwmwwm.i|i.mwwwwwm.i|i..mwwwm..i|.i..mmm..i.|..i.....i..|...iiiii...",
-            ["bramble_ball"] = ".....r.....|..r.RRR.r..|...RBRRR...|.rRRRBRRRr.|..RBRRRBR..|rRRRRBRRRRr|..RRBRRRR..|.rRRRRRBRr.|...RRBRR...|..r.RRR.r..|.....r.....",
-            ["thornwake_boulder"] = "...........|....sSSs...|..sSSmSSs..|.sSSmmSSSs.|.sSSSSSSSs.|sSSSSSSsSSs|sSsSSSSSSSs|.sSSSSsSSs.|..sssssss..|.r.r...r.r.|...........",
-            ["briar_tempest"] = "...........|...ggggg...|..g.....g..|.g..ggg..g.|.g.g...g.g.|.g.g.w.g.g.|.g..g..g.g.|..g...g..g.|...ggg..g..|.......g...|...........",
-            ["ember_cat"] = "...........|.c.......c.|.cc.....cc.|.cCc...cCc.|.cCCcccCCc.|.cCjCCCjCc.|.cCCCCCCCc.|..cCCwCCc..|...cCCCc...|....ccc....|...........",
-            ["alacrity"] = ".GGGGGGGGG.|..m.....m..|..mjjjjjm..|...mjjjm...|....mjm....|.....m.....|....m.m....|...m.j.m...|..mjjjjjm..|..m.....m..|.GGGGGGGGG.",
-            ["foraging"] = ".........h.|.......hhh.|.....hhhhh.|...hhhhhHh.|..hhhhhHhh.|.hhhhhHhhh.|.hhhhHhhhh.|.hhhHhhhh..|..hHhhhh...|.H.hhh.....|H..........",
-            ["magnetism"] = "...........|...ttttt...|..tTTTTTt..|.tTt...tTt.|.tT.....Tt.|.tT.....Tt.|.tT.....Tt.|.ww.....ww.|.ww.....ww.|...u...u...|...........",
-            ["mending"] = "...........|.ttt...ttt.|tuuut.tuuut|tuuuutuuuut|tuuuuwuuuut|tuuuwwwuuut|.tuuuwuuut.|..tuuuuut..|...tuuut...|....tut....|.....t.....",
-            ["vitality"] = "...........|.ttt...ttt.|tuwut.tuuut|tuwuutuuuut|tuuuuuuuuut|tuuuuuuuuut|.tuuuuuuut.|..tuuuuut..|...tuuut...|....tut....|.....t.....",
-            ["might"] = ".....w.....|....wmw....|....wmw....|....wmw....|....wmw....|....wmw....|..GGGGGGG..|...GgggG...|.....G.....|.....G.....|....GGG....",
-            ["reach"] = ".....j.....|....jjj....|...j.j.j...|.....j.....|.j...g...j.|jjjjgwgjjjj|.j...g...j.|.....j.....|...j.j.j...|....jjj....|.....j.....",
-            ["swiftness"] = "...........|.........ww|......wwwu.|....wwuuu..|..wwuuuu...|.wuuuutt...|wuuuttt....|.uutt......|..t........|...........|...........",
-        };
-        static readonly Dictionary<string, Sprite> items = new Dictionary<string, Sprite>();
-
-        /// <summary>The pixel icon of a weapon or passive (by its id), or null if it has none.</summary>
-        public static Sprite ItemSprite(string id)
-        {
-            if (string.IsNullOrEmpty(id)) return null;
-            if (items.TryGetValue(id, out var s)) return s;
-            s = ItemArt.TryGetValue(id, out var art) ? MakeIcon("Item_" + id, art, ItemPal) : null;
-            items[id] = s;
-            return s;
-        }
+        /// <summary>The 16 x 16 pixel icon of a weapon or passive (by its id), or null if it has none. See ItemIcons.</summary>
+        public static Sprite ItemSprite(string id) => ItemIcons.Big(id);
 
         static Sprite MakeIcon(string name, string art, Dictionary<char, Color32> pal)
         {

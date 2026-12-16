@@ -27,7 +27,7 @@ namespace Hearthwitch
         static void Boot()
         {
             var args = System.Environment.GetCommandLineArgs();
-            string d = null; bool noHat = false, pw = false, core = false, stag = false, vil = false, ui = false;
+            string d = null; bool noHat = false, pw = false, core = false, stag = false, vil = false, ui = false, icons = false;
             for (int i = 0; i < args.Length; i++)
             {
                 if (args[i] == "--art-capture" && i + 1 < args.Length) d = args[i + 1];
@@ -37,6 +37,7 @@ namespace Hearthwitch
                 if (args[i] == "--art-stag") stag = true;
                 if (args[i] == "--art-village") vil = true;
                 if (args[i] == "--art-ui") ui = true;
+                if (args[i] == "--art-icons") icons = true;
             }
             if (d == null) return;
             Directory.CreateDirectory(d);
@@ -47,7 +48,7 @@ namespace Hearthwitch
             c.powers = pw || core || stag;
             var db = GameServices.Instance != null ? GameServices.Instance.Database : null;
             if (db != null && db.balance != null) db.balance.witchLook = noHat ? WitchLook.NoHat : WitchLook.Hat;
-            c.StartCoroutine(ui ? c.Ui() : vil ? c.Village() : stag ? c.Stag() : core ? c.Core() : pw ? c.Powers() : c.Script());
+            c.StartCoroutine(icons ? c.Icons() : ui ? c.Ui() : vil ? c.Village() : stag ? c.Stag() : core ? c.Core() : pw ? c.Powers() : c.Script());
         }
 
         void Update()
@@ -188,6 +189,57 @@ namespace Hearthwitch
             typeof(RunController).GetMethod("EndRun", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(RunContext.Run, new object[] { true });
             yield return new WaitForSecondsRealtime(2.8f);
             yield return Shot("results");
+            Application.Quit();
+        }
+
+        // every weapon and passive icon through the game's own UI: level-up cards three at a time (Big icons),
+        // then the HUD slots filled twice over (Mini icons), then the pause build
+        IEnumerator Icons()
+        {
+            while (SceneManager.GetActiveScene().name != SceneNames.Menu) yield return null;
+            GameServices.Instance.Meta.AutoSave = false;
+            yield return new WaitForSecondsRealtime(0.5f);
+            SceneManager.LoadScene(SceneNames.Run);
+            while (RunContext.Run == null || RunContext.Run.State != RunState.Playing) yield return null;
+            RunContext.Health.GrantInvulnerability(9999f);
+            var db = RunContext.Db;
+            yield return Walk(Vector2.zero, 0.5f);
+
+            var cards = new System.Collections.Generic.List<Card>();
+            foreach (var w in db.weapons)
+                if (w != null) cards.Add(new Card { Type = w.isEvolution ? CardType.Evolution : CardType.NewWeapon, Weapon = w, Title = w.displayName, LevelText = "New",
+                                                    ShortName = w.shortName, Color = w.color, Description = w.levels != null && w.levels.Length > 0 ? w.levels[0].cardText : "" });
+            foreach (var pd in db.passives)
+                if (pd != null) cards.Add(new Card { Type = CardType.NewPassive, Passive = pd, Title = pd.displayName, LevelText = "New", ShortName = pd.shortName, Color = pd.color, Description = pd.cardText });
+            holdCards = true;
+            var ui = FindFirstObjectByType<LevelUpUI>();
+            for (int i = 0; i < cards.Count; i += 3)
+            {
+                var three = cards.GetRange(i, Mathf.Min(3, cards.Count - i));
+                ui.Show(three, 0, _ => { }, 0, () => { });
+                yield return new WaitForSecondsRealtime(1.0f);
+                yield return Shot($"icons_cards_{i / 3}");
+            }
+            ui.Hide();
+            holdCards = false;
+
+            var inv = RunContext.Inventory;
+            var baseW = new System.Collections.Generic.List<WeaponDef>();
+            var evoW = new System.Collections.Generic.List<WeaponDef>();
+            foreach (var w in db.weapons) if (w != null) (w.isEvolution ? evoW : baseW).Add(w);
+            for (int round = 0; round < 2; round++)
+            {
+                foreach (var w in inv.Weapons) w.OnRemoved();
+                inv.Weapons.Clear();
+                inv.Passives.Clear();
+                foreach (var w in round == 0 ? baseW : evoW) inv.AddWeapon(w);
+                for (int k = 0; k < db.passives.Length; k++)
+                    if (db.passives[k] != null && (round == 0 ? k < 6 : k >= db.passives.Length - 6)) inv.AddPassive(db.passives[k]);
+                yield return Walk(Vector2.zero, 0.6f, $"icons_hud_{round}", 0.5f);
+            }
+            RunContext.Run.Pause();
+            yield return new WaitForSecondsRealtime(0.9f);
+            yield return Shot("icons_pause");
             Application.Quit();
         }
 

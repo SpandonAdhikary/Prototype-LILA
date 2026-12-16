@@ -232,7 +232,7 @@ namespace Hearthwitch
             Color family = passive ? UIKit.WitchTeal : evo ? UIKit.GoldLight : UIKit.HearthGold;
             UIKit.Glow(plate.transform, UIKit.WithAlpha(family, evo ? 0.4f : 0.25f), PlateSize / 2f, PlateSize / 2f, 192f);
             if (tea) UIKit.IconImage(plate.transform, UIKit.Icon.Cure, PlateSize / 2f, PlateSize / 2f, 12f);
-            else UIKit.ItemIcon(plate.transform, IconId(c), c.ShortName, c.Color, 12f);
+            else UIKit.ItemIcon(plate.transform, IconId(c), c.ShortName, c.Color, 8f); // 16 px at 8 units = 128
 
             // title, beside the plate and short of the keycap
             var title = UIKit.Text(card, c.Title, 50, UIKit.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
