@@ -114,7 +114,9 @@ namespace Hearthwitch
         public void Hide() => root.SetActive(false);
 
         // Ignore picks in the first 0.25 s so a held drag or key can't pick a card by accident.
-        bool Ready => Time.unscaledTime - openedAt >= 0.25f;
+        /// <summary>Taps are ignored this long after the cards open (longer right after the evolution reveal, whose closing tap may repeat).</summary>
+        public float ReadyDelay = 0.25f;
+        bool Ready => Time.unscaledTime - openedAt >= ReadyDelay;
 
         void Pick(int index)
         {

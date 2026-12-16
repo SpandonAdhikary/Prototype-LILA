@@ -217,16 +217,31 @@ namespace Hearthwitch
             while (RunContext.Run.State != RunState.LevelUp) yield return null;
             yield return new WaitForSecondsRealtime(1.0f);
             yield return Shot("evo_cards");
+            var reveal = Object.FindAnyObjectByType<EvolutionReveal>();
+            if (reveal != null) reveal.DebugHoldAt = 0f;
             RunContext.Run.DebugPickFirstCard();
-            float start = Time.unscaledTime;
-            foreach (var at in new[] { 0.1f, 0.4f, 0.7f, 0.82f, 0.92f, 1.05f, 1.3f, 2.2f })
+            // the reveal's own clock is stepped to each moment and held there for the shot, so short beats are caught exactly
+            foreach (var at in new[] { 0.1f, 0.3f, 0.5f, 0.75f, 0.95f, 1.15f, 1.33f, 1.41f, 1.45f, 1.5f, 1.6f, 1.72f, 1.95f, 2.6f, 3.5f })
             {
-                while (Time.unscaledTime - start < at) yield return null;
+                if (reveal == null) break;
+                reveal.DebugHoldAt = at;
+                float wait = Time.unscaledTime + 5f;
+                while (reveal.DebugClock >= 0f && reveal.DebugClock < at - 0.0001f && Time.unscaledTime < wait) yield return null;
                 yield return Shot($"evo_{at:0.00}");
+            }
+            if (reveal != null)
+            {
+                reveal.DebugHoldAt = -1f;
+                reveal.DebugClose();
+                yield return new WaitForSecondsRealtime(0.12f);
+                yield return Shot("evo_close");
             }
             holdCards = false;
             while (RunContext.Run.State != RunState.Playing) yield return null;
-            yield return Walk(Vector2.zero, 0.25f, "evo_world", 0.08f);
+            yield return Walk(Vector2.zero, 0.1f, "evo_world_a", 0.06f);
+            yield return Walk(Vector2.zero, 0.15f, "evo_world_b", 0.14f);
+            yield return Walk(Vector2.zero, 0.25f, "evo_world_c", 0.24f);
+            yield return Walk(Vector2.zero, 0.7f, "evo_hud", 0.05f);
             yield return Walk(Vector2.zero, 1.2f, "evo_after", 1.0f);
             Application.Quit();
         }

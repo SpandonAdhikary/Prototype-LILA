@@ -64,6 +64,15 @@ namespace Hearthwitch
 
         int lastSecond = -1, lastKills = -1, lastLevel = -1, lastHerb = -1, lastMush = -1, lastCrystal = -1;
 
+        /// <summary>The HUD slot showing weapon `id` (its well), or null if it is not on the HUD.</summary>
+        public RectTransform WeaponSlot(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return null;
+            foreach (var v in weaponViews) if (v != null && v.Id == id) return v.Well.rectTransform;
+            if (familiarView != null && familiarView.Id == id) return familiarView.Well.rectTransform;
+            return null;
+        }
+
         public static HUDController Create(RectTransform column)
         {
             var hud = column.gameObject.AddComponent<HUDController>();

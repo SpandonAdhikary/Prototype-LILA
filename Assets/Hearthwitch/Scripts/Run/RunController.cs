@@ -26,6 +26,7 @@ namespace Hearthwitch
         LevelUpManager levelUps;
         LevelUpUI levelUpUI;
         EvolutionReveal evolutionReveal;
+        readonly List<WeaponDef> pendingEvolutions = new List<WeaponDef>(); // base weapons whose evolution lands in the world on resume
         List<Card> currentCards;
         int rerollsLeft;
         PauseUI pauseUI;
@@ -309,24 +310,32 @@ namespace Hearthwitch
             {
                 // the evolution gets its own moment over the frozen run, then a gold burst round her as play resumes
                 levelUpUI.Hide();
-                evolutionReveal.Play(card.Weapon, () =>
-                {
-                    if (RunContext.Player != null) RunContext.Combat.BlastEffect(RunContext.Player.Position, 3f, UIKit.HearthGold);
-                    RunContext.CameraRig.Shake(0.3f, 0.2f);
-                    AfterPick();
-                });
+                pendingEvolutions.Add(card.Weapon);
+                evolutionReveal.Play(card.Weapon, () => AfterPick(true));
                 return;
             }
             AfterPick();
         }
 
-        void AfterPick()
+        void AfterPick(bool afterReveal = false)
         {
+            levelUpUI.ReadyDelay = afterReveal ? 0.5f : 0.25f;
             if (RunContext.XP.PendingLevelUps > 0) { ShowNextCards(); return; }
             levelUpUI.Hide();
             Time.timeScale = 1f;
             State = RunState.Playing;
-            RunContext.Health.GrantInvulnerability(RunContext.Cfg.postCardInvuln);
+            float grace = RunContext.Cfg.postCardInvuln;
+            // the evolutions land in the world only now that time runs again (cards may have come between)
+            foreach (var from in pendingEvolutions)
+            {
+                if (from == null || from.evolvesInto == null) continue;
+                EvoContext.AccentFor(from.id, out var light, out var mid, out var dark);
+                if (RunContext.Player != null) EvoWorld.Play(RunContext.Player.Position, from.evolvesInto, light, mid, dark);
+                EvoHudFlare.Play(Hud != null ? Hud.WeaponSlot(from.evolvesInto.id) : null, light, mid);
+                grace = RunContext.Cfg.postCardInvuln + 1f;
+            }
+            pendingEvolutions.Clear();
+            RunContext.Health.GrantInvulnerability(grace);
         }
 
 #if DEVELOPMENT_BUILD || UNITY_EDITOR

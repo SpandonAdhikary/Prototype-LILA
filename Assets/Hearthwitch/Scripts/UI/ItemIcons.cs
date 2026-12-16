@@ -124,7 +124,7 @@ namespace Hearthwitch
                 for (int x = 0; x < size; x++)
                     px[(size - 1 - y) * size + x] = Palette.TryGetValue(rows[y][x], out var c) ? c : new Color32(0, 0, 0, 0);
             tex.SetPixels32(px);
-            tex.Apply(false, true);
+            tex.Apply(false, false); // kept readable (tiny): the evolution reveal samples icon pixels
             var s = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f / UIKit.Px, 0, SpriteMeshType.FullRect);
             s.name = name;
             return s;
