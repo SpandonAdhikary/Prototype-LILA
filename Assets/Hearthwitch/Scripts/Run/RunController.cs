@@ -25,6 +25,7 @@ namespace Hearthwitch
         EnemySpawner spawner;
         LevelUpManager levelUps;
         LevelUpUI levelUpUI;
+        EvolutionReveal evolutionReveal;
         List<Card> currentCards;
         int rerollsLeft;
         PauseUI pauseUI;
@@ -300,11 +301,28 @@ namespace Hearthwitch
 
         void OnCardPicked(Card card)
         {
-            if (State != RunState.LevelUp) return;
+            if (State != RunState.LevelUp || evolutionReveal.IsPlaying) return;
             levelUps.Apply(card);
             var xp = RunContext.XP;
             xp.PendingLevelUps = Mathf.Max(0, xp.PendingLevelUps - 1);
-            if (xp.PendingLevelUps > 0) { ShowNextCards(); return; }
+            if (card.Type == CardType.Evolution && card.Weapon != null && card.Weapon.evolvesInto != null)
+            {
+                // the evolution gets its own moment over the frozen run, then a gold burst round her as play resumes
+                levelUpUI.Hide();
+                evolutionReveal.Play(card.Weapon, () =>
+                {
+                    if (RunContext.Player != null) RunContext.Combat.BlastEffect(RunContext.Player.Position, 3f, UIKit.HearthGold);
+                    RunContext.CameraRig.Shake(0.3f, 0.2f);
+                    AfterPick();
+                });
+                return;
+            }
+            AfterPick();
+        }
+
+        void AfterPick()
+        {
+            if (RunContext.XP.PendingLevelUps > 0) { ShowNextCards(); return; }
             levelUpUI.Hide();
             Time.timeScale = 1f;
             State = RunState.Playing;
@@ -440,6 +458,7 @@ namespace Hearthwitch
             var pause = UIKit.Button(HudColumn, "II", UIKit.Secondary, Pause, 50);
             UIKit.Place((RectTransform)pause.transform, 76, 108, 120, 120);
             levelUpUI = LevelUpUI.Create(HudColumn);
+            evolutionReveal = EvolutionReveal.Create(HudColumn);
             RunContext.Fx = FxManager.Create(HudColumn, RunContext.CameraRig.Cam);
             BurnRunner.Ensure(); // the core-loop feel: burns, her light pool, healing and level-up
             pauseUI = PauseUI.Create(HudColumn, Resume, () => { RunConfig.openVillageOnMenu = true; SceneManager.LoadScene(SceneNames.Menu); }); // quit to the village

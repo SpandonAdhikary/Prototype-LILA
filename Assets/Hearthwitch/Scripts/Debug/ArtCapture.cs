@@ -27,7 +27,7 @@ namespace Hearthwitch
         static void Boot()
         {
             var args = System.Environment.GetCommandLineArgs();
-            string d = null; bool noHat = false, pw = false, core = false, stag = false, vil = false, ui = false, icons = false;
+            string d = null; bool noHat = false, pw = false, core = false, stag = false, vil = false, ui = false, icons = false, evolve = false;
             for (int i = 0; i < args.Length; i++)
             {
                 if (args[i] == "--art-capture" && i + 1 < args.Length) d = args[i + 1];
@@ -38,6 +38,7 @@ namespace Hearthwitch
                 if (args[i] == "--art-village") vil = true;
                 if (args[i] == "--art-ui") ui = true;
                 if (args[i] == "--art-icons") icons = true;
+                if (args[i] == "--art-evolve") evolve = true;
             }
             if (d == null) return;
             Directory.CreateDirectory(d);
@@ -48,7 +49,7 @@ namespace Hearthwitch
             c.powers = pw || core || stag;
             var db = GameServices.Instance != null ? GameServices.Instance.Database : null;
             if (db != null && db.balance != null) db.balance.witchLook = noHat ? WitchLook.NoHat : WitchLook.Hat;
-            c.StartCoroutine(icons ? c.Icons() : ui ? c.Ui() : vil ? c.Village() : stag ? c.Stag() : core ? c.Core() : pw ? c.Powers() : c.Script());
+            c.StartCoroutine(evolve ? c.Evolve() : icons ? c.Icons() : ui ? c.Ui() : vil ? c.Village() : stag ? c.Stag() : core ? c.Core() : pw ? c.Powers() : c.Script());
         }
 
         void Update()
@@ -189,6 +190,44 @@ namespace Hearthwitch
             typeof(RunController).GetMethod("EndRun", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(RunContext.Run, new object[] { true });
             yield return new WaitForSecondsRealtime(2.8f);
             yield return Shot("results");
+            Application.Quit();
+        }
+
+        // the evolution moment: Thorn Bolt at its evolve level with Might, a level-up, the Evolution card taken,
+        // then the reveal frame by frame, and the burst in the world as play resumes
+        IEnumerator Evolve()
+        {
+            while (SceneManager.GetActiveScene().name != SceneNames.Menu) yield return null;
+            GameServices.Instance.Meta.AutoSave = false;
+            yield return new WaitForSecondsRealtime(0.5f);
+            SceneManager.LoadScene(SceneNames.Run);
+            while (RunContext.Run == null || RunContext.Run.State != RunState.Playing) yield return null;
+            RunContext.Health.GrantInvulnerability(9999f);
+            yield return Walk(Vector2.right, 2.5f);
+            WeaponDef baseW = null;
+            foreach (var w in RunContext.Db.weapons) if (w != null && w.evolvesInto != null && w.evolutionPassive != null) { baseW = w; break; }
+            if (baseW == null) { Debug.LogError("ArtCapture: no evolving weapon"); Application.Quit(); yield break; }
+            var inv = RunContext.Inventory;
+            if (inv.Get(baseW) == null) inv.AddWeapon(baseW);
+            var held = inv.Get(baseW);
+            while (held != null && held.Level < baseW.EvolveLevel) inv.LevelWeapon(baseW);
+            inv.AddPassive(baseW.evolutionPassive);
+            holdCards = true;
+            RunContext.XP.Add(RunContext.XP.ToNext);
+            while (RunContext.Run.State != RunState.LevelUp) yield return null;
+            yield return new WaitForSecondsRealtime(1.0f);
+            yield return Shot("evo_cards");
+            RunContext.Run.DebugPickFirstCard();
+            float start = Time.unscaledTime;
+            foreach (var at in new[] { 0.1f, 0.4f, 0.7f, 0.82f, 0.92f, 1.05f, 1.3f, 2.2f })
+            {
+                while (Time.unscaledTime - start < at) yield return null;
+                yield return Shot($"evo_{at:0.00}");
+            }
+            holdCards = false;
+            while (RunContext.Run.State != RunState.Playing) yield return null;
+            yield return Walk(Vector2.zero, 0.25f, "evo_world", 0.08f);
+            yield return Walk(Vector2.zero, 1.2f, "evo_after", 1.0f);
             Application.Quit();
         }
 
