@@ -51,6 +51,7 @@ namespace Hearthwitch
         void Start()
         {
             if (!enabled) return;
+            WitchSurge.PlayedThisRun = 0;
             var cfg = RunContext.Cfg;
             var db = RunContext.Db;
 
@@ -302,7 +303,7 @@ namespace Hearthwitch
 
         void OnCardPicked(Card card)
         {
-            if (State != RunState.LevelUp || evolutionReveal.IsPlaying) return;
+            if (State != RunState.LevelUp || evolutionReveal.IsPlaying || WitchSurge.IsHolding) return;
             levelUps.Apply(card);
             var xp = RunContext.XP;
             xp.PendingLevelUps = Mathf.Max(0, xp.PendingLevelUps - 1);
@@ -322,19 +323,37 @@ namespace Hearthwitch
             levelUpUI.ReadyDelay = afterReveal ? 0.5f : 0.25f;
             if (RunContext.XP.PendingLevelUps > 0) { ShowNextCards(); return; }
             levelUpUI.Hide();
+            if (pendingEvolutions.Count > 0 && RunContext.Player != null)
+            {
+                // she powers up in the world over the still-frozen run; play resumes at the burst
+                var last = pendingEvolutions[pendingEvolutions.Count - 1];
+                EvoContext.AccentFor(last.id, out var light, out var mid, out var dark);
+                var landed = new List<WeaponDef>(pendingEvolutions);
+                pendingEvolutions.Clear();
+                var kind = WitchSurge.PlayedThisRun == 0 ? SurgeKind.Full : SurgeKind.Repeat;
+                WitchSurge.Play(kind, light, mid, dark, () => Resume(landed));
+                return;
+            }
+            Resume(null);
+            // an ordinary card: a short flare round her as play restarts (nothing frozen)
+            WitchSurge.Play(SurgeKind.Mini, SurgeContext.TealLight, SurgeContext.Teal, SurgeContext.TealDark, null);
+        }
+
+        /// <summary>Time runs again; evolved weapons flare in their HUD slots; her grace period starts.</summary>
+        void Resume(List<WeaponDef> evolved)
+        {
+            if (State == RunState.Defeat || State == RunState.Victory) return;
             Time.timeScale = 1f;
             State = RunState.Playing;
             float grace = RunContext.Cfg.postCardInvuln;
-            // the evolutions land in the world only now that time runs again (cards may have come between)
-            foreach (var from in pendingEvolutions)
-            {
-                if (from == null || from.evolvesInto == null) continue;
-                EvoContext.AccentFor(from.id, out var light, out var mid, out var dark);
-                if (RunContext.Player != null) EvoWorld.Play(RunContext.Player.Position, from.evolvesInto, light, mid, dark);
-                EvoHudFlare.Play(Hud != null ? Hud.WeaponSlot(from.evolvesInto.id) : null, light, mid);
-                grace = RunContext.Cfg.postCardInvuln + 1f;
-            }
-            pendingEvolutions.Clear();
+            if (evolved != null)
+                foreach (var from in evolved)
+                {
+                    if (from == null || from.evolvesInto == null) continue;
+                    EvoContext.AccentFor(from.id, out var light, out var mid, out _);
+                    EvoHudFlare.Play(Hud != null ? Hud.WeaponSlot(from.evolvesInto.id) : null, light, mid);
+                    grace = RunContext.Cfg.postCardInvuln + 1f;
+                }
             RunContext.Health.GrantInvulnerability(grace);
         }
 

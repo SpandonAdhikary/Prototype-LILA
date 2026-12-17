@@ -34,6 +34,29 @@ namespace Hearthwitch
         bool wasMoving;
         int act = -1, lastHurt = -1, lastFidget = -1;
         float actT, actEnd;
+        int holdClip = -1, holdFrame;
+
+        /// <summary>Shows one frame of a clip until ReleaseHold (the power-up drives her "power" pose frame by frame,
+        /// also while the run is frozen). False if the clip is missing.</summary>
+        public bool Hold(string clip, int frame)
+        {
+            if (sheet == null) return false;
+            int c = sheet.ClipIndex(clip);
+            if (c < 0) return false;
+            holdClip = c; holdFrame = frame;
+            act = -1; settleT = 0f;
+            Apply();
+            return true;
+        }
+
+        /// <summary>Back to her normal animations.</summary>
+        public void ReleaseHold()
+        {
+            if (holdClip < 0) return;
+            holdClip = -1;
+            stillT = 0f;
+            Apply();
+        }
 
         public static WitchAnimator Attach(GameObject host, CharacterSheet sheet, SpriteRenderer sr, PlayerController pc)
         {
@@ -123,7 +146,9 @@ namespace Hearthwitch
         void Apply()
         {
             Sprite s;
-            if (act >= 0)
+            if (holdClip >= 0)
+                s = sheet.Get(holdClip, 0, holdFrame);
+            else if (act >= 0)
             {
                 var c = sheet.Clips[act];
                 // fidgets were drawn facing the camera: down, down-right, down-left

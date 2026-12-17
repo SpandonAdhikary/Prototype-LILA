@@ -27,7 +27,7 @@ namespace Hearthwitch
         static void Boot()
         {
             var args = System.Environment.GetCommandLineArgs();
-            string d = null; bool noHat = false, pw = false, core = false, stag = false, vil = false, ui = false, icons = false, evolve = false;
+            string d = null; bool noHat = false, pw = false, core = false, stag = false, vil = false, ui = false, icons = false, evolve = false, surge = false;
             for (int i = 0; i < args.Length; i++)
             {
                 if (args[i] == "--art-capture" && i + 1 < args.Length) d = args[i + 1];
@@ -39,6 +39,7 @@ namespace Hearthwitch
                 if (args[i] == "--art-ui") ui = true;
                 if (args[i] == "--art-icons") icons = true;
                 if (args[i] == "--art-evolve") evolve = true;
+                if (args[i] == "--art-surge") surge = true;
             }
             if (d == null) return;
             Directory.CreateDirectory(d);
@@ -49,7 +50,7 @@ namespace Hearthwitch
             c.powers = pw || core || stag;
             var db = GameServices.Instance != null ? GameServices.Instance.Database : null;
             if (db != null && db.balance != null) db.balance.witchLook = noHat ? WitchLook.NoHat : WitchLook.Hat;
-            c.StartCoroutine(evolve ? c.Evolve() : icons ? c.Icons() : ui ? c.Ui() : vil ? c.Village() : stag ? c.Stag() : core ? c.Core() : pw ? c.Powers() : c.Script());
+            c.StartCoroutine(surge ? c.Surge() : evolve ? c.Evolve() : icons ? c.Icons() : ui ? c.Ui() : vil ? c.Village() : stag ? c.Stag() : core ? c.Core() : pw ? c.Powers() : c.Script());
         }
 
         void Update()
@@ -243,6 +244,78 @@ namespace Hearthwitch
             yield return Walk(Vector2.zero, 0.25f, "evo_world_c", 0.24f);
             yield return Walk(Vector2.zero, 0.7f, "evo_hud", 0.05f);
             yield return Walk(Vector2.zero, 1.2f, "evo_after", 1.0f);
+            Application.Quit();
+        }
+
+        // the witch's power-up: an evolution taken mid-horde (its reveal closed at once), then the surge frame by frame
+        // on its own clock, then an ordinary level-up's mini surge
+        IEnumerator Surge()
+        {
+            while (SceneManager.GetActiveScene().name != SceneNames.Menu) yield return null;
+            GameServices.Instance.Meta.AutoSave = false;
+            yield return new WaitForSecondsRealtime(0.5f);
+            SceneManager.LoadScene(SceneNames.Run);
+            while (RunContext.Run == null || RunContext.Run.State != RunState.Playing) yield return null;
+            RunContext.Health.GrantInvulnerability(9999f);
+            RunContext.Run.DebugSetClock(150f);
+            yield return Walk(Vector2.right, 1.5f);
+            yield return Walk(Vector2.zero, 4.5f);
+            WeaponDef baseW = null;
+            foreach (var w in RunContext.Db.weapons) if (w != null && w.evolvesInto != null && w.evolutionPassive != null) { baseW = w; break; }
+            if (baseW == null) { Debug.LogError("ArtCapture: no evolving weapon"); Application.Quit(); yield break; }
+            var inv = RunContext.Inventory;
+            if (inv.Get(baseW) == null) inv.AddWeapon(baseW);
+            var held = inv.Get(baseW);
+            while (held != null && held.Level < baseW.EvolveLevel) inv.LevelWeapon(baseW);
+            inv.AddPassive(baseW.evolutionPassive);
+            holdCards = true;
+            RunContext.XP.Add(RunContext.XP.ToNext);
+            while (RunContext.Run.State != RunState.LevelUp) yield return null;
+            yield return new WaitForSecondsRealtime(0.6f);
+            var reveal = Object.FindAnyObjectByType<EvolutionReveal>();
+            RunContext.Run.DebugPickFirstCard();
+            yield return new WaitForSecondsRealtime(0.8f);
+            if (reveal != null) reveal.DebugClose();
+            // the shockwave's kills can level her up mid-surge: let those cards auto-pick (the surge itself ignores picks)
+            holdCards = false;
+            WitchSurge ws = null;
+            float until = Time.unscaledTime + 5f;
+            while (ws == null && Time.unscaledTime < until) { ws = Object.FindAnyObjectByType<WitchSurge>(); yield return null; }
+            if (ws == null) { Debug.LogError("ArtCapture: no surge"); Application.Quit(); yield break; }
+            ws.DebugHoldAt = 0f;
+            yield return null;
+            foreach (var at in new[] { 0.1f, 0.3f, 0.5f, 0.75f, 0.95f, 1.1f, 1.3f, 1.45f, 1.65f, 1.78f, 1.85f, 1.97f, 2.02f, 2.08f, 2.2f, 2.4f, 2.8f, 3.4f, 4.2f })
+            {
+                if (ws == null) break;
+                ws.DebugHoldAt = at;
+                float wait = Time.unscaledTime + 6f;
+                while (ws != null && ws.DebugContext.T < at - 0.0001f && Time.unscaledTime < wait) yield return null;
+                yield return Shot($"surge_{at:0.00}");
+            }
+            if (ws != null) ws.DebugHoldAt = -1f;
+            while (ws != null) yield return null;
+            holdCards = false;
+            yield return Walk(Vector2.zero, 1.0f);
+            // an ordinary card: the mini surge
+            RunContext.XP.Add(RunContext.XP.ToNext);
+            while (RunContext.Run.State != RunState.LevelUp) yield return null;
+            while (RunContext.Run.State != RunState.Playing) yield return null;
+            WitchSurge mini = null;
+            until = Time.unscaledTime + 3f;
+            while (mini == null && Time.unscaledTime < until) { mini = Object.FindAnyObjectByType<WitchSurge>(); yield return null; }
+            if (mini != null)
+            {
+                foreach (var at in new[] { 0.04f, 0.12f, 0.25f, 0.5f, 0.9f })
+                {
+                    if (mini == null) break;
+                    mini.DebugHoldAt = at;
+                    float wait = Time.unscaledTime + 3f;
+                    while (mini != null && mini.DebugContext.T < at - 0.0001f && Time.unscaledTime < wait) yield return null;
+                    yield return Shot($"mini_{at:0.00}");
+                }
+                if (mini != null) mini.DebugHoldAt = -1f;
+            }
+            yield return new WaitForSecondsRealtime(1.5f);
             Application.Quit();
         }
 

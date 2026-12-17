@@ -12,6 +12,11 @@ namespace Hearthwitch
         Vector3 vel;
         float shakeTime, shakeStrength;
         Vector3 basePos;
+        float baseSize;
+        /// <summary>Multiplies the orthographic size (the witch's power-up zooms with it). 1 = normal.</summary>
+        public float ZoomMul = 1f;
+        /// <summary>Added to the camera position after the follow and shake (the power-up's own shake and lift).</summary>
+        public Vector3 ExtraOffset;
 
         public static CameraRig Create(Transform target)
         {
@@ -30,6 +35,7 @@ namespace Hearthwitch
             go.AddComponent<AspectCamera>();
             var rig = go.AddComponent<CameraRig>();
             rig.Cam = cam;
+            rig.baseSize = cam.orthographicSize;
             rig.target = target;
             rig.basePos = new Vector3(target.position.x, target.position.y, -10f);
             go.transform.position = rig.basePos;
@@ -95,7 +101,17 @@ namespace Hearthwitch
                 shakeTime -= Time.unscaledDeltaTime;
                 offset = (Vector3)(Random.insideUnitCircle * shakeStrength);
             }
-            transform.position = basePos + offset;
+            if (Cam != null && baseSize > 0f) Cam.orthographicSize = baseSize * ZoomMul;
+            Vector3 pos = basePos + offset + ExtraOffset;
+            if (RunContext.ArenaActive && Cam != null && ExtraOffset != Vector3.zero)
+            {
+                // the power-up's lift, shake and zoom never show past the arena walls
+                float viewH = Cam.orthographicSize, viewW = viewH * AspectCamera.Aspect;
+                Vector2 c = RunContext.ArenaCenter, h = RunContext.ArenaHalfSize;
+                pos.x = h.x > viewW ? Mathf.Clamp(pos.x, c.x - (h.x - viewW), c.x + (h.x - viewW)) : c.x;
+                pos.y = h.y > viewH ? Mathf.Clamp(pos.y, c.y - (h.y - viewH), c.y + (h.y - viewH)) : c.y;
+            }
+            transform.position = pos;
 
             // Meadow snaps to whole tiles so the tiling never visibly moves.
             float tile = bgTile;
